@@ -1,4 +1,4 @@
-/* Open X-Embodiment Simulation (OXS): the contribute blocks of the home page (data we welcome, FAQ, form)
+/* Open X Simulation (OXS): the contribute blocks of the home page (data we welcome, FAQ, form)
    and the pages behind it (login.html, portal.html). Loaded after style.css and built from its variables. */
 
 .sub { min-height: 100vh; display: flex; flex-direction: column; }
