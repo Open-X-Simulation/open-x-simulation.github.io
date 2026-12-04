@@ -82,19 +82,19 @@
   }
   Array.prototype.forEach.call(document.querySelectorAll('canvas.rain'), rain);
 
-  // ── Contribute: the application form writes an email ──
+  // ── Contribute: the application form is sent to the project address ──
+  // Sent through FormSubmit (formsubmit.co), which forwards it as an email. If that fails for any reason the
+  // visitor's own mail app opens with the same details, so nothing is lost.
   var apply = $('applyForm');
   if (apply) {
-    apply.addEventListener('submit', function (ev) {
-      ev.preventDefault();
-      var v = function (n) { return (apply.elements[n].value || '').trim(); };
-      var lab = apply.elements.lab, err = $('applyErr');
-      var missing = !v('lab');
-      lab.setAttribute('aria-invalid', missing ? 'true' : 'false');
-      err.hidden = !missing;
-      if (missing) { lab.focus(); return; }
+    var ENDPOINT = 'https://formsubmit.co/ajax/' + CONTACT_EMAIL;
+    var err = $('applyErr'), note = $('applyNote'), done = $('applyDone'), btn = apply.querySelector('[type=submit]');
+    var v = function (n) { return (apply.elements[n].value || '').trim(); };
+    var fail = function (el, msg) { el.setAttribute('aria-invalid', 'true'); err.textContent = msg; err.hidden = false; note.hidden = true; el.focus(); };
+    var mailto = function () {
       var body = [
         'Name: ' + v('name'),
+        'Email: ' + v('email'),
         'Lab / institution: ' + v('lab'),
         'Simulator(s): ' + v('sim'),
         'Robots / embodiments: ' + v('robots'),
@@ -103,6 +103,48 @@
       ].join('\n');
       window.location.href = 'mailto:' + CONTACT_EMAIL + '?subject=' + encodeURIComponent('[OXS] Application to contribute: ' + v('lab')) +
         '&body=' + encodeURIComponent(body);
+    };
+    apply.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      if (btn.disabled) return;
+      var email = apply.elements.email, lab = apply.elements.lab;
+      email.setAttribute('aria-invalid', 'false'); lab.setAttribute('aria-invalid', 'false');
+      err.hidden = true; note.hidden = false;
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('email'))) { fail(email, 'Please give an email address we can reply to.'); return; }
+      if (!v('lab')) { fail(lab, 'Please tell us your lab or institution.'); return; }
+      if (v('_honey')) return;
+      var label = btn.textContent;
+      btn.disabled = true; btn.textContent = 'Sending…';
+      var back = function () {
+        btn.disabled = false; btn.textContent = label;
+        note.textContent = 'Could not send from this page, so your mail app was opened with the details instead. Or write to ' + CONTACT_EMAIL + '.';
+        mailto();
+      };
+      var ctl = window.AbortController ? new AbortController() : null;
+      var timer = window.setTimeout(function () { if (ctl) ctl.abort(); }, 15000);
+      window.fetch(ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        signal: ctl ? ctl.signal : undefined,
+        body: JSON.stringify({
+          _subject: '[OXS] Application to contribute: ' + v('lab'),
+          _replyto: v('email'),
+          _template: 'table',
+          _captcha: 'false',
+          name: v('name'),
+          email: v('email'),
+          lab: v('lab'),
+          simulators: v('sim'),
+          robots: v('robots'),
+          data_size: v('size'),
+          notes: v('notes')
+        })
+      }).then(function (r) { return r.json(); }).then(function (j) {
+        window.clearTimeout(timer);
+        if (!j || String(j.success) !== 'true') { back(); return; }
+        $('applyDoneMail').textContent = v('email');
+        apply.hidden = true; done.hidden = false;
+      }).catch(function () { window.clearTimeout(timer); back(); });
     });
   }
 
