@@ -38,10 +38,8 @@
 .sec-lead { margin: 22px auto 0; max-width: 40em; text-align: center; color: var(--muted); text-wrap: balance; }
 .sec-lead a { color: var(--ink); text-underline-offset: 4px; }
 
-/* ── Ways to contribute ── */
-.ways article { position: relative; padding-top: 22px; }
-.ways .n, .steps .n { display: block; margin-bottom: 12px; color: var(--blue); font: 600 12px/1 var(--mono); letter-spacing: .14em; }
-.ways h3::before { content: none; }
+/* ── Step numbers ── */
+.steps .n { display: block; margin-bottom: 12px; color: var(--blue); font: 600 12px/1 var(--mono); letter-spacing: .14em; }
 
 /* ── Steps ── */
 .steps { margin: 50px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); }
