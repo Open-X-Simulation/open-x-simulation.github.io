@@ -84,7 +84,7 @@
 }
 .bodies li.is-drag { cursor: grabbing; }
 .bodies li + li::before { content: ""; position: absolute; left: 0; top: 14%; bottom: 14%; width: 1px; background: linear-gradient(rgba(150, 180, 255, 0), var(--line), rgba(150, 180, 255, 0)); }
-.bodies canvas { display: block; flex: none; aspect-ratio: 1 / 1.2; width: 100%; filter: drop-shadow(0 0 6px rgba(96, 164, 255, .5)); }
+.bodies canvas { display: block; flex: none; aspect-ratio: 1 / 1.3; width: 100%; filter: drop-shadow(0 0 6px rgba(96, 164, 255, .5)); }
 .bodies li > span { position: relative; margin-top: -26px; }
 
 /* ── FAQ ── */
