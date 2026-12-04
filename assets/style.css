@@ -34,7 +34,7 @@ a { color: inherit; }
 /* The mark (assets/oxs-mark.svg): two gold lines run above and below the O, wrap round it, cross as the X and run on
    below and above the S. The letters take the text colour. */
 .brand { display: inline-flex; align-items: center; color: var(--ink); text-decoration: none; }
-.brand .mark { display: block; height: 26px; width: auto; }
+.brand .mark { display: block; height: 26px; width: auto; overflow: visible; }
 .nav-links { margin-left: auto; display: flex; gap: 26px; font-size: 14.5px; }
 .nav-links a { color: var(--muted); text-decoration: none; transition: color .15s ease; }
 .nav-links a:hover { color: var(--ink); }
