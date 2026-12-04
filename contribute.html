@@ -10,9 +10,9 @@
 <meta property="og:description" content="Share your lab's simulated manipulation data with OXS. Any size, any simulator, any robot.">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#03050b">
-<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261204i">
-<link rel="stylesheet" href="assets/style.css?v=20261204i">
-<link rel="stylesheet" href="assets/pages.css?v=20261204i">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261204j">
+<link rel="stylesheet" href="assets/style.css?v=20261204j">
+<link rel="stylesheet" href="assets/pages.css?v=20261204j">
 </head>
 <body class="sub">
 
@@ -108,16 +108,16 @@
 
     <form class="form panel" id="applyForm" novalidate>
       <label class="field"><span>Your name</span><input type="text" name="name" autocomplete="name"></label>
-      <label class="field"><span>Email</span><input type="email" name="email" autocomplete="email" required></label>
+      <label class="field only-direct"><span>Email</span><input type="email" name="email" autocomplete="email"></label>
       <label class="field"><span>Lab / institution</span><input type="text" name="lab" autocomplete="organization" required></label>
       <label class="field"><span>Simulator(s)</span><input type="text" name="sim" placeholder="e.g. Isaac Lab, MuJoCo"></label>
       <label class="field"><span>Robots / embodiments</span><input type="text" name="robots" placeholder="e.g. Franka Panda, bimanual"></label>
-      <label class="field"><span>Rough data size</span><input type="text" name="size" placeholder="e.g. 50k trajectories, 120 tasks"></label>
+      <label class="field size"><span>Rough data size</span><input type="text" name="size" placeholder="e.g. 50k trajectories, 120 tasks"></label>
       <label class="field full"><span>Task types and notes</span><textarea name="notes" rows="3"></textarea></label>
-      <input class="hp" type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <input class="hp" type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true">
       <div class="form-foot">
-        <button class="btn btn-gold" type="submit">Send →</button>
-        <span class="form-note" id="applyNote">Goes straight to the OXS team. We reply by email.</span>
+        <button class="btn btn-gold" type="submit">Write the email →</button>
+        <span class="form-note" id="applyNote">Opens your mail app with these details filled in. Nothing is sent from this page.</span>
         <span class="form-err" id="applyErr" role="alert" hidden></span>
       </div>
     </form>
@@ -132,7 +132,7 @@
 
 </main>
 
-<script src="assets/auth.js?v=20261204i"></script>
-<script src="assets/pages.js?v=20261204i"></script>
+<script src="assets/auth.js?v=20261204j"></script>
+<script src="assets/pages.js?v=20261204j"></script>
 </body>
 </html>

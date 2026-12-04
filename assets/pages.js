@@ -82,19 +82,19 @@
   }
   Array.prototype.forEach.call(document.querySelectorAll('canvas.rain'), rain);
 
-  // ── Contribute: the application form is sent to the project address ──
-  // Sent through FormSubmit (formsubmit.co), which forwards it as an email. If that fails for any reason the
-  // visitor's own mail app opens with the same details, so nothing is lost.
+  // ── Contribute: the application form ──
+  // Without a key the form writes an email in the visitor's own mail app. With a Web3Forms access key
+  // (web3forms.com, created for the project address) it is sent straight to that address instead, and the
+  // mail app is only the fallback when sending fails.
+  var FORM_KEY = '';
   var apply = $('applyForm');
   if (apply) {
-    var ENDPOINT = 'https://formsubmit.co/ajax/' + CONTACT_EMAIL;
     var err = $('applyErr'), note = $('applyNote'), done = $('applyDone'), btn = apply.querySelector('[type=submit]');
     var v = function (n) { return (apply.elements[n].value || '').trim(); };
     var fail = function (el, msg) { el.setAttribute('aria-invalid', 'true'); err.textContent = msg; err.hidden = false; note.hidden = true; el.focus(); };
     var mailto = function () {
       var body = [
         'Name: ' + v('name'),
-        'Email: ' + v('email'),
         'Lab / institution: ' + v('lab'),
         'Simulator(s): ' + v('sim'),
         'Robots / embodiments: ' + v('robots'),
@@ -104,15 +104,21 @@
       window.location.href = 'mailto:' + CONTACT_EMAIL + '?subject=' + encodeURIComponent('[OXS] Application to contribute: ' + v('lab')) +
         '&body=' + encodeURIComponent(body);
     };
+    if (FORM_KEY) {
+      apply.classList.add('direct');
+      btn.textContent = 'Send →';
+      note.textContent = 'Goes straight to the OXS team. We reply by email.';
+    }
     apply.addEventListener('submit', function (ev) {
       ev.preventDefault();
       if (btn.disabled) return;
       var email = apply.elements.email, lab = apply.elements.lab;
       email.setAttribute('aria-invalid', 'false'); lab.setAttribute('aria-invalid', 'false');
       err.hidden = true; note.hidden = false;
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('email'))) { fail(email, 'Please give an email address we can reply to.'); return; }
+      if (FORM_KEY && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('email'))) { fail(email, 'Please give an email address we can reply to.'); return; }
       if (!v('lab')) { fail(lab, 'Please tell us your lab or institution.'); return; }
-      if (v('_honey')) return;
+      if (!FORM_KEY) { mailto(); return; }
+      if (apply.elements.botcheck.checked) return;
       var label = btn.textContent;
       btn.disabled = true; btn.textContent = 'Sending…';
       var back = function () {
@@ -121,16 +127,15 @@
         mailto();
       };
       var ctl = window.AbortController ? new AbortController() : null;
-      var timer = window.setTimeout(function () { if (ctl) ctl.abort(); }, 15000);
-      window.fetch(ENDPOINT, {
+      var timer = window.setTimeout(function () { if (ctl) ctl.abort(); }, 12000);
+      window.fetch('https://api.web3forms.com/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
         signal: ctl ? ctl.signal : undefined,
         body: JSON.stringify({
-          _subject: '[OXS] Application to contribute: ' + v('lab'),
-          _replyto: v('email'),
-          _template: 'table',
-          _captcha: 'false',
+          access_key: FORM_KEY,
+          subject: '[OXS] Application to contribute: ' + v('lab'),
+          from_name: 'OXS contribute form',
           name: v('name'),
           email: v('email'),
           lab: v('lab'),

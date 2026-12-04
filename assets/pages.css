@@ -90,6 +90,8 @@
 .form-note { color: var(--muted); font-size: 13.5px; }
 .form-err { color: #ffa795; font-size: 14px; }
 .form[hidden], .form-done[hidden] { display: none; }
+.form:not(.direct) .only-direct { display: none; }
+.form:not(.direct) .field.size { grid-column: 1 / -1; }
 .form .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 .form .btn[disabled] { opacity: .6; cursor: default; }
 .form-done { margin-top: 44px; padding: 40px 28px; text-align: center; }
