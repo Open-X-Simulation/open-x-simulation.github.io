@@ -1,20 +1,28 @@
 /* Contributor session, shared by every page.
 
-   INTERFACE ONLY FOR NOW: there is no server behind it. In demo mode any email and password is accepted and the
-   "session" is just a note in this browser tab, so nothing here protects anything.
-   To connect a real backend: set DEMO to false and make signIn() ask the server (see the comment inside);
-   the pages only use OXS_AUTH.session(), .signIn(), .signOut() and .demo. */
+   SWITCHED OFF FOR NOW: there is no server behind it, so sign-in is unavailable (OPEN = false). The login page shows
+   its form disabled and nobody gets a session, which also keeps the portal closed.
+   To connect a real backend: make signIn() ask the server (see the comment inside), then set OPEN to true.
+   DEMO = true accepts any email and password, for looking at the interface locally only; never ship it.
+   The pages only use OXS_AUTH.session(), .signIn(), .signOut(), .open and .demo. */
 (function () {
   'use strict';
 
-  var DEMO = true;
+  var OPEN = false;
+  var DEMO = false;
   var KEY = 'oxs.session';
   var mem = null;
 
-  function read() {
+  function stored() {
     try { var s = window.sessionStorage.getItem(KEY); if (s) return JSON.parse(s); } catch (e) {}
     try { var n = JSON.parse(window.name); if (n && n[KEY]) return n[KEY]; } catch (e) {}
     return mem;
+  }
+  function read() {
+    var s = stored();
+    // a session left over from the demo, or from before sign-in was switched off, does not count
+    if (s && ((!OPEN && !DEMO) || (s.demo && !DEMO))) { write(null); return null; }
+    return s;
   }
   function write(v) {
     mem = v;
@@ -25,6 +33,7 @@
 
   function signIn(email, password) {
     return new Promise(function (resolve, reject) {
+      if (!OPEN && !DEMO) return reject(new Error('Sign-in is not available yet.'));
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return reject(new Error('Enter a valid email address.'));
       if (!password) return reject(new Error('Enter your password.'));
       if (DEMO) {
@@ -41,7 +50,7 @@
     });
   }
 
-  window.OXS_AUTH = { demo: DEMO, session: read, signIn: signIn, signOut: function () { write(null); } };
+  window.OXS_AUTH = { demo: DEMO, open: OPEN || DEMO, session: read, signIn: signIn, signOut: function () { write(null); } };
 
   // The nav's Login link leads to the portal once signed in.
   var link = document.querySelector('[data-auth-link]');

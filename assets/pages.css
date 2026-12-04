@@ -66,21 +66,26 @@
 .logos li:hover { opacity: 1; border-color: rgba(156, 192, 255, .38); background: rgba(140, 170, 255, .07); }
 .logos img { display: block; width: auto; max-width: 100%; flex: none; }
 .logos .wm { color: #fff; font: 600 17px/1 var(--sans); letter-spacing: .005em; white-space: nowrap; }
-.logos .more, .bodies .more { border-style: dashed; color: var(--muted); font-size: 14px; }
-/* Embodiments: real robot models rendered in a simulator, shown in the globe's glyphs (assets/bodies.js) */
-.bodies { margin: 16px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.bodies li {
-  position: relative; overflow: hidden; padding: 6px 0 16px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
-  border: 1px solid var(--line); border-radius: 12px;
-  background: radial-gradient(90% 70% at 50% 60%, rgba(96, 150, 255, .09), rgba(96, 150, 255, 0) 70%), #050810;
-  color: #dbe4f5; font-size: 14.5px; line-height: 1.4; text-align: center;
-  transition: border-color .25s ease;
+.logos .more { border-style: dashed; color: var(--muted); font-size: 14px; }
+/* Embodiments: real robot models, rendered live and shown in the globe's glyphs (assets/bodies.js).
+   One row of five across the whole window, not just the text column; each can be turned by hand. */
+.scope > .scope-bodies { padding: 34px 0 0; border: 0; border-radius: 0; background: none; }
+.bodies-hint { margin-top: 8px; text-align: center; color: var(--muted); font-size: 13.5px; }
+.bodies {
+  --band: min(100vw - 96px, 2200px);
+  width: var(--band); margin: 14px 0 0 calc((100% - var(--band)) / 2); padding: 0; list-style: none;
+  display: grid; grid-template-columns: repeat(5, 1fr);
 }
-.bodies li:hover { border-color: rgba(156, 192, 255, .4); }
-.bodies canvas { display: block; flex: none; width: 360px; height: 336px; filter: drop-shadow(0 0 6px rgba(96, 164, 255, .55)); }
-.bodies li > span { position: relative; }
-.bodies .more { background: none; min-height: 200px; justify-content: center; gap: 10px; padding: 0; }
-.bodies .more i { font: 200 54px/1 var(--sans); font-style: normal; color: rgba(156, 192, 255, .5); }
+.bodies li {
+  position: relative; overflow: hidden; padding: 0 0 6px; display: flex; flex-direction: column; align-items: center;
+  background: radial-gradient(62% 40% at 50% 60%, rgba(96, 150, 255, .11), rgba(96, 150, 255, 0) 72%);
+  color: #dbe4f5; font-size: 15px; line-height: 1.4; text-align: center;
+  cursor: grab; touch-action: pan-y; -webkit-user-select: none; user-select: none;
+}
+.bodies li.is-drag { cursor: grabbing; }
+.bodies li + li::before { content: ""; position: absolute; left: 0; top: 14%; bottom: 14%; width: 1px; background: linear-gradient(rgba(150, 180, 255, 0), var(--line), rgba(150, 180, 255, 0)); }
+.bodies canvas { display: block; flex: none; aspect-ratio: 1 / 1.2; width: 100%; filter: drop-shadow(0 0 6px rgba(96, 164, 255, .5)); }
+.bodies li > span { position: relative; margin-top: -26px; }
 
 /* ── FAQ ── */
 .faq { margin-top: 40px; border-top: 1px solid var(--line); }
@@ -146,8 +151,12 @@
 .btn-block { width: 100%; text-align: center; }
 .auth-alt { margin-top: 20px; text-align: center; color: var(--muted); font-size: 14.5px; }
 .auth-alt a { color: var(--ink); text-underline-offset: 4px; }
-.preview-note { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; line-height: 1.6; }
-.preview-note b { margin-right: 8px; color: var(--blue); font: 600 11px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; }
+.auth-note { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; line-height: 1.6; }
+.auth-note b { margin-right: 8px; color: var(--blue); font: 600 11px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; }
+.auth-note[hidden] { display: none; }
+.auth .field input:disabled { opacity: .5; cursor: not-allowed; }
+.pw button:disabled { opacity: .5; cursor: not-allowed; }
+.pw button:disabled:hover { color: var(--muted); }
 
 /* ── Contributor portal ── */
 .portal { padding: 124px 0 80px; }
@@ -173,7 +182,6 @@
 
 @media (max-width: 900px) {
   .steps { grid-template-columns: 1fr 1fr; row-gap: 34px; }
-  .bodies { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 600px) {
   .steps, .mailcard { grid-template-columns: 1fr; row-gap: 26px; }

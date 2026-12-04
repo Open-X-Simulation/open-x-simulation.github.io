@@ -86,8 +86,11 @@
   var auth = window.OXS_AUTH, signin = $('signin');
   if (signin && auth) {
     if (auth.session()) { go('portal.html', true); return; }
-    var note = $('previewNote'); if (note) note.hidden = !auth.demo;
     var pw = signin.elements.password, tog = $('pwToggle'), serr = $('signinErr'), btn = signin.querySelector('[type=submit]');
+    // The page ships with the form disabled and the "unavailable" note showing; it only comes alive once sign-in is open.
+    if (!auth.open) { signin.addEventListener('submit', function (ev) { ev.preventDefault(); }); return; }
+    Array.prototype.forEach.call(signin.querySelectorAll('[disabled]'), function (el) { el.disabled = false; });
+    var off = $('signinOff'); if (off) off.hidden = true;
     tog.addEventListener('click', function () {
       var show = pw.type === 'password';
       pw.type = show ? 'text' : 'password'; tog.textContent = show ? 'Hide' : 'Show';

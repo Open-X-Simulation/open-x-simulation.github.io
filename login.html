@@ -8,9 +8,9 @@
 <meta name="robots" content="noindex">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#03050b">
-<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261205e">
-<link rel="stylesheet" href="assets/style.css?v=20261205e">
-<link rel="stylesheet" href="assets/pages.css?v=20261205e">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261205k">
+<link rel="stylesheet" href="assets/style.css?v=20261205k">
+<link rel="stylesheet" href="assets/pages.css?v=20261205k">
 </head>
 <body class="sub auth-page">
 
@@ -32,20 +32,20 @@
     <p class="auth-lead">Open the contributor portal to upload and manage your datasets.</p>
 
     <form id="signin" novalidate>
-      <label class="field"><span>Email</span><input type="email" name="email" autocomplete="username" placeholder="you@lab.edu" required></label>
+      <label class="field"><span>Email</span><input type="email" name="email" autocomplete="username" placeholder="you@lab.edu" required disabled></label>
       <label class="field"><span>Password</span>
-        <span class="pw"><input type="password" name="password" autocomplete="current-password" required><button type="button" id="pwToggle" aria-pressed="false">Show</button></span>
+        <span class="pw"><input type="password" name="password" autocomplete="current-password" required disabled><button type="button" id="pwToggle" aria-pressed="false" disabled>Show</button></span>
       </label>
       <p class="form-err" id="signinErr" role="alert" hidden></p>
-      <button class="btn btn-gold btn-block" type="submit">Sign in</button>
+      <button class="btn btn-gold btn-block" type="submit" disabled>Sign in</button>
     </form>
 
     <p class="auth-alt">No account yet? <a href="index.html#apply">Apply to contribute</a></p>
-    <p class="preview-note" id="previewNote" hidden><b>Preview</b>Accounts are not connected yet. Any email and password opens the portal preview.</p>
+    <p class="auth-note" id="signinOff"><b>Unavailable</b>Contributor sign-in is not open yet.</p>
   </section>
 </main>
 
-<script src="assets/auth.js?v=20261205e"></script>
-<script src="assets/pages.js?v=20261205e"></script>
+<script src="assets/auth.js?v=20261205k"></script>
+<script src="assets/pages.js?v=20261205k"></script>
 </body>
 </html>
