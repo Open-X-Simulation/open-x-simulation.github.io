@@ -59,6 +59,11 @@
   var SPIN = 6;          // spin speed once it is a sphere, degrees per second
   var TILT_BALL = 14;    // view latitude once it is a sphere
   var AXIS = 23;         // once it is a sphere its axis leans this many degrees (north pole to the right), like the Earth's
+  // The globe can be turned by hand: press on it and drag. The surface follows the pointer, keeps some of
+  // its speed when let go, and then the globe goes back to turning by itself and to its own view latitude.
+  var DRAG_TILT = [10, 55];   // how far a drag may change the view latitude, degrees: at rest, and as a sphere
+  var DRAG_GLIDE = 0.9;       // seconds the globe keeps gliding after it is let go
+  var DRAG_HOME = 2.4;        // seconds over which the view latitude settles back afterwards
   // Orbits around the sphere, laid out like the GPS constellation: ORBIT_N circular orbits of the same
   // size and the same inclination, their planes spaced evenly around the equator, with a few satellites
   // on each. They live in the globe's own frame, so the whole cage turns with it. They are drawn as
@@ -329,7 +334,8 @@
     if (Math.abs(oa - lastO) > 0.001) { stage.style.setProperty('--o', oa.toFixed(4)); lastO = oa; }
 
     cx = W / 2; cy = lerp(cy0, cy1, e) + H * SINK * sink; R = lerp(R0, R1, e);
-    var tilt = lerp(TILT_HERO, TILT_BALL, e) * D2R;
+    var tiltLim = lerp(DRAG_TILT[0], DRAG_TILT[1], e);
+    var tilt = (lerp(TILT_HERO, TILT_BALL, e) + clamp(userTilt, -tiltLim, tiltLim)) * D2R;
     var lonC = (VIEW_LON - spinAcc - e * 40) * D2R;   // spinAcc grows every frame: the globe never stops turning
     cl = Math.cos(lonC); sl = Math.sin(lonC); ct = Math.cos(tilt); st = Math.sin(tilt);
     var roll = -AXIS * e * D2R; rc = Math.cos(roll); rs = Math.sin(roll);
@@ -435,11 +441,62 @@
     requestAnimationFrame(frame);
     if (t0 === null) t0 = now;
     var t = (now - t0) / 1000;
-    if (!reduce) spinAcc += lerp(SPIN_HERO, SPIN, lastE > 0 ? lastE : 0) * Math.min(t - lastT, 0.1);
+    var dt = Math.min(t - lastT, 0.1);
+    if (!dragging) {
+      // turning by itself, plus whatever speed the hand left behind, which dies away
+      spinAcc += ((reduce ? 0 : lerp(SPIN_HERO, SPIN, lastE > 0 ? lastE : 0)) + vLon) * dt;
+      userTilt += vTilt * dt;
+      var glide = Math.exp(-dt / DRAG_GLIDE);
+      vLon *= glide; vTilt *= glide * glide;
+      if (t - letGo > 1.2) userTilt *= Math.exp(-dt / DRAG_HOME);
+    }
     lastT = t;
     draw(t);
   }
   function start() { if (!running) { running = true; requestAnimationFrame(frame); } }
+
+  // ── Turning the globe by hand ──
+  var dragging = false, userTilt = 0, vLon = 0, vTilt = 0, letGo = -10, px0 = 0, py0 = 0, pt0 = 0;
+  function onGlobe(ev) {
+    var b = stage.getBoundingClientRect(), dx = ev.clientX - b.left - cx, dy = ev.clientY - b.top - cy;
+    return R > 0 && dx * dx + dy * dy <= R * R;
+  }
+  function dragMove(ev) {
+    if (!dragging) return;
+    var dx = ev.clientX - px0, dy = ev.clientY - py0, now = performance.now(), dts = Math.max((now - pt0) / 1000, 0.004);
+    px0 = ev.clientX; py0 = ev.clientY; pt0 = now;
+    // the pointer's move, taken back through the lean of the axis, then turned into degrees on the surface
+    var k = 1 / (R * D2R), dLon = (dx * rc - dy * rs) * k, dTilt = (dx * rs + dy * rc) * k;
+    var lim = lerp(DRAG_TILT[0], DRAG_TILT[1], lastE > 0 ? lastE : 0);
+    spinAcc += dLon;
+    userTilt = clamp(userTilt + dTilt, -lim, lim);
+    vLon = lerp(vLon, clamp(dLon / dts, -260, 260), 0.35);
+    vTilt = lerp(vTilt, clamp(dTilt / dts, -160, 160), 0.35);
+    ev.preventDefault();
+  }
+  function dragEnd() {
+    if (!dragging) return;
+    dragging = false; letGo = lastT;
+    if (performance.now() - pt0 > 120) { vLon = 0; vTilt = 0; }   // held still before letting go: no glide
+    stage.style.cursor = 'grab';
+    window.removeEventListener('pointermove', dragMove);
+    window.removeEventListener('pointerup', dragEnd);
+    window.removeEventListener('pointercancel', dragEnd);
+  }
+  stage.addEventListener('pointerdown', function (ev) {
+    if (dragging || (ev.pointerType === 'mouse' && ev.button !== 0) || !onGlobe(ev)) return;
+    dragging = true; vLon = 0; vTilt = 0;
+    px0 = ev.clientX; py0 = ev.clientY; pt0 = performance.now();
+    stage.style.cursor = 'grabbing';
+    window.addEventListener('pointermove', dragMove, { passive: false });
+    window.addEventListener('pointerup', dragEnd);
+    window.addEventListener('pointercancel', dragEnd);
+    ev.preventDefault();   // no text selection while the globe is being turned
+  });
+  stage.addEventListener('pointermove', function (ev) {
+    if (!dragging) stage.style.cursor = onGlobe(ev) ? 'grab' : '';
+  });
+  stage.style.touchAction = 'pan-y';   // on a touch screen a vertical swipe still scrolls the page; a sideways one turns the globe
   function stop() { running = false; }
 
   resize();
