@@ -13,34 +13,28 @@
   // ── Tunables ─────────────────────────────────────────────
   // Regions that are lit up (latitude, longitude). No names are shown on the globe.
   var SITES = [
-    { lat: 39.90, lon: 116.40 },   // China: Beijing
-    { lat: 31.23, lon: 121.47 },   // China: Shanghai
-    { lat: 23.13, lon: 113.26 },   // China: Guangzhou
-    { lat: 34.05, lon: -118.24 },  // US: Los Angeles
-    { lat: 39.95, lon: -75.19 },   // US: Philadelphia
-    { lat: 47.38, lon: 8.54 },     // Europe: Zurich
-    { lat: -34.93, lon: 138.60 },  // Australia: Adelaide
-    { lat: -33.87, lon: 151.21 }   // Australia: Sydney
+    { lat: 39.90, lon: 116.40 },   // 0  Beijing
+    { lat: 31.23, lon: 121.47 },   // 1  Shanghai
+    { lat: 22.32, lon: 114.17 },   // 2  Hong Kong
+    { lat: 1.35, lon: 103.82 },    // 3  Singapore
+    { lat: -33.87, lon: 151.21 },  // 4  Sydney
+    { lat: -34.93, lon: 138.60 },  // 5  Adelaide
+    { lat: 48.86, lon: 2.35 },     // 6  France: Paris
+    { lat: 47.38, lon: 8.54 },     // 7  Switzerland: Zurich
+    { lat: 39.95, lon: -75.19 },   // 8  Pennsylvania: Philadelphia
+    { lat: 37.77, lon: -122.42 }   // 9  Bay Area: San Francisco
   ];
-  // Further places that lines run to and from. They are not lit as regions; they only give the lines
-  // somewhere to go on the faces of the globe that have no region yet.
-  var HUBS = [
-    { lat: 35.68, lon: 139.69 },   // 8  Tokyo
-    { lat: 1.35, lon: 103.82 },    // 9  Singapore
-    { lat: 51.50, lon: -0.12 },    // 10 London
-    { lat: -23.55, lon: -46.63 },  // 11 Sao Paulo
-    { lat: -33.92, lon: 18.42 },   // 12 Cape Town
-    { lat: 12.97, lon: 77.59 },    // 13 Bengaluru
-    { lat: 47.60, lon: -122.33 },  // 14 Seattle
-    { lat: 43.65, lon: -79.38 }    // 15 Toronto
-  ];
-  // Lines once the globe is a sphere (pairs of indices into SITES followed by HUBS): each one grows out
-  // of the first place, arches over the surface and lands in the second. Between them they cross every
-  // ocean and continent, so every face of the sphere carries several.
+  // Lines once the globe is a sphere (pairs of indices into SITES): each one grows out of the first
+  // region, arches over the surface and lands in the second. Every line runs between two of the lit
+  // regions; no other places are used. Where two regions sit close together (Paris and Zurich, Sydney
+  // and Adelaide) only one of them is tied to any far region, so no two lines run side by side.
   var LINKS = [
-    [0, 5], [5, 4], [3, 1], [2, 7], [7, 3], [6, 5], [4, 0],
-    [8, 3], [14, 0], [9, 6], [2, 9], [13, 5], [9, 13], [10, 4], [10, 12], [12, 6],
-    [11, 4], [12, 11], [11, 3], [15, 5], [1, 7], [8, 14], [13, 12], [15, 8]
+    [0, 9], [9, 1], [2, 9], [9, 4], [3, 9],            // across the Pacific to the Bay Area
+    [8, 0], [1, 8], [4, 8], [8, 9],                    // to and from Pennsylvania
+    [6, 8], [9, 7],                                    // across the Atlantic and over the pole
+    [0, 7], [6, 2], [7, 3], [5, 6],                    // Europe to Asia and Australia
+    [0, 1], [1, 2], [2, 3], [0, 3],                    // within Asia
+    [3, 5], [4, 3], [1, 4], [5, 4]                     // Asia to Australia
   ];
   var ARC_LIFT = [0.07, 0.34];         // how high a line arches, in globe radii: a short hop, and added for half a turn of the globe
   var ARC_CYCLE = 9;                   // seconds from one departure of a line to its next
@@ -118,8 +112,6 @@
   for (var ti = 0; ti < LW * LH; ti++) TERRAIN[ti] = 0.7 + 0.3 * rnd();
 
   SITES.forEach(function (s) { s.v = vec(s.lat, s.lon); });
-  HUBS.forEach(function (s) { s.v = vec(s.lat, s.lon); });
-  var ENDS = SITES.concat(HUBS);
   var SITE_SIGMA = 5.5 * D2R, SITE_CUT = Math.cos(3 * SITE_SIGMA);
 
   // Lines between regions: great circles lifted off the surface, highest halfway.
@@ -127,7 +119,7 @@
   (function buildArcs() {
     for (var n = 0; n < LINKS.length; n++) {
       {
-        var a = ENDS[LINKS[n][0]].v, b = ENDS[LINKS[n][1]].v;
+        var a = SITES[LINKS[n][0]].v, b = SITES[LINKS[n][1]].v;
         var ang = Math.acos(clamp(a[0] * b[0] + a[1] * b[1] + a[2] * b[2], -1, 1));
         if (ang < 1e-3) continue;
         var lift = ARC_LIFT[0] + ARC_LIFT[1] * ang / Math.PI, s = Math.sin(ang), pts = new Float32Array((ARC_M + 1) * 3);
