@@ -197,7 +197,7 @@
           var vw = vv.videoWidth, vh = vv.videoHeight, sq = Math.min(vw, vh), kk = Math.pow(Math.max(1, it.asp), CROP);
           pc.g.imageSmoothingQuality = 'high';
           try { pc.g.drawImage(vv, (vw - sq) / 2 + sq * (0.5 - 0.5 / kk), (vh - sq) / 2, sq / kk, sq, 0, 0, nc, nr); } catch (err) { continue; }   // what the card shows of its clip, one pixel per cell
-          var x0c = (sd > 0 ? cx + R * it.xa : cx - R * it.xb) - ox, wpx = R * (it.xb - it.xa);
+          var x0c = (sd > 0 ? cx + R * it.xa : cx - R * it.xb) - ox, wpx = R * (it.xb - it.xa), rpx = RAD * wpx;
           for (i = 0; i < nc; i++) {                                          // columns, from the card's left edge on screen
             var X0 = Math.round(x0c + wpx * i / nc), X1 = Math.round(x0c + wpx * (i + 1) / nc), cw = X1 - X0;
             if (X1 <= 0 || X0 >= Z || cw < 1) continue;
@@ -205,7 +205,15 @@
             if (sd < 0) far = 1 - far;
             var yt = it.ta + ffm * (it.tb - it.ta), yb = it.ba + ffm * (it.bb - it.ba), chh = (yb - yt) / nr, D = (far - START) / span;
             var De = Math.pow(Math.max(0, D), 1.35) * 1.1;                     // comes on gently
-            if (D <= 0) { g2.drawImage(pc, i, 0, 1, nr, X0, Math.round(yt), cw, Math.round(yb) - Math.round(yt)); continue; }   // nothing loose yet: the column in one piece
+            // The card's rounded corners: columns within the corner radius of either side start lower and end higher.
+            var edge = wpx * Math.min(fm, 1 - fm), cut = 0;
+            if (edge < rpx) { cut = rpx - Math.sqrt(Math.max(0, rpx * rpx - (rpx - edge) * (rpx - edge))); if (cut > (yb - yt) / 2) cut = (yb - yt) / 2; }
+            var ytc = yt + cut, ybc = yb - cut;
+            if (D <= 0) {                                                     // nothing loose yet: the column in one piece
+              var rt = Math.round(ytc), rb = Math.round(ybc);
+              if (rb > rt) g2.drawImage(pc, i, cut / chh, 1, nr - 2 * cut / chh, X0, rt, cw, rb - rt);
+              continue;
+            }
             for (jj = 0; jj < nr; jj++) {
               var hs = Math.imul((cc.id * 977 + i) * 73856093 ^ jj * 19349663, 1274126177); hs = (hs ^ (hs >>> 15)) >>> 0;
               var up = (jj + 0.5) / nr * 2 - 1;                               // -1 at the card's top, 1 at its bottom
@@ -213,7 +221,12 @@
               var f = (De - th) / FLIGHT;
               if (f >= 1) continue;                                           // gone
               var y0 = yt + jj * chh;
-              if (f <= 0) { g2.drawImage(pc, i, jj, 1, 1, X0, Math.floor(y0), cw, Math.ceil(y0 + chh) - Math.floor(y0)); continue; }   // still in its place
+              if (cut > 0 && (y0 + chh <= ytc || y0 >= ybc)) continue;        // outside the rounded corner: there is no card here
+              if (f <= 0) {                                                   // still in its place
+                var c0 = y0 < ytc ? ytc : y0, c1 = y0 + chh > ybc ? ybc : y0 + chh;
+                g2.drawImage(pc, i, jj, 1, 1, X0, Math.floor(c0), cw, Math.ceil(c1) - Math.floor(c0));
+                continue;
+              }
               var h1 = ((hs >>> 10) % 613) / 613, h2 = ((hs >>> 5) % 211) / 211, h3 = ((hs >>> 17) % 127) / 127, loose = 0.25 + 1.5 * h1 * h1;
               var go = Math.pow(f, 1.4), w1 = t * (0.7 + 1.6 * h3) + h2 * 6.283;
               var dx = sd * Z * FLY * go * (0.25 + 0.9 * h2) + Math.cos(w1 * 0.8) * 5 * f;
