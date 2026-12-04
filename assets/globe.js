@@ -3,7 +3,7 @@
    every glyph is taken from a properly lit globe underneath (real coastlines, day/night shading,
    an ocean highlight, a glowing limb), so the streams of code draw the planet.
    - At rest only the top arc of the globe shows, and the participating regions burn gold.
-   - On scroll the globe shrinks into a complete sphere; rings and streams between regions appear.
+   - On scroll the globe shrinks into a complete sphere; lines between regions appear.
      Nothing around the sphere stands still: every stream is a segment of light that keeps travelling.
    Layers: #particles (glyph pixel buffer) and #bloom (a blurred copy, for glow).
    Plain Canvas 2D, no dependencies. */
@@ -22,10 +22,28 @@
     { lat: -34.93, lon: 138.60 },  // Australia: Adelaide
     { lat: -33.87, lon: 151.21 }   // Australia: Sydney
   ];
-  // Data streams drawn between regions once the globe is a sphere (pairs of indices into SITES).
-  // A loop around the northern hemisphere, plus long routes to and from Australia that cross the
-  // Indian Ocean, the Pacific and the southern hemisphere, so every face of the sphere carries streams.
-  var LINKS = [[5, 0], [1, 3], [3, 4], [4, 5], [2, 7], [6, 3]];
+  // Further places that lines run to and from. They are not lit as regions; they only give the lines
+  // somewhere to go on the faces of the globe that have no region yet.
+  var HUBS = [
+    { lat: 35.68, lon: 139.69 },   // 8  Tokyo
+    { lat: 1.35, lon: 103.82 },    // 9  Singapore
+    { lat: 51.50, lon: -0.12 },    // 10 London
+    { lat: -23.55, lon: -46.63 },  // 11 Sao Paulo
+    { lat: -33.92, lon: 18.42 },   // 12 Cape Town
+    { lat: 12.97, lon: 77.59 },    // 13 Bengaluru
+    { lat: 47.60, lon: -122.33 },  // 14 Seattle
+    { lat: 43.65, lon: -79.38 }    // 15 Toronto
+  ];
+  // Lines once the globe is a sphere (pairs of indices into SITES followed by HUBS): each one grows out
+  // of the first place, arches over the surface and lands in the second. Between them they cross every
+  // ocean and continent, so every face of the sphere carries several.
+  var LINKS = [
+    [0, 5], [5, 4], [3, 1], [2, 7], [7, 3], [6, 5], [4, 0],
+    [8, 3], [14, 0], [9, 6], [2, 9], [13, 5], [9, 13], [10, 4], [10, 12], [12, 6],
+    [11, 4], [12, 11], [11, 3], [15, 5], [1, 7], [8, 14], [13, 12], [15, 8]
+  ];
+  var ARC_LIFT = [0.07, 0.34];         // how high a line arches, in globe radii: a short hop, and added for half a turn of the globe
+  var ARC_CYCLE = 9;                   // seconds from one departure of a line to its next
   var CELL_W = 5, CELL_H = 8;          // glyph cell, CSS px. Smaller = finer image, heavier to draw.
   var GLYPHS = '0123456789ABCDEFxyzq+-=/<>:.θτΔ∂';   // symbols a trajectory log is made of
   var TINT = [96, 164, 255];           // colour of the code
@@ -51,17 +69,18 @@
   // size and the same inclination, their planes spaced evenly around the equator, with a few satellites
   // on each. They live in the globe's own frame, so the whole cage turns with it. They are drawn as
   // hairlines over the code, not as code.
-  var ORBIT_N = 6;       // orbital planes
+  var ORBIT_N = 3;       // orbital planes (the real constellation has six; a few are enough beside the lines between regions)
   var ORBIT_INC = 55;    // inclination against the equator, degrees
-  var ORBIT_R = 1.5;     // radius in globe radii (keep <= 1.6 or the orbits leave the screen)
-  var ORBIT_SATS = 4;    // satellites per orbit
+  var ORBIT_R = 1.52;    // radius in globe radii (keep <= 1.6 or the orbits leave the screen)
+  var ORBIT_SATS = 3;    // satellites per orbit
   var ORBIT_SP = 0.22;   // how fast the satellites travel, rad/s
-  var ORBIT_W = 0.9;     // line width, CSS px
+  var ORBIT_W = 0.8;     // line width, CSS px
+  var ORBIT_A = 0.7;     // opacity: quieter than the lines between regions
   var LINE = 'rgba(170, 202, 255, ';   // colour of the orbits
   var ORBITS = [];
   for (var oq = 0; oq < ORBIT_N; oq++) {
     // satellites of neighbouring planes are offset against each other, as in the real constellation
-    ORBITS.push({ r: ORBIT_R, inc: ORBIT_INC, node: oq * 360 / ORBIT_N, a: 1, w: ORBIT_W, sp: ORBIT_SP, n: ORBIT_SATS, ph: oq * 2.4 });
+    ORBITS.push({ r: ORBIT_R, inc: ORBIT_INC, node: oq * 360 / ORBIT_N, a: ORBIT_A, w: ORBIT_W, sp: ORBIT_SP, n: ORBIT_SATS, ph: oq * 2.4 });
   }
   // ─────────────────────────────────────────────────────────
 
@@ -99,17 +118,19 @@
   for (var ti = 0; ti < LW * LH; ti++) TERRAIN[ti] = 0.7 + 0.3 * rnd();
 
   SITES.forEach(function (s) { s.v = vec(s.lat, s.lon); });
+  HUBS.forEach(function (s) { s.v = vec(s.lat, s.lon); });
+  var ENDS = SITES.concat(HUBS);
   var SITE_SIGMA = 5.5 * D2R, SITE_CUT = Math.cos(3 * SITE_SIGMA);
 
-  // Streams between regions: great circles lifted off the surface.
+  // Lines between regions: great circles lifted off the surface, highest halfway.
   var ARC_M = 220, ARCS = [];
   (function buildArcs() {
     for (var n = 0; n < LINKS.length; n++) {
       {
-        var a = SITES[LINKS[n][0]].v, b = SITES[LINKS[n][1]].v;
+        var a = ENDS[LINKS[n][0]].v, b = ENDS[LINKS[n][1]].v;
         var ang = Math.acos(clamp(a[0] * b[0] + a[1] * b[1] + a[2] * b[2], -1, 1));
         if (ang < 1e-3) continue;
-        var lift = 0.04 + 0.12 * ang / Math.PI, s = Math.sin(ang), pts = new Float32Array((ARC_M + 1) * 3);
+        var lift = ARC_LIFT[0] + ARC_LIFT[1] * ang / Math.PI, s = Math.sin(ang), pts = new Float32Array((ARC_M + 1) * 3);
         for (var m = 0; m <= ARC_M; m++) {
           var t = m / ARC_M, k1 = Math.sin((1 - t) * ang) / s, k2 = Math.sin(t * ang) / s;
           var f = 1 + lift * Math.sin(Math.PI * t);
@@ -117,7 +138,7 @@
           pts[m * 3 + 1] = (a[1] * k1 + b[1] * k2) * f;
           pts[m * 3 + 2] = (a[2] * k1 + b[2] * k2) * f;
         }
-        ARCS.push({ pts: pts, off: ARCS.length * 0.37 });
+        ARCS.push({ pts: pts, a: a, b: b, off: ARCS.length * 0.618034 % 1 });
       }
     }
   })();
@@ -175,7 +196,7 @@
 
     R0 = Math.max(W * GLOBE_W, H * GLOBE_H);   // radius at rest
     cy0 = H * POLE_Y + R0;                     // centre far below the fold; only the cap above it shows
-    R1 = Math.min(H * 0.21, W * 0.2);    // radius once it is a sphere: small enough that the orbits stay on screen
+    R1 = Math.min(H * 0.21, W * 0.2);    // radius once it is a sphere: small enough that the highest lines between regions stay on screen
     cy1 = H * 0.57;
   }
 
@@ -193,8 +214,62 @@
     X = xq * rc - yq * rs; Y = xq * rs + yq * rc; Z = y * st + z1 * ct;   // spin, view tilt, then the lean of the axis
   }
 
-  // ── Lines over the code: the orbits and the streams between regions ──
-  // Both are drawn with the canvas pen after the code has been put on screen, in device pixels.
+  // ── Lines over the code: the connections between regions ──
+  // Drawn with the canvas pen after the code has been put on screen, in device pixels. A line is never
+  // still: it grows from one region to the other, a light keeps running along it while it stands, and
+  // then it is drawn in at the far end.
+  var GOLD_S = 'rgba(' + GOLD[0] + ',' + GOLD[1] + ',' + GOLD[2] + ',', HOT_S = 'rgba(255, 240, 205, ';
+  function site(v, rad, al, ring) {
+    proj(v[0], v[1], v[2]);
+    if (Z <= 0.05 || al <= 0.01) return;                    // on the far side
+    pctx.beginPath(); pctx.arc((cx + X * R) * dpr, (cy - Y * R) * dpr, rad * dpr, 0, TAU);
+    if (ring) { pctx.lineWidth = 1 * dpr; pctx.strokeStyle = GOLD_S + al.toFixed(3) + ')'; pctx.stroke(); }
+    else { pctx.fillStyle = HOT_S + al.toFixed(3) + ')'; pctx.fill(); }
+  }
+  function drawArcs(t, alpha) {
+    pctx.lineCap = 'butt'; pctx.lineJoin = 'round';
+    var STEP = 4, GROW = 0.24;
+    for (var a = 0; a < ARCS.length; a++) {
+      var arc = ARCS[a], pts = arc.pts;
+      var ph = reduce ? 0.5 : (t / ARC_CYCLE + arc.off) % 1;
+      // 0 .. 0.24 the line grows from the first place to the second; it stands until 0.74; then its tail follows.
+      var head = ph < GROW ? ph / GROW : 1, tail = ph < 0.74 ? 0 : (ph - 0.74) / 0.22;
+      if (tail >= 1) continue;
+      head = head * head * (3 - 2 * head); tail = tail * tail * (3 - 2 * tail);
+      var run = reduce ? -1 : (t * 0.33 + arc.off * 3) % 1;       // the light running along the standing line
+      var px = 0, py = 0, pz = 0, pen = false, hx = 0, hy = 0, hv = false;
+      for (var m = 0; m <= ARC_M; m += STEP) {
+        var u = m / ARC_M;
+        if (u < tail || u > head + STEP / ARC_M) { pen = false; continue; }
+        if (u > head) u = head;
+        var q = u * ARC_M, q0 = Math.min(ARC_M - 1, Math.floor(q)), qf = q - q0, o = q0 * 3;
+        proj(pts[o] + (pts[o + 3] - pts[o]) * qf, pts[o + 1] + (pts[o + 4] - pts[o + 1]) * qf, pts[o + 2] + (pts[o + 5] - pts[o + 2]) * qf);
+        var vis = Z > 0 || X * X + Y * Y > 1;
+        var x = (cx + X * R) * dpr, y = (cy - Y * R) * dpr;
+        if (vis && pen) {
+          var lead = ph < GROW ? Math.max(0, 1 - (head - u) / 0.28) : 0;           // brighter just behind the growing tip
+          var dr = Math.abs(u - run), glow = dr < 0.09 ? 1 - dr / 0.09 : 0;
+          var k = Math.min(1, 0.52 + 0.48 * lead * lead + 0.48 * glow * glow) * (Z > 0 && pz > 0 ? 1 : 0.5);
+          pctx.beginPath(); pctx.moveTo(px, py); pctx.lineTo(x, y);
+          pctx.lineWidth = (1.15 + 0.85 * Math.max(lead, glow)) * dpr;
+          pctx.strokeStyle = GOLD_S + (k * alpha).toFixed(3) + ')';
+          pctx.stroke();
+        }
+        if (vis && u >= head && ph < GROW) { hx = x; hy = y; hv = true; }
+        px = x; py = y; pz = Z; pen = vis;
+        if (u >= head) break;
+      }
+      if (hv) { pctx.beginPath(); pctx.arc(hx, hy, 1.8 * dpr, 0, TAU); pctx.fillStyle = HOT_S + alpha.toFixed(3) + ')'; pctx.fill(); }   // the growing tip
+      // where it leaves, and a ring that opens where it lands
+      site(arc.a, 2.1, alpha * (1 - tail), false);
+      if (ph >= GROW) {
+        var land = Math.min(1, (ph - GROW) / 0.2);
+        site(arc.b, 2.1, alpha * (1 - tail), false);
+        site(arc.b, 2.5 + 9 * land, alpha * (1 - land), true);
+      }
+    }
+  }
+
   // Each orbit is a circle in the globe's frame, spanned by two unit vectors (u along the equator at
   // its node, v tilted up by its inclination). Projecting it with proj() applies the globe's rotation.
   ORBITS.forEach(function (g) {
@@ -249,33 +324,6 @@
     }
   }
 
-  function drawArcs(t, alpha) {
-    pctx.lineCap = 'butt'; pctx.lineJoin = 'round';
-    var STEP = 5;
-    for (var a = 0; a < ARCS.length; a++) {
-      var arc = ARCS[a], pts = arc.pts;
-      // Each stream is a moving segment of light, never a fixed line: it grows out of one region,
-      // travels along the arc, and is absorbed by the other, then starts again.
-      var head = reduce ? 0.85 : ((t * 0.28 + arc.off) % 1) * 1.7, tail = head - 0.62;
-      var px = 0, py = 0, pen = false;
-      for (var m = 0; m <= ARC_M; m += STEP) {
-        var u = m / ARC_M;
-        if (u > head || u < tail) { pen = false; continue; }
-        proj(pts[m * 3], pts[m * 3 + 1], pts[m * 3 + 2]);
-        if (!(Z > 0 || X * X + Y * Y > 1)) { pen = false; continue; }
-        var x = (cx + X * R) * dpr, y = (cy - Y * R) * dpr;
-        if (pen) {
-          var k = (u - tail) / 0.62;                       // 0 at the tail, 1 at the head
-          pctx.beginPath(); pctx.moveTo(px, py); pctx.lineTo(x, y);
-          pctx.lineWidth = (0.8 + 0.6 * k) * dpr;
-          pctx.strokeStyle = 'rgba(' + GOLD[0] + ',' + GOLD[1] + ',' + GOLD[2] + ',' + ((0.1 + 0.9 * k * k) * alpha).toFixed(3) + ')';
-          pctx.stroke();
-        }
-        px = x; py = y; pen = true;
-      }
-    }
-  }
-
   // ── Frame ──
   var lastE = -1, lastO = -1, lastS = -1, spinAcc = 0, lastMut = 0;
   function draw(t) {
@@ -284,7 +332,7 @@
     var sink = smooth(0, 0.26, p) * (1 - smooth(0.34, 0.8, p));   // first the globe drops away from the clips, then it comes back as a ball
     var ps = smooth(0, 0.2, p);
     if (Math.abs(ps - lastS) > 0.001) { stage.style.setProperty('--s', ps.toFixed(4)); lastS = ps; }
-    var oa = smooth(0.5, 0.92, p);         // how far the rings have faded in
+    var oa = smooth(0.5, 0.92, p);         // how far the sphere's own details have faded in (kept for the stylesheet's --o)
     if (Math.abs(e - lastE) > 0.001) { stage.style.setProperty('--e', e.toFixed(4)); lastE = e; }
     if (Math.abs(oa - lastO) > 0.001) { stage.style.setProperty('--o', oa.toFixed(4)); lastO = oa; }
 
@@ -382,8 +430,8 @@
       }
     }
     pctx.putImageData(img, 0, 0);
-    if (arcA > 0.01) drawArcs(t, arcA);
     if (oa > 0.01) drawOrbits(t, oa, 0.72 + 0.28 * oa);
+    if (arcA > 0.01) drawArcs(t, arcA);
     if (bctx) { bctx.clearRect(0, 0, bloom.width, bloom.height); bctx.drawImage(pcv, 0, 0, bloom.width, bloom.height); }
     if (window.OXS_FAN) window.OXS_FAN(cx, cy0, R0, reduce ? 0 : t, p);   // the clips keep the horizon's resting shape while the globe leaves
   }
