@@ -100,7 +100,6 @@
   mask-image: radial-gradient(60% 75% at 50% 46%, transparent 26%, #000 100%);
 }
 .auth-page { background: radial-gradient(80% 60% at 50% 108%, rgba(40, 90, 210, .2), transparent 65%), var(--bg); }
-.auth-page .foot { position: relative; background: var(--bg); }
 .auth-wrap { position: relative; display: grid; place-items: center; padding: 110px 22px 60px; }
 .auth {
   width: min(420px, 100%); padding: 34px 32px 30px; border: 1px solid var(--line); border-radius: 16px;

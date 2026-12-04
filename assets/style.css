@@ -192,21 +192,10 @@ h3 { font-size: 1.08rem; font-weight: 700; line-height: 1.4; }
 .btn-line:hover { border-color: var(--blue); background: rgba(156, 192, 255, .12); }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
 .cfc-more { margin-top: 34px; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 16px; }
-
-/* Footer: a black card docked to the bottom of the page, rounded at the top, carrying the contact address. */
-.foot { padding: clamp(36px, 7vh, 76px) 0 0; }
-/* After a section that ends in the blue glow (.cfc), the glow carries on behind the card instead of stopping at the section's edge. */
-main:has(> .cfc:last-child) + .foot { background: radial-gradient(90% 440px at 50% 0, rgba(40, 90, 210, .16), transparent 70%); }
-.foot-card {
-  width: min(1120px, 100% - 44px); margin-inline: auto; padding: clamp(34px, 5vh, 50px) clamp(26px, 4vw, 56px) 0;
-  border: 1px solid rgba(150, 180, 255, .2); border-bottom: 0; border-radius: 30px 30px 0 0; background: #000;
-}
-.foot-contact { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; }
-.foot-contact .k { flex-basis: 100%; font: 600 11.5px/1.4 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
-.foot-mail { font: 600 clamp(1.2rem, 2.1vw, 1.7rem)/1.3 var(--mono); letter-spacing: -.01em; color: var(--ink); overflow-wrap: anywhere; user-select: all; }
-.foot-base { margin-top: clamp(30px, 5vh, 46px); padding: 20px 0 24px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-size: 13.5px; color: var(--muted); }
-.foot-base a { text-decoration: none; }
-.foot-base a:hover { color: var(--ink); }
+/* The contact address closes the call: label, address, and a button that opens a ready-made email. */
+.cfc-contact { margin: clamp(44px, 7vh, 68px) auto 0; padding-top: clamp(30px, 5vh, 44px); max-width: 620px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 18px; }
+.cfc-contact .k { flex-basis: 100%; text-align: center; font: 600 11.5px/1.4 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+.cfc-contact b { font: 600 clamp(1.1rem, 1.7vw, 1.4rem)/1.3 var(--mono); letter-spacing: -.01em; color: var(--ink); overflow-wrap: anywhere; user-select: all; }
 
 /* ── Responsive ── */
 @media (max-width: 900px) {
