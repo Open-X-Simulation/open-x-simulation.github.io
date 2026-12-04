@@ -47,15 +47,22 @@
   var SPIN = 6;          // spin speed once it is a sphere, degrees per second
   var TILT_BALL = 14;    // view latitude once it is a sphere
   var AXIS = 23;         // once it is a sphere its axis leans this many degrees (north pole to the right), like the Earth's
-  // Orbits around the sphere. They live in the globe's own frame, so they turn with it.
-  // r: radius in globe radii (keep <= 1.6 or the orbit leaves the screen), inc: tilt against the
-  // equator, node: longitude where it crosses the equator, sp: speed of its lights, n: number of lights.
-  var RINGS = [
-    // Three orbits, well apart: one near the equator, one steep, one retrograde in between.
-    { r: 1.24, inc: 18, node: 20, sp: 0.46, n: 2, ph: 0.0 },
-    { r: 1.42, inc: 74, node: 150, sp: -0.34, n: 3, ph: 1.3 },
-    { r: 1.58, inc: 128, node: 265, sp: 0.28, n: 3, ph: 2.4 }
-  ];
+  // Orbits around the sphere, laid out like the GPS constellation: ORBIT_N circular orbits of the same
+  // size and the same inclination, their planes spaced evenly around the equator, with a few satellites
+  // on each. They live in the globe's own frame, so the whole cage turns with it. They are drawn as
+  // hairlines over the code, not as code.
+  var ORBIT_N = 6;       // orbital planes
+  var ORBIT_INC = 55;    // inclination against the equator, degrees
+  var ORBIT_R = 1.5;     // radius in globe radii (keep <= 1.6 or the orbits leave the screen)
+  var ORBIT_SATS = 4;    // satellites per orbit
+  var ORBIT_SP = 0.22;   // how fast the satellites travel, rad/s
+  var ORBIT_W = 0.9;     // line width, CSS px
+  var LINE = 'rgba(170, 202, 255, ';   // colour of the orbits
+  var ORBITS = [];
+  for (var oq = 0; oq < ORBIT_N; oq++) {
+    // satellites of neighbouring planes are offset against each other, as in the real constellation
+    ORBITS.push({ r: ORBIT_R, inc: ORBIT_INC, node: oq * 360 / ORBIT_N, a: 1, w: ORBIT_W, sp: ORBIT_SP, n: ORBIT_SATS, ph: oq * 2.4 });
+  }
   // ─────────────────────────────────────────────────────────
 
   var pcv = document.getElementById('particles');
@@ -118,7 +125,7 @@
   // ── Sizing, glyph atlas, rain columns ──
   var W = 0, H = 0, dpr = 1, PW = 0, PH = 0, img = null, D = null, U32 = null;
   var cwD = 0, chD = 0, cols = 0, rows = 0;
-  var glyphOf = null, EX = null, EG = null, extraUsed = false;
+  var glyphOf = null;
   var ATLAS = [];        // per glyph: { off: Int32Array (byte offsets into the buffer), val: Float32Array (coverage 0..1) }
   var COL = null;        // per column: two rain streams
   var R0, R1, cy0, cy1;
@@ -156,7 +163,6 @@
     var n = cols * rows, i;
     glyphOf = new Uint8Array(n);
     for (i = 0; i < n; i++) glyphOf[i] = Math.floor(Math.random() * ATLAS.length);
-    EX = new Float32Array(n); EG = new Float32Array(n); extraUsed = false;
 
     // Two streams per column, each with its own speed, tail length and gap.
     COL = { sp: new Float32Array(cols * 2), len: new Float32Array(cols * 2), per: new Float32Array(cols * 2), ph: new Float32Array(cols * 2), head: new Float32Array(cols * 2) };
@@ -169,7 +175,7 @@
 
     R0 = Math.max(W * GLOBE_W, H * GLOBE_H);   // radius at rest
     cy0 = H * POLE_Y + R0;                     // centre far below the fold; only the cap above it shows
-    R1 = Math.min(H * 0.21, W * 0.2);    // radius once it is a sphere: small enough that the widest orbit stays on screen
+    R1 = Math.min(H * 0.21, W * 0.2);    // radius once it is a sphere: small enough that the orbits stay on screen
     cy1 = H * 0.57;
   }
 
@@ -187,56 +193,85 @@
     X = xq * rc - yq * rs; Y = xq * rs + yq * rc; Z = y * st + z1 * ct;   // spin, view tilt, then the lean of the axis
   }
 
-  // Extra light dropped into the cell grid by things that are not the globe (rings, streams).
-  function drop(xc, yc, v, gold) {
-    var c = Math.floor(xc * dpr / cwD), r = Math.floor(yc * dpr / chD);
-    if (c < 0 || c >= cols || r < 0 || r >= rows) return;
-    var i = r * cols + c;
-    if (v > EX[i]) { EX[i] = v; EG[i] = gold; }
-  }
-
-  // Each orbit is a circle in the globe's frame, spanned by two unit vectors (u along the equator
-  // at its node, v tilted up by its inclination). Projecting it with proj() applies the globe's
-  // rotation, so the orbits turn together with the globe.
-  RINGS.forEach(function (g) {
+  // ── Lines over the code: the orbits and the streams between regions ──
+  // Both are drawn with the canvas pen after the code has been put on screen, in device pixels.
+  // Each orbit is a circle in the globe's frame, spanned by two unit vectors (u along the equator at
+  // its node, v tilted up by its inclination). Projecting it with proj() applies the globe's rotation.
+  ORBITS.forEach(function (g) {
     var o = g.node * D2R, i = g.inc * D2R;
     g.u = [Math.sin(o), 0, Math.cos(o)];
     g.v = [Math.cos(i) * Math.cos(o), Math.sin(i), -Math.cos(i) * Math.sin(o)];
   });
+  var BM = 240, BX = new Float32Array(BM + 1), BY = new Float32Array(BM + 1), BS = new Int8Array(BM + 1);
   // k: how far out the orbits sit (1 = their full height above the surface); they close in as they fade in.
-  function addRings(t, oa, k) {
-    for (var q = 0; q < RINGS.length; q++) {
-      var g = RINGS[q], r = 1 + (g.r - 1) * k, u = g.u, v = g.v;
-      var M = Math.min(5200, Math.max(760, Math.ceil(TAU * r * R / 5)));   // dense enough to stay a line on the large globe
-      var dir = g.sp >= 0 ? 1 : -1, heads = [], i;
-      for (i = 0; i < g.n; i++) heads.push(((g.ph + i * TAU / g.n + (reduce ? 0 : g.sp * t)) % TAU + TAU) % TAU);
-      for (i = 0; i < M; i++) {
-        var th = i / M * TAU, c = Math.cos(th) * r, s = Math.sin(th) * r;
-        proj(c * u[0] + s * v[0], c * u[1] + s * v[1], c * u[2] + s * v[2]);
-        if (Z < 0 && X * X + Y * Y < 1) continue;            // behind the globe
-        var depth = Z >= 0 ? 1 : 0.45, boost = 0;
-        for (var h = 0; h < heads.length; h++) {
-          var back = ((heads[h] - th) * dir % TAU + TAU) % TAU;   // how far this point trails the light
-          if (back < 1.0) { var f = 1 - back; boost += f * f; }
+  function drawOrbits(t, oa, k) {
+    pctx.lineJoin = 'round';
+    for (var q = 0; q < ORBITS.length; q++) {
+      var g = ORBITS[q], r = 1 + (g.r - 1) * k, gu = g.u, gv = g.v, i;
+      for (i = 0; i <= BM; i++) {
+        var th = i / BM * TAU, co = Math.cos(th) * r, si = Math.sin(th) * r;
+        proj(co * gu[0] + si * gv[0], co * gu[1] + si * gv[1], co * gu[2] + si * gv[2]);
+        BX[i] = (cx + X * R) * dpr; BY[i] = (cy - Y * R) * dpr;
+        BS[i] = Z < 0 && X * X + Y * Y < 1 ? 0 : Z >= 0 ? 2 : 1;   // 0 hidden by the globe, 1 far side, 2 near side
+      }
+      // the orbit itself: the far side fainter than the near side
+      for (var side = 1; side <= 2; side++) {
+        pctx.beginPath();
+        for (i = 0; i < BM; i++) {
+          if (!BS[i] || !BS[i + 1] || (BS[i] < BS[i + 1] ? BS[i] : BS[i + 1]) !== side) continue;
+          pctx.moveTo(BX[i], BY[i]); pctx.lineTo(BX[i + 1], BY[i + 1]);
         }
-        drop(cx + X * R, cy - Y * R, (0.4 + 1.5 * boost) * oa * depth, boost > 0.12 ? 1 : 0);
+        pctx.lineCap = 'round';
+        pctx.lineWidth = g.w * dpr;
+        pctx.strokeStyle = LINE + (g.a * oa * (side === 2 ? 0.5 : 0.2)).toFixed(3) + ')';
+        pctx.stroke();
+      }
+      // satellites: a gold point with a short tail fading behind it
+      var dir = g.sp >= 0 ? 1 : -1, TAIL = 14;
+      pctx.lineCap = 'butt';
+      for (var h = 0; h < g.n; h++) {
+        var head = ((g.ph + h * TAU / g.n + (reduce ? 0 : g.sp * t)) / TAU % 1 + 1) % 1 * BM, hi = Math.floor(head);
+        for (var s = 0; s < TAIL; s++) {
+          var i0 = ((hi - dir * s) % BM + BM) % BM, i1 = ((hi - dir * (s + 1)) % BM + BM) % BM;
+          if (!BS[i0] || !BS[i1]) continue;
+          var f = 1 - s / TAIL, al = f * f * oa * (BS[i0] === 2 ? 1 : 0.5);
+          pctx.beginPath(); pctx.moveTo(BX[i0], BY[i0]); pctx.lineTo(BX[i1], BY[i1]);
+          pctx.lineWidth = (g.w + 0.5 * f) * dpr;
+          pctx.strokeStyle = 'rgba(' + GOLD[0] + ',' + GOLD[1] + ',' + GOLD[2] + ',' + al.toFixed(3) + ')';
+          pctx.stroke();
+        }
+        if (BS[hi]) {
+          pctx.beginPath(); pctx.arc(BX[hi], BY[hi], 1.9 * dpr, 0, TAU);
+          pctx.fillStyle = 'rgba(255, 236, 190, ' + (oa * (BS[hi] === 2 ? 1 : 0.55)).toFixed(3) + ')';
+          pctx.fill();
+        }
       }
     }
   }
 
-  function addArcs(t, alpha) {
+  function drawArcs(t, alpha) {
+    pctx.lineCap = 'butt'; pctx.lineJoin = 'round';
+    var STEP = 5;
     for (var a = 0; a < ARCS.length; a++) {
       var arc = ARCS[a], pts = arc.pts;
       // Each stream is a moving segment of light, never a fixed line: it grows out of one region,
       // travels along the arc, and is absorbed by the other, then starts again.
       var head = reduce ? 0.85 : ((t * 0.28 + arc.off) % 1) * 1.7, tail = head - 0.62;
-      for (var m = 0; m <= ARC_M; m++) {
+      var px = 0, py = 0, pen = false;
+      for (var m = 0; m <= ARC_M; m += STEP) {
         var u = m / ARC_M;
-        if (u > head || u < tail) continue;
+        if (u > head || u < tail) { pen = false; continue; }
         proj(pts[m * 3], pts[m * 3 + 1], pts[m * 3 + 2]);
-        if (!(Z > 0 || X * X + Y * Y > 1)) continue;
-        var k = (u - tail) / 0.62;                       // 0 at the tail, 1 at the head
-        drop(cx + X * R, cy - Y * R, (0.22 + 1.35 * k * k) * alpha, 1);
+        if (!(Z > 0 || X * X + Y * Y > 1)) { pen = false; continue; }
+        var x = (cx + X * R) * dpr, y = (cy - Y * R) * dpr;
+        if (pen) {
+          var k = (u - tail) / 0.62;                       // 0 at the tail, 1 at the head
+          pctx.beginPath(); pctx.moveTo(px, py); pctx.lineTo(x, y);
+          pctx.lineWidth = (0.8 + 0.6 * k) * dpr;
+          pctx.strokeStyle = 'rgba(' + GOLD[0] + ',' + GOLD[1] + ',' + GOLD[2] + ',' + ((0.1 + 0.9 * k * k) * alpha).toFixed(3) + ')';
+          pctx.stroke();
+        }
+        px = x; py = y; pen = true;
       }
     }
   }
@@ -267,11 +302,7 @@
     var ln = Math.sqrt(lx * lx + ly * ly + lz * lz); lx /= ln; ly /= ln; lz /= ln;
     var hx = lx, hy = ly, hz = lz + 1, hn = Math.sqrt(hx * hx + hy * hy + hz * hz); hx /= hn; hy /= hn; hz /= hn;   // half vector for the ocean highlight
 
-    // Rings and streams go into the grid as extra light.
-    if (extraUsed) { EX.fill(0); EG.fill(0); extraUsed = false; }
     var arcA = smooth(0.25, 0.8, e);
-    if (oa > 0.01) { addRings(t, oa, 0.72 + 0.28 * oa); extraUsed = true; }
-    if (arcA > 0.01) { addArcs(t, arcA); extraUsed = true; }
     // Rain: where each stream's head is this frame.
     var tr = reduce ? 3 : t, i;
     for (i = 0; i < cols * 2; i++) COL.head[i] = (COL.ph[i] + tr * COL.sp[i]) % COL.per[i];
@@ -334,7 +365,6 @@
 
         var I = lum * seen * (steady + 0.9 * f);
         if (!inside) I += bgK * f;
-        if (EX[idx] > 0) { I += EX[idx] * (0.55 + 0.6 * f); if (EG[idx] > gold) gold = EG[idx]; }
         if (isHead) { I = I * 1.5 + (inside ? 0.22 * seen : 0.16); glyphOf[idx] = Math.floor(Math.random() * ATLAS.length); }
         if (I < 0.035) continue;
 
@@ -352,6 +382,8 @@
       }
     }
     pctx.putImageData(img, 0, 0);
+    if (arcA > 0.01) drawArcs(t, arcA);
+    if (oa > 0.01) drawOrbits(t, oa, 0.72 + 0.28 * oa);
     if (bctx) { bctx.clearRect(0, 0, bloom.width, bloom.height); bctx.drawImage(pcv, 0, 0, bloom.width, bloom.height); }
     if (window.OXS_FAN) window.OXS_FAN(cx, cy0, R0, reduce ? 0 : t, p);   // the clips keep the horizon's resting shape while the globe leaves
   }
