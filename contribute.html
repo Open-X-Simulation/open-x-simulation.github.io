@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contribute · Open X-Embodiment Simulation (OXS)</title>
+<meta name="description" content="Contribute to Open X-Embodiment Simulation: bring your lab's simulation data into one shared format, help define the standard and co-author the paper.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Contribute to Open X-Embodiment Simulation (OXS)">
+<meta property="og:description" content="Bring your lab's simulation data into one shared format, help define the standard and co-author the paper.">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#03050b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2304060c'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%231b3a78'/%3E%3Cellipse cx='16' cy='16' rx='13' ry='4.5' fill='none' stroke='%239cc0ff' stroke-width='1.6' transform='rotate(-24 16 16)'/%3E%3Ccircle cx='19' cy='13' r='2' fill='%23ffc861'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/pages.css">
+</head>
+<body class="sub">
+
+<header class="nav" id="nav">
+  <a class="brand" href="index.html">OXS</a>
+  <nav class="nav-links" aria-label="Sections">
+    <a href="index.html#abstract">Abstract</a>
+    <a href="contribute.html" aria-current="page">Contribute</a>
+    <a class="nav-cta" href="login.html" data-auth-link>Login</a>
+  </nav>
+</header>
+
+<main id="top">
+
+<section class="subhero" aria-labelledby="pageTitle">
+  <canvas class="rain" aria-hidden="true"></canvas>
+  <div class="col">
+    <p class="eyebrow">Call for Collaboration</p>
+    <h1 id="pageTitle">Contribute to OXS</h1>
+    <p class="lead">Bring your lab's simulation data into one shared format, help define the standard behind it, and co-author the paper.</p>
+    <p class="actions">
+      <a class="btn btn-gold" href="#apply">Apply to contribute →</a>
+      <a class="btn btn-line" href="login.html">Contributor sign in</a>
+      <a class="link-q" href="#faq">Read the FAQ</a>
+    </p>
+  </div>
+</section>
+
+<section class="sec" id="ways">
+  <div class="wide">
+    <h2>Ways to contribute</h2>
+    <div class="points ways">
+      <article>
+        <span class="n">01</span>
+        <h3>Contribute a dataset</h3>
+        <p>Convert your lab's simulated manipulation trajectories to the unified format and share them with everyone. Any size, any simulator.</p>
+      </article>
+      <article>
+        <span class="n">02</span>
+        <h3>Shape the standard</h3>
+        <p>Help decide how the trajectory standard writes down action semantics, success labels and data provenance. It will be settled by the end of December.</p>
+      </article>
+      <article>
+        <span class="n">03</span>
+        <h3>Build the tooling</h3>
+        <p>Write the converter for the simulator you know best, or help with the self-check tool, so that the next lab has less work to join.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="process">
+  <div class="wide">
+    <h2>From your simulator to OXS</h2>
+    <ol class="steps">
+      <li class="is-open">
+        <span class="n">STEP 1</span>
+        <h3>Apply</h3>
+        <p>Tell us about your data: simulator, robots, tasks and rough size. A short email is enough.</p>
+        <span class="tag tag-on">Open now</span>
+      </li>
+      <li>
+        <span class="n">STEP 2</span>
+        <h3>Convert</h3>
+        <p>Follow the conversion guide to bring your trajectories into the unified format.</p>
+        <span class="tag">In preparation</span>
+      </li>
+      <li>
+        <span class="n">STEP 3</span>
+        <h3>Self-check</h3>
+        <p>Run the self-check tool to confirm that the converted data follows the standard.</p>
+        <span class="tag">In preparation</span>
+      </li>
+      <li>
+        <span class="n">STEP 4</span>
+        <h3>Upload</h3>
+        <p>Sign in to the contributor portal and upload. Data is published on HuggingFace or ModelScope.</p>
+        <span class="tag">In preparation</span>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="sec" id="scope">
+  <div class="wide">
+    <h2>Data we welcome</h2>
+    <p class="sec-lead">Simulated manipulation data of any size, from any simulator and any robot. The lists below are examples, not limits.</p>
+    <div class="scope">
+      <div>
+        <span class="k">Simulators</span>
+        <ul class="chips">
+          <li>Isaac Sim / Isaac Lab</li>
+          <li>MuJoCo</li>
+          <li>ManiSkill / SAPIEN</li>
+          <li>robosuite</li>
+          <li>LIBERO</li>
+          <li>RLBench</li>
+          <li>CALVIN</li>
+          <li>RoboCasa</li>
+          <li>Genesis</li>
+          <li>PyBullet</li>
+          <li class="more">Yours</li>
+        </ul>
+      </div>
+      <div>
+        <span class="k">Embodiments</span>
+        <ul class="chips">
+          <li>Single-arm manipulators</li>
+          <li>Bimanual systems</li>
+          <li>Mobile manipulators</li>
+          <li>Dexterous hands</li>
+          <li>Humanoids</li>
+          <li class="more">Yours</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="faq">
+  <div class="col">
+    <h2>Contribution FAQ</h2>
+    <div class="faq">
+      <details>
+        <summary>Our dataset is small. Is it still useful?</summary>
+        <p>Yes. We welcome simulated manipulation data of any size. A small dataset from a simulator or a robot that nobody else covers adds exactly the variety a unified dataset needs.</p>
+      </details>
+      <details>
+        <summary>Our simulator is not on the list. Can we still join?</summary>
+        <p>Yes. The standard describes trajectories, not simulators, so data from any simulator can be converted, including in-house ones.</p>
+      </details>
+      <details>
+        <summary>How will our contribution be credited?</summary>
+        <p>The project will result in an academic paper, co-authored by its contributors.</p>
+      </details>
+      <details>
+        <summary>Is there a deadline?</summary>
+        <p>The data standard will be settled by the end of December. Teams who join before then take part in defining it. OXS is an ongoing collaboration.</p>
+      </details>
+      <details>
+        <summary>Where does the data live?</summary>
+        <p>On HuggingFace or ModelScope, in the unified format.</p>
+      </details>
+      <details>
+        <summary>Who can I contact?</summary>
+        <p>Wenxuan Song, HKUST (Guangzhou): <a href="mailto:songwenxuan0115@gmail.com">songwenxuan0115@gmail.com</a>, or WeChat swx0757.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section class="sec cfc" id="apply">
+  <div class="col">
+    <h2>Have data in mind?</h2>
+    <p class="cfc-lead">Tell us about the data your lab would like to bring.</p>
+
+    <form class="form panel" id="applyForm" novalidate>
+      <label class="field"><span>Your name</span><input type="text" name="name" autocomplete="name"></label>
+      <label class="field"><span>Lab / institution</span><input type="text" name="lab" autocomplete="organization" required></label>
+      <label class="field"><span>Simulator(s)</span><input type="text" name="sim" placeholder="e.g. Isaac Lab, MuJoCo"></label>
+      <label class="field"><span>Robots / embodiments</span><input type="text" name="robots" placeholder="e.g. Franka Panda, bimanual"></label>
+      <label class="field full"><span>Rough data size</span><input type="text" name="size" placeholder="e.g. 50k trajectories, 120 tasks"></label>
+      <label class="field full"><span>Task types and notes</span><textarea name="notes" rows="3"></textarea></label>
+      <div class="form-foot">
+        <button class="btn btn-gold" type="submit">Write the email →</button>
+        <span class="form-note">Opens your mail app with these details filled in. Nothing is sent from this page.</span>
+        <span class="form-err" id="applyErr" role="alert" hidden>Please tell us your lab or institution.</span>
+      </div>
+    </form>
+
+    <p class="after-form">Already a contributor? <a href="login.html">Sign in</a> · Prefer WeChat? <b>swx0757</b></p>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <span>Open X-Embodiment Simulation (OXS)</span>
+  <a href="#top">Back to top ↑</a>
+</footer>
+
+<script src="assets/auth.js"></script>
+<script src="assets/pages.js"></script>
+</body>
+</html>

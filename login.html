@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contributor sign in · Open X-Embodiment Simulation (OXS)</title>
+<meta name="description" content="Sign in to the OXS contributor portal.">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#03050b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2304060c'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%231b3a78'/%3E%3Cellipse cx='16' cy='16' rx='13' ry='4.5' fill='none' stroke='%239cc0ff' stroke-width='1.6' transform='rotate(-24 16 16)'/%3E%3Ccircle cx='19' cy='13' r='2' fill='%23ffc861'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/pages.css">
+</head>
+<body class="sub auth-page">
+
+<canvas class="rain" aria-hidden="true"></canvas>
+
+<header class="nav" id="nav">
+  <a class="brand" href="index.html">OXS</a>
+  <nav class="nav-links" aria-label="Sections">
+    <a href="index.html#abstract">Abstract</a>
+    <a href="contribute.html">Contribute</a>
+    <a class="nav-cta" href="login.html" aria-current="page" data-auth-link>Login</a>
+  </nav>
+</header>
+
+<main class="auth-wrap">
+  <section class="auth" aria-labelledby="pageTitle">
+    <p class="eyebrow">Contributors</p>
+    <h1 id="pageTitle">Sign in</h1>
+    <p class="auth-lead">Open the contributor portal to upload and manage your datasets.</p>
+
+    <form id="signin" novalidate>
+      <label class="field"><span>Email</span><input type="email" name="email" autocomplete="username" placeholder="you@lab.edu" required></label>
+      <label class="field"><span>Password</span>
+        <span class="pw"><input type="password" name="password" autocomplete="current-password" required><button type="button" id="pwToggle" aria-pressed="false">Show</button></span>
+      </label>
+      <p class="form-err" id="signinErr" role="alert" hidden></p>
+      <button class="btn btn-gold btn-block" type="submit">Sign in</button>
+    </form>
+
+    <p class="auth-alt">No account yet? <a href="contribute.html#apply">Apply to contribute</a></p>
+    <p class="preview-note" id="previewNote" hidden><b>Preview</b>Accounts are not connected yet. Any email and password opens the portal preview.</p>
+  </section>
+</main>
+
+<footer class="foot">
+  <span>Open X-Embodiment Simulation (OXS)</span>
+  <a href="index.html">Back to home</a>
+</footer>
+
+<script src="assets/auth.js"></script>
+<script src="assets/pages.js"></script>
+</body>
+</html>

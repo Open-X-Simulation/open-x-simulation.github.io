@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open X-Embodiment Simulation (OXS)</title>
+<meta name="description" content="Open X-Embodiment Simulation: A Large-Scale Unified Simulation Dataset for Robot Learning. One trajectory format for simulation data from every lab. Call for contributors.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Open X-Embodiment Simulation (OXS)">
+<meta property="og:description" content="A Large-Scale Unified Simulation Dataset for Robot Learning. Call for contributors.">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#03050b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2304060c'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%231b3a78'/%3E%3Cellipse cx='16' cy='16' rx='13' ry='4.5' fill='none' stroke='%239cc0ff' stroke-width='1.6' transform='rotate(-24 16 16)'/%3E%3Ccircle cx='19' cy='13' r='2' fill='%23ffc861'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header class="nav" id="nav">
+  <a class="brand" href="#top">OXS</a>
+  <nav class="nav-links" aria-label="Sections">
+    <a href="#abstract">Abstract</a>
+    <a href="contribute.html">Contribute</a>
+    <a class="nav-cta" href="login.html" data-auth-link>Login</a>
+  </nav>
+</header>
+
+<main id="top">
+
+<!-- Hero: a globe drawn by falling code. Top arc at rest → shrinks to a sphere on scroll. See assets/globe.js. -->
+<section class="scene" id="scene" aria-label="Open X-Embodiment Simulation">
+  <div class="stage" id="stage">
+    <canvas id="particles" aria-hidden="true"></canvas>
+    <canvas id="bloom" aria-hidden="true"></canvas>
+    <!-- Clips standing on the globe's horizon: built by assets/main.js, placed every frame from the globe's geometry. -->
+    <div class="fan" id="fan" aria-hidden="true"></div>
+
+    <div class="title">
+      <h1>
+        <span class="t1">Open X-Embodiment Simulation</span>
+        <span class="t2">A Large-Scale Unified Simulation Dataset for Robot Learning</span>
+      </h1>
+      <p class="collab"><b>Call for Collaboration</b></p>
+    </div>
+
+    <p class="cue" aria-hidden="true"><span>Scroll</span><i></i></p>
+  </div>
+</section>
+
+<section class="sec" id="abstract">
+  <div class="col">
+    <h2>Abstract</h2>
+    <p class="abstract">Open X-Embodiment brought real-robot data from many labs into a single format, and showed how much there is to gain from pooling data across institutions and robots. Today, labs everywhere generate robot data in simulation at scale, but simulators and data formats do not interoperate, so most of that data is only ever used by the lab that produced it. <strong>Open X-Embodiment Simulation (OXS)</strong> connects these scattered datasets. Together with every participating team, we are defining one trajectory standard that makes action semantics, success labels and data provenance explicit, so that trajectories from different simulators and institutions can be trained on together and used directly to fine-tune policies or train large models. OXS is an open, ongoing collaboration, with teams across China, the United States, Europe and Australia already taking part.</p>
+  </div>
+</section>
+
+<section class="sec cfc" id="contribute">
+  <div class="wide">
+    <h2>Call for Contributors</h2>
+    <p class="cfc-lead">If your lab has simulated manipulation data, of any size and from any simulator, we would love to have you.</p>
+
+    <div class="points">
+      <article>
+        <h3>Shape the standard</h3>
+        <p>The data standard will be settled by the end of December. Teams who join now take part in defining it.</p>
+      </article>
+      <article>
+        <h3>Co-author the paper</h3>
+        <p>The project will result in an academic paper, co-authored by its contributors.</p>
+      </article>
+      <article>
+        <h3>Light to contribute</h3>
+        <p>Convert your data to the unified format and upload it to HuggingFace or ModelScope. We will provide a conversion guide, a self-check tool and a lightweight upload flow.</p>
+      </article>
+    </div>
+
+    <div class="contact">
+      <div class="who">
+        <span class="k">Contact</span>
+        <b>Wenxuan Song</b>
+        <span class="aff">HKUST (Guangzhou)</span>
+      </div>
+      <div class="way">
+        <span class="k">WeChat</span>
+        <b id="wechatId">swx0757</b>
+        <button class="pill" type="button" id="copyWechat" data-copy="swx0757"><span class="copy-idle">Copy</span><span class="copy-done">Copied ✓</span></button>
+      </div>
+      <div class="way">
+        <span class="k">Email</span>
+        <b>songwenxuan0115@gmail.com</b>
+        <a class="pill" id="mailLink" href="mailto:songwenxuan0115@gmail.com">Write</a>
+      </div>
+    </div>
+
+    <p class="cfc-more">
+      <a class="btn btn-gold" href="contribute.html">How to contribute →</a>
+      <a class="btn btn-line" href="login.html">Contributor sign in</a>
+    </p>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <span>Open X-Embodiment Simulation (OXS)</span>
+  <a href="#top">Back to top ↑</a>
+</footer>
+
+<script src="assets/land.js"></script>
+<script src="assets/globe.js"></script>
+<script src="assets/gallery.js"></script>
+<script src="assets/main.js"></script>
+<script src="assets/auth.js"></script>
+</body>
+</html>

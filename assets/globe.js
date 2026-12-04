@@ -1,0 +1,381 @@
+/* Hero globe: a world rendered as falling code.
+   The stage is a fine grid of glyph cells. Columns of glyphs rain down it, and the brightness of
+   every glyph is taken from a properly lit globe underneath (real coastlines, day/night shading,
+   an ocean highlight, a glowing limb), so the streams of code draw the planet.
+   - At rest only the top arc of the globe shows, and the participating regions burn gold.
+   - On scroll the globe shrinks into a complete sphere; rings and streams between regions appear.
+     Nothing around the sphere stands still: every stream is a segment of light that keeps travelling.
+   Layers: #particles (glyph pixel buffer) and #bloom (a blurred copy, for glow).
+   Plain Canvas 2D, no dependencies. */
+(function () {
+  'use strict';
+
+  // ── Tunables ─────────────────────────────────────────────
+  // Regions that are lit up (latitude, longitude). No names are shown on the globe.
+  var SITES = [
+    { lat: 39.90, lon: 116.40 },   // China: Beijing
+    { lat: 31.23, lon: 121.47 },   // China: Shanghai
+    { lat: 23.13, lon: 113.26 },   // China: Guangzhou
+    { lat: 34.05, lon: -118.24 },  // US: Los Angeles
+    { lat: 39.95, lon: -75.19 },   // US: Philadelphia
+    { lat: 47.38, lon: 8.54 },     // Europe: Zurich
+    { lat: -34.93, lon: 138.60 },  // Australia: Adelaide
+    { lat: -33.87, lon: 151.21 }   // Australia: Sydney
+  ];
+  // Data streams drawn between regions once the globe is a sphere (pairs of indices into SITES).
+  // A loop around the northern hemisphere, plus long routes to and from Australia that cross the
+  // Indian Ocean, the Pacific and the southern hemisphere, so every face of the sphere carries streams.
+  var LINKS = [[5, 0], [1, 3], [3, 4], [4, 5], [2, 7], [6, 3]];
+  var CELL_W = 5, CELL_H = 8;          // glyph cell, CSS px. Smaller = finer image, heavier to draw.
+  var GLYPHS = '0123456789ABCDEFxyzq+-=/<>:.θτΔ∂';   // symbols a trajectory log is made of
+  var TINT = [96, 164, 255];           // colour of the code
+  var HOT = [232, 243, 255];           // colour of the brightest glyphs
+  var GOLD = [255, 198, 86];           // colour of the lit regions and data streams
+  var RAIN_BG = 0.17;                  // brightness of the rain in empty space (0 = none)
+  // At rest the globe is far larger than the screen: only a shallow cap shows, as a horizon that runs
+  // from one bottom corner of the screen to the other. That cap cannot hold every region at once, so
+  // the globe spins all the time and the regions pass along the horizon in turn.
+  var GLOBE_W = 0.72;    // globe radius at rest, as a share of the screen width (larger = flatter horizon)
+  var GLOBE_H = 1.15;    // ...but never less than this share of the screen height
+  var POLE_Y = 0.60;     // how far down the screen the top of the horizon sits
+  var SINK = 0.17;       // how far the globe drops on the first stretch of scroll, in stage heights
+  var VIEW_LON = 100;    // longitude facing the viewer when the page opens (East Asia on the horizon)
+  var TILT_HERO = -35;   // view latitude at rest. Negative = seen from the south, which brings the
+                         // mid-latitudes (China, the US, Europe) up onto the visible cap; with a
+                         // positive tilt the cap would show only the Arctic.
+  var SPIN_HERO = 5;     // spin speed at rest, degrees per second (a full turn takes 360 / SPIN_HERO seconds)
+  var SPIN = 6;          // spin speed once it is a sphere, degrees per second
+  var TILT_BALL = 14;    // view latitude once it is a sphere
+  var AXIS = 23;         // once it is a sphere its axis leans this many degrees (north pole to the right), like the Earth's
+  // Orbits around the sphere. They live in the globe's own frame, so they turn with it.
+  // r: radius in globe radii (keep <= 1.6 or the orbit leaves the screen), inc: tilt against the
+  // equator, node: longitude where it crosses the equator, sp: speed of its lights, n: number of lights.
+  var RINGS = [
+    // Three orbits, well apart: one near the equator, one steep, one retrograde in between.
+    { r: 1.24, inc: 18, node: 20, sp: 0.46, n: 2, ph: 0.0 },
+    { r: 1.42, inc: 74, node: 150, sp: -0.34, n: 3, ph: 1.3 },
+    { r: 1.58, inc: 128, node: 265, sp: 0.28, n: 3, ph: 2.4 }
+  ];
+  // ─────────────────────────────────────────────────────────
+
+  var pcv = document.getElementById('particles');
+  var bloom = document.getElementById('bloom');
+  var stage = document.getElementById('stage');
+  var scene = document.getElementById('scene');
+  var LAND = window.OXS_LAND;
+  if (!pcv || !pcv.getContext || !stage || !scene || !LAND) return;
+
+  var pctx = pcv.getContext('2d');
+  var bctx = bloom ? bloom.getContext('2d') : null;
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var D2R = Math.PI / 180, TAU = Math.PI * 2;
+
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function smooth(a, b, v) { var t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
+  function ease(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+  function vec(lat, lon) {
+    var p = lat * D2R, l = lon * D2R, c = Math.cos(p);
+    return [c * Math.sin(l), Math.sin(p), c * Math.cos(l)];
+  }
+  var seed = 20261204;
+  function rnd() { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
+
+  // ── Land mask, unpacked to one byte per cell for fast lookup ──
+  var LW = LAND.w, LH = LAND.h, MASK = new Uint8Array(LW * LH);
+  (function () {
+    var bin = atob(LAND.b64);
+    for (var i = 0; i < LW * LH; i++) MASK[i] = (bin.charCodeAt(i >> 3) >> (7 - (i & 7))) & 1;
+  })();
+  // A fixed pseudo-random value per half-degree of land, so continents are not a flat tone.
+  var TERRAIN = new Float32Array(LW * LH);
+  for (var ti = 0; ti < LW * LH; ti++) TERRAIN[ti] = 0.7 + 0.3 * rnd();
+
+  SITES.forEach(function (s) { s.v = vec(s.lat, s.lon); });
+  var SITE_SIGMA = 5.5 * D2R, SITE_CUT = Math.cos(3 * SITE_SIGMA);
+
+  // Streams between regions: great circles lifted off the surface.
+  var ARC_M = 220, ARCS = [];
+  (function buildArcs() {
+    for (var n = 0; n < LINKS.length; n++) {
+      {
+        var a = SITES[LINKS[n][0]].v, b = SITES[LINKS[n][1]].v;
+        var ang = Math.acos(clamp(a[0] * b[0] + a[1] * b[1] + a[2] * b[2], -1, 1));
+        if (ang < 1e-3) continue;
+        var lift = 0.04 + 0.12 * ang / Math.PI, s = Math.sin(ang), pts = new Float32Array((ARC_M + 1) * 3);
+        for (var m = 0; m <= ARC_M; m++) {
+          var t = m / ARC_M, k1 = Math.sin((1 - t) * ang) / s, k2 = Math.sin(t * ang) / s;
+          var f = 1 + lift * Math.sin(Math.PI * t);
+          pts[m * 3] = (a[0] * k1 + b[0] * k2) * f;
+          pts[m * 3 + 1] = (a[1] * k1 + b[1] * k2) * f;
+          pts[m * 3 + 2] = (a[2] * k1 + b[2] * k2) * f;
+        }
+        ARCS.push({ pts: pts, off: ARCS.length * 0.37 });
+      }
+    }
+  })();
+
+  // ── Sizing, glyph atlas, rain columns ──
+  var W = 0, H = 0, dpr = 1, PW = 0, PH = 0, img = null, D = null, U32 = null;
+  var cwD = 0, chD = 0, cols = 0, rows = 0;
+  var glyphOf = null, EX = null, EG = null, extraUsed = false;
+  var ATLAS = [];        // per glyph: { off: Int32Array (byte offsets into the buffer), val: Float32Array (coverage 0..1) }
+  var COL = null;        // per column: two rain streams
+  var R0, R1, cy0, cy1;
+
+  function buildAtlas() {
+    var c = document.createElement('canvas');
+    c.width = cwD; c.height = chD;
+    var g = c.getContext('2d', { willReadFrequently: true });
+    g.font = '700 ' + Math.round(chD * 1.04) + 'px ui-monospace,"SF Mono","JetBrains Mono","Cascadia Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace';
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff';
+    ATLAS = [];
+    for (var i = 0; i < GLYPHS.length; i++) {
+      g.clearRect(0, 0, cwD, chD);
+      g.fillText(GLYPHS[i], cwD / 2, chD / 2 + chD * 0.04);
+      var d = g.getImageData(0, 0, cwD, chD).data, off = [], val = [];
+      for (var y = 0; y < chD; y++) for (var x = 0; x < cwD; x++) {
+        var a = d[(y * cwD + x) * 4 + 3];
+        if (a > 16) { off.push((y * PW + x) * 4); val.push(Math.min(1, a / 255 * 1.6)); }
+      }
+      if (off.length) ATLAS.push({ off: new Int32Array(off), val: new Float32Array(val) });
+    }
+  }
+
+  function resize() {
+    W = stage.clientWidth; H = stage.clientHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (W * H * dpr * dpr > 4.2e6) dpr = Math.max(1, Math.sqrt(4.2e6 / (W * H)));   // keep the buffer affordable on huge screens
+    PW = pcv.width = Math.round(W * dpr); PH = pcv.height = Math.round(H * dpr);
+    if (bloom) { bloom.width = Math.ceil(PW / 3); bloom.height = Math.ceil(PH / 3); }
+    img = pctx.createImageData(PW, PH); D = img.data; U32 = new Uint32Array(D.buffer);
+
+    cwD = Math.max(3, Math.round(CELL_W * dpr)); chD = Math.max(4, Math.round(CELL_H * dpr));
+    cols = Math.floor(PW / cwD); rows = Math.floor(PH / chD);
+    buildAtlas();
+    var n = cols * rows, i;
+    glyphOf = new Uint8Array(n);
+    for (i = 0; i < n; i++) glyphOf[i] = Math.floor(Math.random() * ATLAS.length);
+    EX = new Float32Array(n); EG = new Float32Array(n); extraUsed = false;
+
+    // Two streams per column, each with its own speed, tail length and gap.
+    COL = { sp: new Float32Array(cols * 2), len: new Float32Array(cols * 2), per: new Float32Array(cols * 2), ph: new Float32Array(cols * 2), head: new Float32Array(cols * 2) };
+    for (i = 0; i < cols * 2; i++) {
+      COL.sp[i] = 7 + rnd() * 20;                       // rows per second
+      COL.len[i] = 8 + rnd() * rows * 0.45;             // tail length, rows
+      COL.per[i] = rows + COL.len[i] + rnd() * rows * 1.4;
+      COL.ph[i] = rnd() * COL.per[i];
+    }
+
+    R0 = Math.max(W * GLOBE_W, H * GLOBE_H);   // radius at rest
+    cy0 = H * POLE_Y + R0;                     // centre far below the fold; only the cap above it shows
+    R1 = Math.min(H * 0.21, W * 0.2);    // radius once it is a sphere: small enough that the widest orbit stays on screen
+    cy1 = H * 0.57;
+  }
+
+  function progress() {
+    var total = scene.offsetHeight - H;
+    if (total <= 0) return 0;
+    return clamp(-scene.getBoundingClientRect().top / total, 0, 1);
+  }
+
+  // ── Per-frame state ──
+  var cx, cy, R, cl, sl, ct, st, rc = 1, rs = 0, X, Y, Z;   // rc, rs: cosine and sine of the axis' lean
+  function proj(x, y, z) {
+    var x1 = x * cl - z * sl, z1 = x * sl + z * cl;
+    var xq = x1, yq = y * ct - z1 * st;
+    X = xq * rc - yq * rs; Y = xq * rs + yq * rc; Z = y * st + z1 * ct;   // spin, view tilt, then the lean of the axis
+  }
+
+  // Extra light dropped into the cell grid by things that are not the globe (rings, streams).
+  function drop(xc, yc, v, gold) {
+    var c = Math.floor(xc * dpr / cwD), r = Math.floor(yc * dpr / chD);
+    if (c < 0 || c >= cols || r < 0 || r >= rows) return;
+    var i = r * cols + c;
+    if (v > EX[i]) { EX[i] = v; EG[i] = gold; }
+  }
+
+  // Each orbit is a circle in the globe's frame, spanned by two unit vectors (u along the equator
+  // at its node, v tilted up by its inclination). Projecting it with proj() applies the globe's
+  // rotation, so the orbits turn together with the globe.
+  RINGS.forEach(function (g) {
+    var o = g.node * D2R, i = g.inc * D2R;
+    g.u = [Math.sin(o), 0, Math.cos(o)];
+    g.v = [Math.cos(i) * Math.cos(o), Math.sin(i), -Math.cos(i) * Math.sin(o)];
+  });
+  // k: how far out the orbits sit (1 = their full height above the surface); they close in as they fade in.
+  function addRings(t, oa, k) {
+    for (var q = 0; q < RINGS.length; q++) {
+      var g = RINGS[q], r = 1 + (g.r - 1) * k, u = g.u, v = g.v;
+      var M = Math.min(5200, Math.max(760, Math.ceil(TAU * r * R / 5)));   // dense enough to stay a line on the large globe
+      var dir = g.sp >= 0 ? 1 : -1, heads = [], i;
+      for (i = 0; i < g.n; i++) heads.push(((g.ph + i * TAU / g.n + (reduce ? 0 : g.sp * t)) % TAU + TAU) % TAU);
+      for (i = 0; i < M; i++) {
+        var th = i / M * TAU, c = Math.cos(th) * r, s = Math.sin(th) * r;
+        proj(c * u[0] + s * v[0], c * u[1] + s * v[1], c * u[2] + s * v[2]);
+        if (Z < 0 && X * X + Y * Y < 1) continue;            // behind the globe
+        var depth = Z >= 0 ? 1 : 0.45, boost = 0;
+        for (var h = 0; h < heads.length; h++) {
+          var back = ((heads[h] - th) * dir % TAU + TAU) % TAU;   // how far this point trails the light
+          if (back < 1.0) { var f = 1 - back; boost += f * f; }
+        }
+        drop(cx + X * R, cy - Y * R, (0.4 + 1.5 * boost) * oa * depth, boost > 0.12 ? 1 : 0);
+      }
+    }
+  }
+
+  function addArcs(t, alpha) {
+    for (var a = 0; a < ARCS.length; a++) {
+      var arc = ARCS[a], pts = arc.pts;
+      // Each stream is a moving segment of light, never a fixed line: it grows out of one region,
+      // travels along the arc, and is absorbed by the other, then starts again.
+      var head = reduce ? 0.85 : ((t * 0.28 + arc.off) % 1) * 1.7, tail = head - 0.62;
+      for (var m = 0; m <= ARC_M; m++) {
+        var u = m / ARC_M;
+        if (u > head || u < tail) continue;
+        proj(pts[m * 3], pts[m * 3 + 1], pts[m * 3 + 2]);
+        if (!(Z > 0 || X * X + Y * Y > 1)) continue;
+        var k = (u - tail) / 0.62;                       // 0 at the tail, 1 at the head
+        drop(cx + X * R, cy - Y * R, (0.22 + 1.35 * k * k) * alpha, 1);
+      }
+    }
+  }
+
+  // ── Frame ──
+  var lastE = -1, lastO = -1, lastS = -1, spinAcc = 0, lastMut = 0;
+  function draw(t) {
+    var p = progress();
+    var e = ease(clamp((p - 0.2) / 0.6, 0, 1));   // 0 = arc at rest, 1 = complete sphere
+    var sink = smooth(0, 0.26, p) * (1 - smooth(0.34, 0.8, p));   // first the globe drops away from the clips, then it comes back as a ball
+    var ps = smooth(0, 0.2, p);
+    if (Math.abs(ps - lastS) > 0.001) { stage.style.setProperty('--s', ps.toFixed(4)); lastS = ps; }
+    var oa = smooth(0.5, 0.92, p);         // how far the rings have faded in
+    if (Math.abs(e - lastE) > 0.001) { stage.style.setProperty('--e', e.toFixed(4)); lastE = e; }
+    if (Math.abs(oa - lastO) > 0.001) { stage.style.setProperty('--o', oa.toFixed(4)); lastO = oa; }
+
+    cx = W / 2; cy = lerp(cy0, cy1, e) + H * SINK * sink; R = lerp(R0, R1, e);
+    var tilt = lerp(TILT_HERO, TILT_BALL, e) * D2R;
+    var lonC = (VIEW_LON - spinAcc - e * 40) * D2R;   // spinAcc grows every frame: the globe never stops turning
+    cl = Math.cos(lonC); sl = Math.sin(lonC); ct = Math.cos(tilt); st = Math.sin(tilt);
+    var roll = -AXIS * e * D2R; rc = Math.cos(roll); rs = Math.sin(roll);
+
+    // On load the rain reveals the globe first; the steady image fills in a moment later.
+    var seen = reduce ? 1 : smooth(0, 1.4, t), steady = reduce ? 0.78 : 0.78 * smooth(0.9, 3.4, t);
+
+    // Light: from the upper front at rest, swinging to the side once it is a sphere (gives a day/night edge).
+    var lx = lerp(0, -0.32, e), ly = lerp(0.55, 0.42, e), lz = lerp(0.835, 0.85, e);
+    var ln = Math.sqrt(lx * lx + ly * ly + lz * lz); lx /= ln; ly /= ln; lz /= ln;
+    var hx = lx, hy = ly, hz = lz + 1, hn = Math.sqrt(hx * hx + hy * hy + hz * hz); hx /= hn; hy /= hn; hz /= hn;   // half vector for the ocean highlight
+
+    // Rings and streams go into the grid as extra light.
+    if (extraUsed) { EX.fill(0); EG.fill(0); extraUsed = false; }
+    var arcA = smooth(0.25, 0.8, e);
+    if (oa > 0.01) { addRings(t, oa, 0.72 + 0.28 * oa); extraUsed = true; }
+    if (arcA > 0.01) { addArcs(t, arcA); extraUsed = true; }
+    // Rain: where each stream's head is this frame.
+    var tr = reduce ? 3 : t, i;
+    for (i = 0; i < cols * 2; i++) COL.head[i] = (COL.ph[i] + tr * COL.sp[i]) % COL.per[i];
+    // Glyphs flicker: a few cells pick a new symbol each frame.
+    if (!reduce && t - lastMut > 0.03) {
+      var nm = Math.floor(cols * rows * 0.012), ng = ATLAS.length;
+      for (i = 0; i < nm; i++) glyphOf[Math.floor(Math.random() * cols * rows)] = Math.floor(Math.random() * ng);
+      lastMut = t;
+    }
+
+    U32.fill(0);
+    var invR = 1 / R, cellW = cwD / dpr, cellH = chD / dpr, titleFade = H * 0.42;
+    var nSites = SITES.length, T0 = TINT[0], T1 = TINT[1], T2 = TINT[2];
+    // Graticule: every 10 degrees on the large globe, every 20 on the small one; lines about one glyph wide at any size.
+    var gN = R > 700 ? 18 : 9, gThr = Math.min(0.05, Math.max(0.003, 3.2 * gN / (Math.PI * R)));
+
+    for (var r = 0; r < rows; r++) {
+      var yc = (r + 0.5) * cellH, Yv = (cy - yc) * invR, rowBase = r * cols, pixRow = r * chD * PW * 4;
+      var bgK = RAIN_BG * (yc < titleFade ? 0.55 : 1);
+      for (var c = 0; c < cols; c++) {
+        var idx = rowBase + c;
+
+        // rain tail at this cell
+        var c2 = c * 2, d1 = COL.head[c2] - r, d2 = COL.head[c2 + 1] - r, f = 0, isHead = false, u;
+        if (d1 < 0) d1 += COL.per[c2];
+        if (d2 < 0) d2 += COL.per[c2 + 1];
+        if (d1 < COL.len[c2]) { u = 1 - d1 / COL.len[c2]; f = u * u; if (d1 < 1) isHead = true; }
+        if (d2 < COL.len[c2 + 1]) { u = 1 - d2 / COL.len[c2 + 1]; u *= u; if (u > f) f = u; if (d2 < 1) isHead = true; }
+
+        // the globe underneath
+        var Xv = ((c + 0.5) * cellW - cx) * invR, rr = Xv * Xv + Yv * Yv, lum = 0, gold = 0, inside = rr < 1;
+        if (inside) {
+          var Zv = Math.sqrt(1 - rr);
+          var Xu = Xv * rc + Yv * rs, Yu = -Xv * rs + Yv * rc;                 // undo the lean of the axis
+          var gy = Yu * ct + Zv * st, z1 = -Yu * st + Zv * ct;
+          var gx = Xu * cl + z1 * sl, gz = -Xu * sl + z1 * cl;
+          var latN = Math.asin(gy < -1 ? -1 : gy > 1 ? 1 : gy) / Math.PI, lonN = Math.atan2(gx, gz) / TAU;   // -0.5..0.5
+          var mr = Math.floor((0.5 - latN) * LH), mc = Math.floor((lonN + 0.5) * LW);
+          if (mr >= LH) mr = LH - 1;
+          if (mc >= LW) mc = 0;
+          var mi = mr * LW + mc;
+          var lam = Xv * lx + Yv * ly + Zv * lz; if (lam < 0) lam = 0;
+          var shade = 0.3 + 1.0 * lam, rim = 1 - Zv; rim = rim * rim * rim;
+          if (MASK[mi]) {
+            lum = TERRAIN[mi] * shade + 0.5 * rim;
+          } else {
+            // ocean: dark, with a faint latitude/longitude grid and a highlight where the light glances off
+            var laG = latN * gN, loG = lonN * 2 * gN;   // in graticule steps
+            var gl = Math.abs(laG - Math.round(laG)) < gThr || Math.abs(loG - Math.round(loG)) < gThr ? 0.36 : 0;
+            var sp = Xv * hx + Yv * hy + Zv * hz; sp = sp > 0 ? Math.pow(sp, 34) * 0.5 : 0;
+            lum = (0.085 + gl) * shade + sp + 0.55 * rim;
+          }
+          for (var k = 0; k < nSites; k++) {
+            var sv = SITES[k].v, dd = gx * sv[0] + gy * sv[1] + gz * sv[2];
+            if (dd > SITE_CUT) { var ang = Math.acos(dd > 1 ? 1 : dd) / SITE_SIGMA, hh = Math.exp(-ang * ang); lum += 1.25 * hh; if (hh > gold) gold = hh; }
+          }
+        } else if (rr < 1.3) {
+          lum = 0.6 * Math.exp(-(Math.sqrt(rr) - 1) / 0.028);   // thin atmosphere just outside the limb
+        }
+
+        var I = lum * seen * (steady + 0.9 * f);
+        if (!inside) I += bgK * f;
+        if (EX[idx] > 0) { I += EX[idx] * (0.55 + 0.6 * f); if (EG[idx] > gold) gold = EG[idx]; }
+        if (isHead) { I = I * 1.5 + (inside ? 0.22 * seen : 0.16); glyphOf[idx] = Math.floor(Math.random() * ATLAS.length); }
+        if (I < 0.035) continue;
+
+        // colour: tint → white-hot as it gets brighter; gold in lit regions and on streams
+        var Ic = I > 1 ? 1 : I, w = I > 1.1 ? (I - 1.1) * 0.9 : 0; if (w > 1) w = 1;
+        var cr = T0, cg = T1, cb = T2;
+        if (gold > 0.03) { var gk = gold > 1 ? 1 : gold; cr += (GOLD[0] - cr) * gk; cg += (GOLD[1] - cg) * gk; cb += (GOLD[2] - cb) * gk; }
+        cr = (cr + (HOT[0] - cr) * w) * Ic; cg = (cg + (HOT[1] - cg) * w) * Ic; cb = (cb + (HOT[2] - cb) * w) * Ic;
+
+        var G = ATLAS[glyphOf[idx]], off = G.off, val = G.val, base = pixRow + c * cwD * 4;
+        for (var q = 0, nq = off.length; q < nq; q++) {
+          var o = base + off[q], v = val[q];
+          D[o] = cr * v; D[o + 1] = cg * v; D[o + 2] = cb * v; D[o + 3] = 255;
+        }
+      }
+    }
+    pctx.putImageData(img, 0, 0);
+    if (bctx) { bctx.clearRect(0, 0, bloom.width, bloom.height); bctx.drawImage(pcv, 0, 0, bloom.width, bloom.height); }
+    if (window.OXS_FAN) window.OXS_FAN(cx, cy0, R0, reduce ? 0 : t, p);   // the clips keep the horizon's resting shape while the globe leaves
+  }
+
+  // ── Loop: only while the hero is on screen ──
+  var running = false, t0 = null, lastT = 0;
+  function frame(now) {
+    if (!running) return;
+    requestAnimationFrame(frame);
+    if (t0 === null) t0 = now;
+    var t = (now - t0) / 1000;
+    if (!reduce) spinAcc += lerp(SPIN_HERO, SPIN, lastE > 0 ? lastE : 0) * Math.min(t - lastT, 0.1);
+    lastT = t;
+    draw(t);
+  }
+  function start() { if (!running) { running = true; requestAnimationFrame(frame); } }
+  function stop() { running = false; }
+
+  resize();
+  draw(0);
+  window.addEventListener('resize', function () { resize(); draw(Math.max(lastT, 4)); });
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (en) { en[0].isIntersecting ? start() : stop(); }).observe(stage);
+  } else {
+    start();
+  }
+})();
