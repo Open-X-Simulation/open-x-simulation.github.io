@@ -8,7 +8,7 @@
   toTop();
   window.addEventListener('pageshow', toTop);
 
-  var CONTACT_EMAIL = 'songwenxuan0115@gmail.com';
+  var CONTACT_EMAIL = 'contact@open-x-simulation.com';
   var MAIL_SUBJECT = '[OXS] Joining as a contributor';
   var MAIL_BODY = 'Lab / institution:\nSimulator(s):\nRough data size:\nTask types:\n';
 
@@ -249,26 +249,5 @@
     } else {
       run(true);
     }
-  }
-
-  // ── Copy WeChat ID ──
-  var copyBtn = document.getElementById('copyWechat');
-  if (copyBtn) {
-    copyBtn.addEventListener('click', function () {
-      var text = copyBtn.dataset.copy;
-      var done = function () {
-        copyBtn.classList.add('is-copied');
-        setTimeout(function () { copyBtn.classList.remove('is-copied'); }, 1800);
-      };
-      var fallback = function () {
-        var range = document.createRange();
-        range.selectNodeContents(document.getElementById('wechatId'));
-        var sel = window.getSelection();
-        sel.removeAllRanges(); sel.addRange(range);
-        try { if (document.execCommand('copy')) done(); } catch (e) {}
-      };
-      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fallback);
-      else fallback();
-    });
   }
 })();

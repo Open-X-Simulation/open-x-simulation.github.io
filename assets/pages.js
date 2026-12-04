@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  var CONTACT_EMAIL = 'songwenxuan0115@gmail.com';
+  var CONTACT_EMAIL = 'contact@open-x-simulation.com';
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var $ = function (id) { return document.getElementById(id); };
   // Page changes go through here so that a single-file preview of the site can take them over (window.OXS_NAV).
