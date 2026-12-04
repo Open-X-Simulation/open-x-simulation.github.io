@@ -157,6 +157,11 @@ h2::after { content: ""; display: block; width: 44px; height: 2px; margin: 18px 
 .abstract strong { color: #fff; font-weight: 700; }
 
 /* Call for contributors */
+/* Participating institutions: names only, four to a row, the last row centred. */
+.orgs { margin: 44px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; }
+.orgs li { flex: 0 0 calc((100% - 48px) / 4); display: grid; place-items: center; min-height: 84px; padding: 16px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); text-align: center; text-wrap: balance; font-weight: 600; font-size: 1.02rem; line-height: 1.4; color: var(--ink); }
+.orgs + .sec-note { margin-top: 30px; font-size: 14.5px; }
+
 .cfc { background: radial-gradient(90% 60% at 50% 100%, rgba(40, 90, 210, .16), transparent 70%); }
 .cfc-lead { margin: 26px auto 0; max-width: 34em; text-align: center; font-size: clamp(1.05rem, 1.6vw, 1.25rem); line-height: 1.7; color: #dbe4f5; }
 .points { margin-top: 46px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
