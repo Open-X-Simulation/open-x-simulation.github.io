@@ -1,4 +1,4 @@
-/* Open X-Simulation (OXS): the contribute blocks of the home page (data we welcome, FAQ, form)
+/* Open X-Simulation (OXS): the contribute blocks of the home page (data we welcome, FAQ, how to apply)
    and the pages behind it (login.html, portal.html). Loaded after style.css and built from its variables. */
 
 .sub { min-height: 100vh; display: flex; flex-direction: column; }
@@ -73,7 +73,6 @@
 
 /* ── Forms ── */
 .panel { border: 1px solid rgba(255, 200, 97, .38); border-radius: 14px; background: rgba(255, 200, 97, .045); }
-.form { margin-top: 44px; padding: 28px; display: grid; grid-template-columns: 1fr 1fr; gap: 18px 20px; }
 .field { display: flex; flex-direction: column; gap: 7px; }
 .field.full { grid-column: 1 / -1; }
 .field > span { color: var(--gold); font: 600 11.5px/1.4 var(--mono); letter-spacing: .14em; text-transform: uppercase; }
@@ -86,18 +85,16 @@
 .field input::placeholder, .field textarea::placeholder { color: #5f6a80; }
 .field input:focus, .field textarea:focus { outline: 0; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(156, 192, 255, .16); }
 .field input[aria-invalid="true"] { border-color: #ff8f7a; }
-.form-foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
-.form-note { color: var(--muted); font-size: 13.5px; }
 .form-err { color: #ffa795; font-size: 14px; }
-.form[hidden], .form-done[hidden] { display: none; }
-.form:not(.direct) .only-direct { display: none; }
-.form:not(.direct) .field.size { grid-column: 1 / -1; }
-.form .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
-.form .btn[disabled] { opacity: .6; cursor: default; }
-.form-done { margin-top: 44px; padding: 40px 28px; text-align: center; }
-.form-done h3 { margin: 0; font-size: 22px; font-weight: 650; letter-spacing: -.01em; }
-.form-done p { margin: 10px 0 0; color: var(--muted); }
-.form-done b { color: var(--ink); font-family: var(--mono); font-weight: 600; }
+/* Apply: one address, what to put in the email, one button. The button opens a ready-made email (assets/main.js). */
+.mailcard { margin-top: 44px; padding: 34px 36px; display: grid; grid-template-columns: 1.35fr 1fr; column-gap: 36px; align-items: center; }
+.mailcard .k { display: block; color: var(--gold); font: 600 11.5px/1.4 var(--mono); letter-spacing: .14em; text-transform: uppercase; }
+.mc-to b { display: block; margin-top: 12px; font: 600 clamp(1.05rem, 1.5vw, 1.2rem)/1.3 var(--mono); letter-spacing: -.01em; color: var(--ink); overflow-wrap: anywhere; user-select: all; }
+.mc-to .btn { margin-top: 24px; }
+.mc-what { padding-left: 36px; border-left: 1px solid var(--line); }
+.mc-what ul { margin: 12px 0 0; padding: 0; list-style: none; }
+.mc-what li { position: relative; padding-left: 18px; color: #cfd8ea; font-size: 15px; line-height: 1.95; }
+.mc-what li::before { content: ""; position: absolute; left: 0; top: .9em; width: 5px; height: 5px; border-radius: 50%; background: var(--gold); }
 .after-form { margin-top: 22px; text-align: center; color: var(--muted); font-size: 14.5px; }
 .after-form a { color: var(--ink); text-underline-offset: 4px; }
 .after-form b { color: var(--ink); font-family: var(--mono); font-weight: 600; user-select: all; }
@@ -156,7 +153,8 @@
   .scope { grid-template-columns: 1fr; }
 }
 @media (max-width: 600px) {
-  .steps, .form { grid-template-columns: 1fr; }
+  .steps, .mailcard { grid-template-columns: 1fr; row-gap: 26px; }
+  .mc-what { padding-left: 0; border-left: 0; }
   .auth { padding: 28px 22px 24px; }
 }
 @media (prefers-reduced-motion: reduce) {

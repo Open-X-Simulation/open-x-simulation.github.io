@@ -10,9 +10,9 @@
 <meta property="og:description" content="A Large-Scale Unified Simulation Dataset for Robot Learning. Call for contributors.">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#03050b">
-<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261205d">
-<link rel="stylesheet" href="assets/style.css?v=20261205d">
-<link rel="stylesheet" href="assets/pages.css?v=20261205d">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261205e">
+<link rel="stylesheet" href="assets/style.css?v=20261205e">
+<link rel="stylesheet" href="assets/pages.css?v=20261205e">
 </head>
 <body>
 
@@ -123,45 +123,36 @@
 <section class="sec cfc" id="apply">
   <div class="col">
     <h2>Have data in mind?</h2>
-    <p class="cfc-lead">Tell us about the data your lab would like to bring.</p>
+    <p class="cfc-lead">Write to us about the data your lab would like to bring.</p>
 
-    <form class="form panel" id="applyForm" novalidate>
-      <label class="field"><span>Your name</span><input type="text" name="name" autocomplete="name"></label>
-      <label class="field only-direct"><span>Email</span><input type="email" name="email" autocomplete="email"></label>
-      <label class="field"><span>Lab / institution</span><input type="text" name="lab" autocomplete="organization" required></label>
-      <label class="field"><span>Simulator(s)</span><input type="text" name="sim" placeholder="e.g. Isaac Lab, MuJoCo"></label>
-      <label class="field"><span>Robots / embodiments</span><input type="text" name="robots" placeholder="e.g. Franka Panda, bimanual"></label>
-      <label class="field size"><span>Rough data size</span><input type="text" name="size" placeholder="e.g. 50k trajectories, 120 tasks"></label>
-      <label class="field full"><span>Task types and notes</span><textarea name="notes" rows="3"></textarea></label>
-      <input class="hp" type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true">
-      <div class="form-foot">
-        <button class="btn btn-gold" type="submit">Write the email →</button>
-        <span class="form-note" id="applyNote">Opens your mail app with these details filled in. Nothing is sent from this page.</span>
-        <span class="form-err" id="applyErr" role="alert" hidden></span>
+    <div class="panel mailcard">
+      <div class="mc-to">
+        <span class="k">Write to</span>
+        <b>contact@open-x-simulation.com</b>
+        <a class="btn btn-gold" id="mailLink" href="mailto:contact@open-x-simulation.com">Write the email →</a>
       </div>
-    </form>
-    <div class="panel form-done" id="applyDone" role="status" hidden>
-      <h3>Received. Thank you.</h3>
-      <p>We will reply to <b id="applyDoneMail"></b>.</p>
+      <div class="mc-what">
+        <span class="k">What to include</span>
+        <ul>
+          <li>Lab or institution</li>
+          <li>Simulator(s)</li>
+          <li>Robots / embodiments</li>
+          <li>Rough data size</li>
+          <li>Task types</li>
+        </ul>
+      </div>
     </div>
 
     <p class="after-form">Already a contributor? <a href="login.html">Sign in</a></p>
-
-    <p class="cfc-contact">
-      <span class="k">Contact</span>
-      <b>contact@open-x-simulation.com</b>
-      <a class="pill" id="mailLink" href="mailto:contact@open-x-simulation.com">Write</a>
-    </p>
   </div>
 </section>
 
 </main>
 
-<script src="assets/land.js?v=20261205d"></script>
-<script src="assets/globe.js?v=20261205d"></script>
-<script src="assets/gallery.js?v=20261205d"></script>
-<script src="assets/main.js?v=20261205d"></script>
-<script src="assets/form.js?v=20261205d"></script>
-<script src="assets/auth.js?v=20261205d"></script>
+<script src="assets/land.js?v=20261205e"></script>
+<script src="assets/globe.js?v=20261205e"></script>
+<script src="assets/gallery.js?v=20261205e"></script>
+<script src="assets/main.js?v=20261205e"></script>
+<script src="assets/auth.js?v=20261205e"></script>
 </body>
 </html>

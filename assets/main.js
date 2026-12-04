@@ -10,7 +10,7 @@
 
   var CONTACT_EMAIL = 'contact@open-x-simulation.com';
   var MAIL_SUBJECT = '[OXS] Joining as a contributor';
-  var MAIL_BODY = 'Lab / institution:\nSimulator(s):\nRough data size:\nTask types:\n';
+  var MAIL_BODY = 'Lab / institution:\nSimulator(s):\nRobots / embodiments:\nRough data size:\nTask types:\n';
 
   var mail = document.getElementById('mailLink');
   if (mail) {
