@@ -42,6 +42,9 @@ a { color: inherit; }
 .nav-links a[aria-current="page"] { color: var(--ink); }
 .nav-links .nav-cta { padding: 6px 16px; border: 1px solid rgba(156, 192, 255, .38); border-radius: 999px; color: var(--ink); transition: border-color .15s ease, color .15s ease; }
 .nav-links .nav-cta:hover { border-color: var(--gold); color: var(--gold); }
+/* sign-in is switched off: the button is a label that says so */
+.nav-links .nav-cta.is-off, .nav-links .nav-cta.is-off:hover { display: inline-flex; align-items: baseline; gap: 9px; border-color: var(--line); color: var(--muted); cursor: default; }
+.nav-links .nav-cta.is-off small { color: #6f7a90; font: 500 10.5px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; }
 
 /* ── Hero scene ──
    .scene is taller than the viewport and .stage is sticky; while the extra height scrolls past,
