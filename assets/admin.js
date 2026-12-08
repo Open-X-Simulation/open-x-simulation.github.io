@@ -96,7 +96,7 @@
         dd.appendChild(table);
         dl.appendChild(el('dt', null, T('f.authors', 'Authors'))); dl.appendChild(dd);
       }
-      dl.appendChild(el('dt', null, T('ad.th.filed', 'Filed')));
+      dl.appendChild(el('dt', null, T('ad.th.filed', 'Submitted')));
       // "8 Dec 2026 · by GitHub · name (Name)": the words around the account are the page's, the account is theirs
       var filed = el('dd', null, dayOf(e.created_at) + (e.updated_at > e.created_at + 60000 ? T('d.changed', ', changed {date}', { date: dayOf(e.updated_at) }) : '') + ' · ');
       var by = T('ad.by', 'by {who}', { who: '\u0001' }).split('\u0001');
@@ -111,7 +111,7 @@
       body.appendChild(tr); body.appendChild(more);
     });
     $('eoiEmpty').hidden = n > 0;
-    if (eois.length) put($('eoiEmpty'), 'ad.nomatch', 'Nothing matches.'); else put($('eoiEmpty'), 'ad.nothing', 'Nothing has been filed yet.');
+    if (eois.length) put($('eoiEmpty'), 'ad.nomatch', 'Nothing matches.'); else put($('eoiEmpty'), 'ad.nothing', 'There are no submissions yet.');
     $('eoiTable').hidden = n === 0;
     $('eoiCsv').disabled = !eois.length;
   }
@@ -134,7 +134,7 @@
       }).join(',');
     }).join('\r\n');
     var a = el('a'), url = URL.createObjectURL(new Blob(['\ufeff' + text], { type: 'text/csv;charset=utf-8' }));
-    a.href = url; a.download = 'oxs-expressions-of-interest-' + new Date().toISOString().slice(0, 10) + '.csv';
+    a.href = url; a.download = 'oxs-submissions-' + new Date().toISOString().slice(0, 10) + '.csv';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
   }
@@ -168,7 +168,7 @@
         b.addEventListener('click', function () {
           var on = !u.role, name = pr.name || u.name || u.login;
           var asked = { name: name, account: account(u) };
-          if (!window.confirm(on ? T('ad.qlet', 'Let {name} ({account}) open the admin pages?\n\nThey will be able to read every expression of interest and the list of people, including email addresses.', asked)
+          if (!window.confirm(on ? T('ad.qlet', 'Let {name} ({account}) open the admin pages?\n\nThey will be able to read every submission and the list of people, including email addresses.', asked)
                                  : T('ad.qtake', 'Take admin access away from {name} ({account})?', asked))) return;
           b.disabled = true;
           auth.request('/admin/roles', { method: 'POST', body: { user_id: u.id, admin: on } }).then(function (r) {

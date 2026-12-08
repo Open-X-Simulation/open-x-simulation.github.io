@@ -1,12 +1,16 @@
-/* The contributor portal (portal.html): the three stages of contributing and, for stage 1, the expression of interest.
+/* The contribute page (portal.html): one submission and the stages it goes through.
+
+   A submission is one dataset somebody brings. It starts with stage 1, the expression of interest (the form on this
+   page), and moves through the later stages as they open. This page shows one submission at a time: a new one, or,
+   at portal.html#edit=<id>, one that was filed, with its row of stages (assets/stages.js). Somebody with several
+   datasets makes several submissions; all of them are listed on profile.html, each with its own row.
 
    assets/pages.js opens the page for a signed-in visitor and then calls OXS_PORTAL(user).
    Which stages are open is decided by the sign-in service (backend/wrangler.toml, STAGEn_OPENS / STAGEn_CLOSES);
-   this file only shows it. Stages 2 and 3 have no content yet.
+   this file only shows it. Stages 2 to 5 have no content yet. (The service still calls a submission an "eoi".)
 
-   Other pages lead here: profile.html sends portal.html#edit=<id> to change one entry and portal.html#new to start
-   one; and somebody who was sent to sign in from profile.html or admin.html lands here first (the sign-in service
-   always returns to this page) and is passed on to where they were going.
+   Somebody who was sent to sign in from profile.html or admin.html lands here first (the sign-in service always
+   returns to this page) and is passed on to where they were going.
 
    The form is kept short on purpose: dataset name, affiliation, contact email, simulator, description, and the
    authors, one row per person (name, email, OpenReview ID). The service checks the same fields (EOI_FIELDS in
@@ -67,11 +71,13 @@
         $('portal').hidden = true; window.location.replace(next.to); return;
       }
     } catch (e) {}
-    var form = $('eoiForm'), list = $('eoiList'), add = $('eoiAdd'), note = $('eoiNote'), ferr = $('eoiErr');
+    var form = $('eoiForm'), row = $('stageRow'), note = $('eoiNote'), ferr = $('eoiErr');
     var submit = form.querySelector('[type=submit]'), cancel = $('eoiCancel');
     var people = $('people'), personAdd = $('personAdd');
-    var eois = [], stages = [], profile = {}, editing = null;   // editing: the id being changed, 0 for a new one, null when the form is shut
-    var changing = null;                          // the entry the open form is changing, null for a new one
+    // This page is about one submission: `changing` is the one being changed (portal.html#edit=<id>), null for a new one.
+    var eois = [], stages = [], profile = {}, editing = null;   // editing: the id the open form saves to, 0 for a new one, null when the form is shut
+    var changing = null;
+    var LIST = 'profile.html#submissions';        // where their submissions are listed (assets/profile.js)
     var sent = [];                                // the author rows as last read, in the order they were sent
 
     // ── the simulators to choose from ──
@@ -81,77 +87,39 @@
       l.appendChild(i); l.appendChild(s); $('simChips').appendChild(l);
     });
 
-    // ── the progress bar ──
+    // ── the row of stages of this submission, and the card of the first one ──
     function drawStages() {
-      var open1 = stages[0] && stages[0].state === 'open';
-      stages.forEach(function (st, i) {
-        var li = document.querySelector('.stages [data-stage="' + st.key + '"]'), card = document.querySelector('.stage-card[data-stage="' + st.key + '"]');
-        if (!li) return;
-        var done = st.key === 'eoi' && eois.length > 0;
-        var closed = T('st.closed', 'Closed'), later = st.opens ? T('st.opens', 'Opens {date}', { date: day(st.opens) }) : T('st.notyet', 'Not open yet');
-        var label = st.state === 'open' ? (st.closes ? T('st.openuntil', 'Open until {date}', { date: day(st.closes) }) : T('st.opennow', 'Open now'))
-          : st.state === 'closed' ? closed : later;
-        if (done) label = eois.length === 1 ? T('st.submitted', 'Submitted') : T('st.nsubmitted', '{n} submitted', { n: eois.length });
-        li.className = (done ? 'is-done ' : '') + 'is-' + st.state;
-        li.querySelector('small').textContent = label;
-        if (st.state === 'open') li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
-        if (card) {
-          card.classList.toggle('is-open', st.state === 'open');
-          card.classList.toggle('is-locked', st.state !== 'open');
-          var tag = card.querySelector('.tag');
-          tag.removeAttribute('data-i18n');           // from here on this script writes it
-          tag.textContent = T('st.' + (i + 1), 'Stage ' + (i + 1)) + ' · ' + (st.state === 'open' ? T('st.open', 'Open') : st.state === 'closed' ? closed : later);
-          tag.classList.toggle('tag-on', st.state === 'open');
-        }
-      });
-      note.hidden = open1;
-      if (!open1 && stages[0]) {
-        if (stages[0].state === 'closed') put(note, 'pt.closednote', 'This stage has closed. What you filed is kept as it is.');
+      var st = stages[0], open1 = st && st.state === 'open', card = $('stage1');
+      window.OXS_STAGE_ROW(row, stages, !!changing);
+      if (st) {
+        var tag = card.querySelector('.tag');
+        card.classList.toggle('is-open', open1);
+        card.classList.toggle('is-locked', !open1);
+        tag.removeAttribute('data-i18n');           // from here on this script writes it
+        tag.textContent = T('st.1', 'Stage 1') + ' · ' + (open1 ? T('st.open', 'Open') : st.state === 'closed' ? T('st.closed', 'Closed')
+          : st.opens ? T('st.opens', 'Opens {date}', { date: day(st.opens) }) : T('st.notyet', 'Not open yet'));
+        tag.classList.toggle('tag-on', open1);
+      }
+      note.hidden = !!open1;
+      if (!open1 && st) {
+        if (st.state === 'closed') put(note, 'pt.closednote', 'This stage has closed. Submissions are kept as they are.');
         else put(note, 'pt.notyetnote', 'This stage is not open yet.');
       }
     }
-
-    // ── what has been filed ──
-    function drawList() {
-      var open1 = stages[0] && stages[0].state === 'open';
-      list.textContent = '';
-      eois.forEach(function (e) {
-        var item = el('div', 'eoi-item'), text = el('div'), acts = el('div', 'acts'), n = (e.authors || []).length;
-        text.appendChild(raw('b', null, e.dataset_name));
-        var line = el('p'), theirs = [e.affiliation, (e.sim_type || []).join(', ')].filter(Boolean).join('  ·  ');
-        if (theirs) line.appendChild(raw('span', null, theirs + '  ·  '));
-        line.appendChild(document.createTextNode(n === 1 ? T('pt.author1', '1 author') : T('pt.authorn', '{n} authors', { n: n })));
-        text.appendChild(line);
-        text.appendChild(el('small', null, T('d.filed', 'Filed {date}', { date: dayOf(e.created_at) }) +
-          (e.updated_at > e.created_at + 60000 ? T('d.changed', ', changed {date}', { date: dayOf(e.updated_at) }) : '')));
-        item.appendChild(text);
-        if (open1) {
-          var ed = el('button', 'link-btn', T('b.edit', 'Edit')), rm = el('button', 'link-btn danger', T('b.withdraw', 'Withdraw'));
-          ed.type = rm.type = 'button';
-          ed.addEventListener('click', function () { openForm(e); });
-          rm.addEventListener('click', function () {
-            if (!window.confirm(T('q.withdraw', 'Withdraw the expression of interest for "{name}"?', { name: e.dataset_name }))) return;
-            rm.disabled = true;
-            auth.request('/eois/' + e.id, { method: 'DELETE' }).then(function (r) {
-              if (r.status !== 200 && r.status !== 404) { rm.disabled = false; return; }
-              eois = eois.filter(function (x) { return x.id !== e.id; });
-              if (editing === e.id) closeForm();
-              draw();
-            }, function () { rm.disabled = false; });
-          });
-          acts.appendChild(ed); acts.appendChild(rm);
-        }
-        item.appendChild(acts);
-        list.appendChild(item);
-      });
+    // ── what the page is called, and the way to the other submissions ──
+    function heads() {
+      var h = $('pageTitle'), over = $('pageEyebrow'), others = $('eoiOthers'), n = eois.length;
+      if (changing) {
+        put(over, 'pt.one', 'Submission');
+        h.removeAttribute('data-i18n'); h.setAttribute('translate', 'no'); h.textContent = changing.dataset_name;   // their own words
+      } else {
+        put(over, 'p.eyebrow', 'Contributors');
+        h.removeAttribute('translate'); put(h, 'pt.h', 'New submission');
+      }
+      others.hidden = !n;
+      $('eoiOthersN').textContent = changing || !n ? '' : n === 1 ? T('pt.have1', 'You already have 1 submission.') : T('pt.haven', 'You already have {n} submissions.', { n: n });
     }
-    function draw() {
-      drawStages(); drawList();
-      var open1 = stages[0] && stages[0].state === 'open';
-      // with nothing filed yet the form is simply there; afterwards it opens on request
-      if (open1 && !eois.length && editing === null) openForm(null);
-      add.hidden = !open1 || editing !== null || !eois.length;
-    }
+    function draw() { drawStages(); heads(); }
 
     // ── the authors: one row per person ──
     function rows() { return Array.prototype.slice.call(people.children); }
@@ -243,16 +211,12 @@
         : [{ name: profile.name || user.name || user.login || '', email: profile.email || user.email || '', openreview: profile.openreview || '' }];
       team.forEach(addPerson);
       changing = e || null; titles();
-      cancel.hidden = !e && !eois.length;
-      form.hidden = false; add.hidden = true;
-      list.hidden = true;            // the form takes the place of the list: the entry being changed is not shown twice
-      if (e || eois.length) { form.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+      cancel.hidden = !eois.length;          // with nothing filed there is nowhere to go back to
+      form.hidden = false;
     }
-    function closeForm() { editing = null; form.hidden = true; list.hidden = false; }
     // what the open form is called and what its button says
     function titles() {
-      $('eoiFormTitle').textContent = changing ? T('pt.change', 'Change “{name}”', { name: changing.dataset_name })
-        : eois.length ? T('pt.another', 'Another dataset') : T('pt.yours', 'Your dataset');
+      $('eoiFormTitle').textContent = changing ? T('pt.change', 'Change “{name}”', { name: changing.dataset_name }) : T('pt.yours', 'Your dataset');
       if (!submit.disabled) submit.textContent = changing ? T('pt.save', 'Save changes') : T('pt.submit', 'Submit expression of interest');
     }
 
@@ -274,11 +238,7 @@
       auth.request(id ? '/eois/' + id : '/eois', { method: id ? 'PUT' : 'POST', body: data }).then(function (r) {
         submit.disabled = false; submit.textContent = was;
         if (r.status === 200 || r.status === 201) {
-          var saved = r.body.eoi, at = -1;
-          eois.forEach(function (x, i) { if (x.id === saved.id) at = i; });
-          if (at >= 0) eois[at] = saved; else eois.push(saved);
-          closeForm(); draw();
-          $('stage1').scrollIntoView({ block: 'start', behavior: 'smooth' });
+          window.location.href = LIST;             // to the list of their submissions, where this one now shows with its stages
           return;
         }
         if (r.status === 400 && r.body && r.body.fields) {
@@ -309,12 +269,11 @@
       box.scrollIntoView({ block: 'center', behavior: 'smooth' });
       if (input) input.focus({ preventScroll: true });
     }
-    cancel.addEventListener('click', function () { closeForm(); draw(); });
-    add.addEventListener('click', function () { openForm(null); });
+    cancel.addEventListener('click', function () { window.location.href = LIST; });
     // the visitor changed the language: what this script wrote is written again
     document.addEventListener('oxs:lang', function () {
       if (!stages.length) return;
-      drawStages(); drawList(); renumber();
+      draw(); renumber();
       if (editing !== null) titles();
     });
 
@@ -323,17 +282,12 @@
       if (r.status !== 200) throw new Error('unavailable');
       eois = r.body.eois || []; stages = r.body.stages || []; profile = r.body.profile || {};
       $('stagesWait').hidden = true;
+      // which submission: the one a link from the profile page names, otherwise a new one
+      var want = /^#edit=(\d+)$/.exec(window.location.hash || '');
+      changing = (want && eois.filter(function (x) { return x.id === +want[1]; })[0]) || null;
       draw();
-      // asked for by a link from the profile page: one entry to change, or a new one
-      var want = /^#(?:edit=(\d+)|(new))$/.exec(window.location.hash || '');
-      if (want) {
-        try { window.history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
-        if (stages[0] && stages[0].state === 'open') {
-          var entry = want[1] ? eois.filter(function (x) { return x.id === +want[1]; })[0] : null;
-          if (entry) openForm(entry);
-          else if (want[2] && editing === null) openForm(null);
-        }
-      }
+      if (stages[0] && stages[0].state === 'open') openForm(changing);
+      window.addEventListener('hashchange', function () { window.location.reload(); });
     }).catch(function (e) {
       if (e && e.message === 'signed_out') { window.location.replace('login.html'); return; }
       put($('stagesWait'), 'pt.loadfail', 'Your details could not be loaded. Check your connection and reload the page.');

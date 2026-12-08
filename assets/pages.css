@@ -166,7 +166,7 @@
 .me img[hidden] { display: none; }
 .me .pill { margin-left: 0; }
 /* the three stages, as a progress bar */
-.stages { position: relative; margin: 38px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(5, 1fr); }
+.stages { position: relative; margin: 38px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(5, 1fr); min-height: 104px; }
 .stages li { position: relative; padding: 58px 8px 0; text-align: center; }
 .stages li::before { content: ""; position: absolute; top: 21px; right: 50%; width: 100%; height: 2px; background: var(--line); }
 .stages li:first-child::before { content: none; }
@@ -331,8 +331,22 @@ a.me:focus-visible { outline: 2px solid var(--gold); outline-offset: 6px; }
 .list-head h2 b[hidden], .list-head .btn[hidden] { display: none; }
 .list-head .btn { padding: 10px 22px; font-size: 14px; }
 .eoi-card { margin-top: 16px; }
+/* each submission's own row of stages, a size down from the one on the contribute page */
+.eoi-card .stages { margin: 26px 0 4px; min-height: 0; }
+.eoi-card .stages li { padding-top: 50px; }
+.eoi-card .stages li::before { top: 18px; }
+.eoi-card .stages .n { width: 38px; height: 38px; }
+.eoi-card .stages .n svg { width: 18px; height: 18px; }
+.eoi-card .stages b { font-size: 13.5px; }
+.eoi-card .stages small { font-size: 10.5px; }
+.eoi-card .facts { margin-top: 26px; }
+.list-head { scroll-margin-top: 90px; }
+.stage-others { margin-top: 18px; color: var(--muted); font-size: 14.5px; }
+.stage-others[hidden] { display: none; }
+.stage-others a { color: var(--blue, #8fb6ff); text-decoration: none; }
+.stage-others a:hover { text-decoration: underline; }
 .eoi-card header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 14px; }
-.eoi-card h3 { margin-top: 12px; font-size: 1.25rem; line-height: 1.35; overflow-wrap: anywhere; }
+.eoi-card h3 { margin-top: 0; font-size: 1.25rem; line-height: 1.35; overflow-wrap: anywhere; }
 .eoi-card header small { display: block; margin-top: 4px; color: var(--muted); font: 500 11.5px/1.5 var(--mono); }
 .eoi-card .acts { display: flex; gap: 4px; }
 .eoi-card a.link-btn { text-decoration: none; }

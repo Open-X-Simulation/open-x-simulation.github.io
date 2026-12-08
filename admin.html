@@ -10,10 +10,10 @@
 <meta name="theme-color" content="#03050b">
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261208d">
 <link rel="stylesheet" href="assets/style.css?v=20261208z6">
-<link rel="stylesheet" href="assets/pages.css?v=20261208zc">
+<link rel="stylesheet" href="assets/pages.css?v=20261208zf">
 <link rel="stylesheet" href="assets/theme.css?v=20261208z6">
 <script src="assets/prefs.js?v=20261208ze"></script>
-<script src="assets/text-portal.js?v=20261208zc"></script>
+<script src="assets/text-portal.js?v=20261208zf"></script>
 </head>
 <body class="sub">
 
@@ -43,19 +43,19 @@
 
     <div id="adminBody" hidden>
       <div class="tabs" role="tablist" aria-label="What to look at" data-i18n-attr="aria-label:ad.tabs">
-        <button type="button" role="tab" id="tab-eois" aria-controls="panel-eois" aria-selected="true"><span data-i18n="ad.eois">Expressions of interest</span> <b id="count-eois">0</b></button>
+        <button type="button" role="tab" id="tab-eois" aria-controls="panel-eois" aria-selected="true"><span data-i18n="ad.eois">Submissions</span> <b id="count-eois">0</b></button>
         <button type="button" role="tab" id="tab-users" aria-controls="panel-users" aria-selected="false"><span data-i18n="ad.people">People</span> <b id="count-users">0</b></button>
       </div>
 
       <section id="panel-eois" role="tabpanel" aria-labelledby="tab-eois">
         <div class="tools">
-          <input type="search" id="eoiSearch" placeholder="Search datasets, people, affiliations…" aria-label="Search expressions of interest" data-i18n-attr="placeholder:ad.search; aria-label:ad.searcharia" autocomplete="off">
+          <input type="search" id="eoiSearch" placeholder="Search datasets, people, affiliations…" aria-label="Search submissions" data-i18n-attr="placeholder:ad.search; aria-label:ad.searcharia" autocomplete="off">
           <button class="btn btn-line" type="button" id="eoiCsv" data-i18n="ad.csv" disabled>Download as CSV</button>
         </div>
         <p class="empty" id="eoiEmpty" hidden></p>
         <div class="table-wrap" id="eoiTable">
           <table class="grid">
-            <thead><tr><th data-i18n="ad.th.dataset">Dataset</th><th data-i18n="f.affiliation">Affiliation</th><th data-i18n="f.contact">Contact email</th><th data-i18n="f.simulator">Simulator</th><th data-i18n="f.authors">Authors</th><th data-i18n="ad.th.filed">Filed</th><th data-i18n="ad.th.account">Account</th></tr></thead>
+            <thead><tr><th data-i18n="ad.th.dataset">Dataset</th><th data-i18n="f.affiliation">Affiliation</th><th data-i18n="f.contact">Contact email</th><th data-i18n="f.simulator">Simulator</th><th data-i18n="f.authors">Authors</th><th data-i18n="ad.th.filed">Submitted</th><th data-i18n="ad.th.account">Account</th></tr></thead>
             <tbody id="eoiRows"></tbody>
           </table>
         </div>
@@ -66,7 +66,7 @@
         <p class="table-note" id="ownerNote" data-i18n="ad.ownernote" hidden>As an owner you can let a registered person open these admin pages, or take that away. They have to sign in to the site once before they appear here.</p>
         <div class="table-wrap">
           <table class="grid">
-            <thead><tr><th data-i18n="ad.th.person">Person</th><th data-i18n="ad.th.account">Account</th><th data-i18n="f.email">Email</th><th data-i18n="ad.th.joined">Joined</th><th data-i18n="ad.th.last">Last sign-in</th><th data-i18n="ad.th.nfiled">Filed</th><th data-i18n="ad.th.team">Team</th></tr></thead>
+            <thead><tr><th data-i18n="ad.th.person">Person</th><th data-i18n="ad.th.account">Account</th><th data-i18n="f.email">Email</th><th data-i18n="ad.th.joined">Joined</th><th data-i18n="ad.th.last">Last sign-in</th><th data-i18n="ad.th.nfiled">Submissions</th><th data-i18n="ad.th.team">Team</th></tr></thead>
             <tbody id="userRows"></tbody>
           </table>
         </div>
@@ -77,6 +77,6 @@
 
 <script src="assets/auth.js?v=20261208ze"></script>
 <script src="assets/pages.js?v=20261208y"></script>
-<script src="assets/admin.js?v=20261208zb"></script>
+<script src="assets/admin.js?v=20261208zf"></script>
 </body>
 </html>

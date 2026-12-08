@@ -10,10 +10,10 @@
 <meta name="theme-color" content="#03050b">
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261208d">
 <link rel="stylesheet" href="assets/style.css?v=20261208z6">
-<link rel="stylesheet" href="assets/pages.css?v=20261208zc">
+<link rel="stylesheet" href="assets/pages.css?v=20261208zf">
 <link rel="stylesheet" href="assets/theme.css?v=20261208z6">
 <script src="assets/prefs.js?v=20261208ze"></script>
-<script src="assets/text-portal.js?v=20261208zc"></script>
+<script src="assets/text-portal.js?v=20261208zf"></script>
 </head>
 <body class="sub">
 
@@ -32,31 +32,25 @@
   <div class="wide">
     <div class="portal-head">
       <div>
-        <p class="eyebrow" data-i18n="p.eyebrow">Contributors</p>
-        <h1 data-i18n="pt.h">Your contribution</h1>
+        <p class="eyebrow" id="pageEyebrow" data-i18n="p.eyebrow">Contributors</p>
+        <h1 id="pageTitle" data-i18n="pt.h">New submission</h1>
       </div>
       <a class="me" href="profile.html" title="Your profile" data-i18n-attr="title:p.yourprofile"><img id="whoPic" alt="" width="34" height="34" hidden><span><span data-i18n="p.signedin">Signed in as</span> <b id="who" translate="no"></b><small id="whoVia" translate="no"></small></span></a>
     </div>
 
-    <!-- The five stages, each with its sign in a circle. assets/portal.js fills in which are open (the sign-in service decides) and what was filed.
-         A stage that is not open yet shows here only; it gets its own card below when it opens. -->
-    <ol class="stages" aria-label="Stages of contributing" data-i18n-attr="aria-label:st.aria">
-      <li data-stage="eoi"><span class="n"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg></span><b data-i18n="st.eoi">Expression of interest</b><small>&nbsp;</small></li>
-      <li data-stage="precheck"><span class="n"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="2.5" width="7" height="4" rx="1"/><path d="M15.5 4.5H18a2 2 0 0 1 2 2V19.5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2h2.5"/><path d="m9 14 2.2 2.2L15.2 12"/></svg></span><b data-i18n="st.precheck">Pre-submission check</b><small>&nbsp;</small></li>
-      <li data-stage="submission"><span class="n"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15v3.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V15"/><path d="m16.5 8-4.5-4.5L7.5 8"/><path d="M12 3.5V15"/></svg></span><b data-i18n="st.submission">Data submission</b><small>&nbsp;</small></li>
-      <li data-stage="verification"><span class="n"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5s7.5-3.6 7.5-9.5V5.3L12 2.5 4.5 5.3V12c0 5.9 7.5 9.5 7.5 9.500z"/><path d="m8.8 11.9 2.3 2.3 4.1-4.2"/></svg></span><b data-i18n="st.verification">Data verification</b><small>&nbsp;</small></li>
-      <li data-stage="authorship"><span class="n"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7.5" r="3.7"/><path d="M2.5 20.500v-1.500a4.5 4.5 0 0 1 4.5-4.500h4a4.5 4.5 0 0 1 4.5 4.500v1.5"/><path d="m16.3 10.8 2 2 3.7-3.8"/></svg></span><b data-i18n="st.authorship">Authorship confirmation</b><small>&nbsp;</small></li>
-    </ol>
+    <!-- This page is about one submission: a new one, or (portal.html#edit=<id>) one that was filed. Its row of
+         stages is drawn by assets/stages.js; the sign-in service says which stages are open. A stage that is not
+         open yet shows in the row only; it gets its own card below when it opens. -->
+    <ol class="stages" id="stageRow" aria-label="Stages of contributing" data-i18n-attr="aria-label:st.aria"></ol>
     <p class="stages-wait" id="stagesWait" data-i18n="p.loading">Loading…</p>
 
     <section class="stage-card" id="stage1" data-stage="eoi" aria-labelledby="stage1Title">
       <span class="tag" data-i18n="st.1">Stage 1</span>
       <h2 id="stage1Title" data-i18n="st.eoi">Expression of interest</h2>
-      <p class="stage-lead" data-i18n="pt.s1lead">Tell us which dataset you plan to bring. File one per dataset; while this stage is open you can change or withdraw what you filed.</p>
+      <p class="stage-lead" data-i18n="pt.s1lead">Tell us which dataset you plan to bring. One submission per dataset; while this stage is open you can change or withdraw it.</p>
       <p class="stage-note" id="eoiNote" hidden></p>
 
-      <div class="eoi-list" id="eoiList"></div>
-      <button class="btn btn-line" type="button" id="eoiAdd" data-i18n="pt.add" hidden>Add another dataset</button>
+      <p class="stage-others" id="eoiOthers" hidden><span id="eoiOthersN"></span> <a href="profile.html#submissions" data-i18n="pt.seeall">See your submissions →</a></p>
 
       <form class="eoi-form" id="eoiForm" novalidate hidden>
         <h3 class="full" id="eoiFormTitle">Your dataset</h3>
@@ -96,7 +90,8 @@
 </main>
 
 <script src="assets/auth.js?v=20261208ze"></script>
-<script src="assets/portal.js?v=20261208zc"></script>
+<script src="assets/stages.js?v=20261208zf"></script>
+<script src="assets/portal.js?v=20261208zf"></script>
 <script src="assets/pages.js?v=20261208y"></script>
 </body>
 </html>

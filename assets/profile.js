@@ -124,9 +124,8 @@
     box.textContent = '';
     eois.forEach(function (e) {
       var card = el('article', 'stage-card eoi-card'), head = el('header'), title = el('div'), acts = el('div', 'acts'), dl = el('dl', 'facts');
-      title.appendChild(el('span', 'tag tag-on', T('pf.cardtag', 'Stage 1 · Filed')));
       title.appendChild(raw('h3', null, e.dataset_name));
-      title.appendChild(el('small', null, T('d.filed', 'Filed {date}', { date: dayOf(e.created_at) }) +
+      title.appendChild(el('small', null, T('d.filed', 'Submitted {date}', { date: dayOf(e.created_at) }) +
         (e.updated_at > e.created_at + 60000 ? T('d.lastchanged', ' · last changed {date}', { date: dayOf(e.updated_at) }) : '')));
       head.appendChild(title);
       if (open1) {
@@ -134,7 +133,7 @@
         ed.href = 'portal.html#edit=' + e.id;
         rm.type = 'button';
         rm.addEventListener('click', function () {
-          if (!window.confirm(T('q.withdraw', 'Withdraw the expression of interest for "{name}"?', { name: e.dataset_name }))) return;
+          if (!window.confirm(T('q.withdraw', 'Withdraw the submission “{name}”?', { name: e.dataset_name }))) return;
           rm.disabled = true;
           auth.request('/eois/' + e.id, { method: 'DELETE' }).then(function (r) {
             if (r.status !== 200 && r.status !== 404) { rm.disabled = false; window.alert(T('say.reload', 'That did not go through. Reload the page and try again.')); return; }
@@ -146,6 +145,11 @@
         head.appendChild(acts);
       }
       card.appendChild(head);
+      // where this submission stands: its own row of stages
+      var row = el('ol', 'stages');
+      row.setAttribute('aria-label', T('st.aria', 'Stages of contributing'));
+      window.OXS_STAGE_ROW(row, stages, true);
+      card.appendChild(row);
       [[T('f.affiliation', 'Affiliation'), e.affiliation], [T('f.contact', 'Contact email'), e.contact], [T('f.simulator', 'Simulator'), (e.sim_type || []).join(', ')],
        [T('f.description', 'Dataset description'), e.description]].forEach(function (a) {
         if (!a[1]) return;
@@ -170,7 +174,7 @@
     $('eoiFirst').hidden = !open1;
     state.hidden = !!open1;
     if (!open1 && stages[0]) {
-      if (stages[0].state === 'closed') put(state, 'pf.closed', 'Stage 1 has closed. What you filed is kept as it is.');
+      if (stages[0].state === 'closed') put(state, 'pf.closed', 'Stage 1 has closed. Your submissions are kept as they are.');
       else put(state, 'pf.notyet', 'Stage 1 is not open yet.');
     }
   }
@@ -190,6 +194,8 @@
       eois = r.body.eois || []; stages = r.body.stages || []; profile = r.body.profile || {};
       $('profileWait').hidden = true; $('profileBody').hidden = false; page.hidden = false;
       drawAbout(); drawEois();
+      // sent here to see the list (after filing or changing a submission on portal.html)
+      if (window.location.hash === '#submissions') $('submissions').scrollIntoView({ block: 'start' });
     });
   }).catch(function (e) {
     if (e && e.message === 'signed_out') { leave(); return; }
