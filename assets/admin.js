@@ -12,10 +12,9 @@
 
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var VIA = { github: 'GitHub', modelscope: 'ModelScope' };
-  // every answer of a form, in the order of the form: [field, heading]
-  var ANSWERS = [['dataset_name', 'Dataset name'], ['original', 'Existing name or link'], ['lead', 'Dataset lead'], ['email', 'Contact email'],
-    ['institutions', 'Institutions'], ['team', 'Team members'], ['simulators', 'Simulators'], ['embodiments', 'Embodiments'],
-    ['description', 'What the data contains'], ['scale', 'Approximate size'], ['completion', 'Ready by'], ['authors', 'Authors']];
+  // the plain answers of a form, in the order of the form: [field, heading]. The authors come after them, one per person.
+  var ANSWERS = [['dataset_name', 'Dataset name'], ['affiliation', 'Affiliation'], ['contact', 'Contact number'], ['sim_type', 'Simulator'], ['description', 'Dataset description']];
+  var PERSON = [['name', 'name'], ['email', 'email'], ['openreview', 'OpenReview ID']];
 
   var $ = function (id) { return document.getElementById(id); };
   function el(tag, cls, text) {
@@ -36,9 +35,11 @@
   var eois = [], users = [], me = null;
 
   // ── expressions of interest ──
+  function authors(e) { return Array.isArray(e.authors) ? e.authors : []; }
   function matches(e, q) {
     if (!q) return true;
-    var hay = ANSWERS.map(function (a) { return show(e[a[0]]); }).join('\n') + '\n' + e.account.login + '\n' + (e.account.name || '');
+    var hay = ANSWERS.map(function (a) { return show(e[a[0]]); }).concat(authors(e).map(function (p) { return [p.name, p.email, p.openreview].join(' '); }),
+      [e.account.login, e.account.name || '']).join('\n');
     return hay.toLowerCase().indexOf(q) >= 0;
   }
   function drawEois() {
@@ -47,12 +48,11 @@
     eois.forEach(function (e) {
       if (!matches(e, q)) return;
       n++;
-      var tr = el('tr', 'row'), more = el('tr', 'more'), cell = el('td'), dl = el('dl');
-      [el('td', 'strong', e.dataset_name), null, el('td', null, show(e.simulators)), el('td', null, show(e.embodiments)),
-       el('td', 'nowrap', day(e.completion)), el('td', 'nowrap', dayOf(e.created_at)), el('td', 'mono', account(e.account))].forEach(function (td, i) {
-        if (i === 1) { td = el('td'); td.appendChild(el('span', null, e.lead)); td.appendChild(el('small', null, e.institutions)); }
-        tr.appendChild(td);
-      });
+      var tr = el('tr', 'row'), more = el('tr', 'more'), cell = el('td'), dl = el('dl'), team = authors(e), who = el('td');
+      who.appendChild(el('span', null, team.length ? team[0].name : ''));
+      if (team.length > 1) who.appendChild(el('small', null, '+ ' + (team.length - 1) + ' more'));
+      [el('td', 'strong', e.dataset_name), el('td', null, e.affiliation), el('td', 'nowrap', e.contact), el('td', null, show(e.sim_type)), who,
+       el('td', 'nowrap', dayOf(e.created_at)), el('td', 'mono', account(e.account))].forEach(function (td) { tr.appendChild(td); });
       tr.tabIndex = 0; tr.setAttribute('aria-expanded', 'false');
       cell.colSpan = 7;
       ANSWERS.forEach(function (a) {
@@ -60,16 +60,26 @@
         if (!v) return;
         dl.appendChild(el('dt', null, a[1]));
         var dd = el('dd');
-        if (a[0] === 'email') { var m = el('a', null, v); m.href = 'mailto:' + v; dd.appendChild(m); }
-        else if (a[0] === 'original' && /^https?:\/\/\S+$/.test(v)) { var l = el('a', null, v); l.href = v; l.target = '_blank'; l.rel = 'noopener noreferrer'; dd.appendChild(l); }
-        else dd.textContent = a[0] === 'completion' ? day(v) : v;
+        if (a[0] === 'contact' && /\d/.test(v)) { var t = el('a', null, v); t.href = 'tel:' + v.replace(/[^\d+]/g, ''); dd.appendChild(t); }
+        else dd.textContent = v;
         dl.appendChild(dd);
       });
+      if (team.length) {
+        var dd = el('dd'), table = el('table');
+        team.forEach(function (p, i) {
+          var row = el('tr'), mail = el('td'), m = el('a', null, p.email);
+          m.href = 'mailto:' + p.email; mail.appendChild(m);
+          row.appendChild(el('td', null, String(i + 1))); row.appendChild(el('td', null, p.name)); row.appendChild(mail); row.appendChild(el('td', null, p.openreview || ''));
+          table.appendChild(row);
+        });
+        dd.appendChild(table);
+        dl.appendChild(el('dt', null, 'Authors')); dl.appendChild(dd);
+      }
       dl.appendChild(el('dt', null, 'Filed'));
       dl.appendChild(el('dd', null, dayOf(e.created_at) + (e.updated_at > e.created_at + 60000 ? ', changed ' + dayOf(e.updated_at) : '') + ' · by ' + account(e.account) + (e.account.name ? ' (' + e.account.name + ')' : '')));
       cell.appendChild(dl); more.appendChild(cell); more.hidden = true;
       function toggle() { more.hidden = !more.hidden; tr.classList.toggle('is-open', !more.hidden); tr.setAttribute('aria-expanded', more.hidden ? 'false' : 'true'); }
-      tr.addEventListener('click', toggle);
+      tr.addEventListener('click', function (ev) { if (ev.target.closest && ev.target.closest('a')) return; toggle(); });
       tr.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); toggle(); } });
       body.appendChild(tr); body.appendChild(more);
     });
@@ -78,12 +88,16 @@
     $('eoiTable').hidden = n === 0;
     $('eoiCsv').disabled = !eois.length;
   }
-  // The whole list as a spreadsheet file.
+  // The whole list as a spreadsheet file: one row per dataset, and for each author three columns side by side
+  // (name, email, OpenReview ID), as many sets as the longest author list needs.
   function csv() {
-    var head = ['ID'].concat(ANSWERS.map(function (a) { return a[1]; }), ['Filed', 'Changed', 'Account', 'Account name']);
+    var most = eois.reduce(function (m, e) { return Math.max(m, authors(e).length); }, 0), head = ['ID'].concat(ANSWERS.map(function (a) { return a[1]; })), i;
+    for (i = 1; i <= most; i++) PERSON.forEach(function (d) { head.push('Author ' + i + ' ' + d[1]); });
+    head.push('Filed', 'Changed', 'Account', 'Account name');
     var rows = [head].concat(eois.map(function (e) {
-      return [e.id].concat(ANSWERS.map(function (a) { return show(e[a[0]]); }),
-        [new Date(e.created_at).toISOString().slice(0, 10), new Date(e.updated_at).toISOString().slice(0, 10), account(e.account), e.account.name || '']);
+      var row = [e.id].concat(ANSWERS.map(function (a) { return show(e[a[0]]); })), team = authors(e);
+      for (var k = 0; k < most; k++) PERSON.forEach(function (d) { row.push((team[k] && team[k][d[0]]) || ''); });
+      return row.concat([new Date(e.created_at).toISOString().slice(0, 10), new Date(e.updated_at).toISOString().slice(0, 10), account(e.account), e.account.name || '']);
     }));
     var text = rows.map(function (r) {
       return r.map(function (v) {
@@ -92,7 +106,7 @@
         return '"' + v.replace(/"/g, '""') + '"';
       }).join(',');
     }).join('\r\n');
-    var a = el('a'), url = URL.createObjectURL(new Blob(['﻿' + text], { type: 'text/csv;charset=utf-8' }));
+    var a = el('a'), url = URL.createObjectURL(new Blob(['\ufeff' + text], { type: 'text/csv;charset=utf-8' }));
     a.href = url; a.download = 'oxs-expressions-of-interest-' + new Date().toISOString().slice(0, 10) + '.csv';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 1000);

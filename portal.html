@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#03050b">
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261208d">
 <link rel="stylesheet" href="assets/style.css?v=20261208d">
-<link rel="stylesheet" href="assets/pages.css?v=20261208d">
+<link rel="stylesheet" href="assets/pages.css?v=20261208u">
 </head>
 <body class="sub">
 
@@ -52,41 +52,29 @@
       <form class="eoi-form" id="eoiForm" novalidate hidden>
         <h3 class="full" id="eoiFormTitle">Your dataset</h3>
 
-        <label class="field" data-field="dataset_name"><span>Dataset name</span>
+        <label class="field full" data-field="dataset_name"><span>Dataset name</span>
           <input name="dataset_name" maxlength="80" autocomplete="off" required><small class="err" hidden></small></label>
-        <label class="field" data-field="original"><span>Existing name or link <i>optional</i></span>
-          <input name="original" maxlength="300" autocomplete="off" placeholder="If the data is already public"><small class="err" hidden></small></label>
 
-        <label class="field" data-field="lead"><span>Dataset lead</span>
-          <input name="lead" maxlength="120" autocomplete="name" required><small class="err" hidden></small></label>
-        <label class="field" data-field="email"><span>Contact email</span>
-          <input name="email" type="email" maxlength="254" autocomplete="email" placeholder="you@lab.edu" required><small class="err" hidden></small></label>
+        <label class="field" data-field="affiliation"><span>Affiliation</span>
+          <input name="affiliation" maxlength="300" autocomplete="organization" placeholder="University, lab or company" required><small class="err" hidden></small></label>
+        <label class="field" data-field="contact"><span>Contact number</span>
+          <input name="contact" type="tel" maxlength="40" autocomplete="tel" placeholder="With the country code" required><small class="err" hidden></small></label>
 
-        <label class="field full" data-field="institutions"><span>Institutions</span>
-          <input name="institutions" maxlength="300" autocomplete="organization" placeholder="Separate several with commas" required><small class="err" hidden></small></label>
-
-        <label class="field full" data-field="team"><span>Team members <i>optional</i></span>
-          <input name="team" maxlength="1000" autocomplete="off" placeholder="Names, separated by commas"><small class="err" hidden></small></label>
-
-        <div class="field full" data-field="simulators" role="group" aria-labelledby="simLabel"><span id="simLabel">Simulators</span>
+        <div class="field full" data-field="sim_type" role="group" aria-labelledby="simLabel"><span id="simLabel">Simulator</span>
           <div class="chips" id="simChips"></div>
-          <input name="simulators_other" maxlength="200" autocomplete="off" placeholder="Others, separated by commas" aria-label="Other simulators"><small class="err" hidden></small></div>
+          <input name="sim_type_other" maxlength="200" autocomplete="off" placeholder="Others, separated by commas" aria-label="Other simulators"><small class="err" hidden></small></div>
 
-        <div class="field full" data-field="embodiments" role="group" aria-labelledby="embLabel"><span id="embLabel">Embodiments</span>
-          <div class="chips" id="embChips"></div>
-          <input name="embodiments_other" maxlength="200" autocomplete="off" placeholder="Others, separated by commas" aria-label="Other embodiments"><small class="err" hidden></small></div>
+        <label class="field full" data-field="description"><span>Dataset description</span>
+          <textarea name="description" maxlength="2000" rows="4" placeholder="Tasks, robots, what is recorded, roughly how much" required></textarea><small class="err" hidden></small></label>
 
-        <label class="field full" data-field="description"><span>What the data contains</span>
-          <textarea name="description" maxlength="2000" rows="4" placeholder="Tasks, observations and actions recorded, how it was collected" required></textarea><small class="err" hidden></small></label>
-
-        <label class="field" data-field="scale"><span>Approximate size <i>optional</i></span>
-          <input name="scale" maxlength="200" autocomplete="off" placeholder="Episodes, hours or gigabytes"><small class="err" hidden></small></label>
-        <label class="field" data-field="completion"><span>Ready by</span>
-          <input name="completion" type="date" required><small class="err" hidden></small></label>
-
-        <label class="field full" data-field="authors"><span>Authors <i>optional</i></span>
-          <textarea name="authors" maxlength="2000" rows="3" placeholder="One per line: name, institution, OpenReview ID if you have one"></textarea>
-          <small class="hint">For the author list of the project paper. This can be completed later.</small><small class="err" hidden></small></label>
+        <div class="field full" data-field="authors" role="group" aria-labelledby="authorsLabel"><span id="authorsLabel">Authors</span>
+          <small class="hint">One row per person. An OpenReview ID can be added later.</small>
+          <div class="people">
+            <div class="person person-head" aria-hidden="true"><span></span><span>Name</span><span>Email</span><span>OpenReview ID</span><span></span></div>
+            <div id="people"></div>
+          </div>
+          <button class="link-btn" type="button" id="personAdd">+ Add an author</button>
+          <small class="err" hidden></small></div>
 
         <p class="form-err full" id="eoiErr" role="alert" hidden></p>
         <div class="eoi-acts full">
@@ -111,7 +99,7 @@
 </main>
 
 <script src="assets/auth.js?v=20261208d"></script>
-<script src="assets/portal.js?v=20261208t"></script>
+<script src="assets/portal.js?v=20261208u"></script>
 <script src="assets/pages.js?v=20261208d"></script>
 </body>
 </html>

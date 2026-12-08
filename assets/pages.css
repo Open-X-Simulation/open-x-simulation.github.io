@@ -232,6 +232,17 @@
 .chips label:hover span { border-color: rgba(156, 192, 255, .5); }
 .chips input:checked + span { border-color: var(--gold); background: rgba(255, 200, 97, .12); color: var(--gold); }
 .chips input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: 2px; }
+.people { display: grid; gap: 8px; }
+#people { display: grid; gap: 8px; }
+.person { display: grid; grid-template-columns: 26px 1fr 1.25fr 1fr 34px; gap: 10px; align-items: center; }
+.person-head span { color: #6f7a90; font: 600 10.5px/1.4 var(--mono); letter-spacing: .14em; text-transform: uppercase; }
+.person .n { color: var(--muted); font: 600 11.5px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.person .x { width: 34px; height: 34px; padding: 0; border: 1px solid transparent; border-radius: 8px; background: none; color: #6f7a90; font: 400 20px/1 var(--sans); cursor: pointer; }
+.person .x:hover { border-color: rgba(255, 143, 122, .4); color: #ffa795; }
+.person .x:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.person .x[hidden] { display: block; visibility: hidden; }
+#personAdd { align-self: flex-start; margin-left: -10px; }
+#personAdd[hidden] { display: none; }
 .eoi-acts { display: flex; flex-wrap: wrap; gap: 12px; }
 .eoi-acts [hidden] { display: none; }
 
@@ -276,6 +287,9 @@
 .grid dl { margin: 0; display: grid; grid-template-columns: 190px 1fr; gap: 8px 18px; }
 .grid dt { color: var(--gold); font: 600 10.5px/2 var(--mono); letter-spacing: .14em; text-transform: uppercase; }
 .grid dd { margin: 0; color: var(--ink); white-space: pre-wrap; }
+.grid dd table { border-collapse: collapse; white-space: normal; }
+.grid tr.more dd td { padding: 3px 26px 3px 0; border: 0; background: none; color: var(--ink); }
+.grid tr.more dd td:first-child { padding-right: 14px; color: var(--muted); font: 600 11px/2 var(--mono); }
 .grid .who { display: flex; align-items: center; gap: 10px; }
 .grid .who img, .grid .who i { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); object-fit: cover; background: rgba(150, 180, 255, .1); }
 .grid .tag { margin: 0 6px 0 0; }
@@ -285,6 +299,11 @@
 }
 @media (max-width: 700px) {
   .eoi-form { grid-template-columns: 1fr; }
+  .person-head { display: none; }
+  .person { grid-template-columns: 1fr 34px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
+  .person .n { grid-column: 1; grid-row: 1; }
+  .person .x { grid-column: 2; grid-row: 1; }
+  .person input { grid-column: 1 / -1; }
   .stage-card { padding: 24px 20px 26px; }
   .eoi-item, .stage-card.is-locked:not(#stage1) { flex-direction: column; align-items: flex-start; }
   .stages b { font-size: 13.5px; }

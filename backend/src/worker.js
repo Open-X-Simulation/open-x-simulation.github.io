@@ -283,35 +283,55 @@ function stages(env) {
 // What the form may contain. `list` fields are lists of short strings; the rest are text.
 const EOI_FIELDS = {
   dataset_name: { max: 80, required: true },
-  original: { max: 300 },                      // name or link the data is already known by, if any
-  lead: { max: 120, required: true },
-  email: { max: 254, required: true, email: true },
-  institutions: { max: 300, required: true },
-  team: { max: 1000 },
-  simulators: { list: true, required: true },
-  embodiments: { list: true, required: true },
+  affiliation: { max: 300, required: true },
+  contact: { max: 40, required: true, phone: true },          // a number to reach the team on
+  sim_type: { list: true, required: true },                   // the simulators the data comes from
   description: { max: 2000, required: true },
-  scale: { max: 200 },
-  completion: { max: 10, required: true, date: true },
-  authors: { max: 2000 },
+  authors: { people: true },                                  // one entry per person: name, email, OpenReview ID
 };
+const PERSON_FIELDS = { name: { max: 120, required: true }, email: { max: 254, required: true, email: true }, openreview: { max: 120 } };
+const AUTHORS_MAX = 30;
+// One piece of text against its rule: [the tidied value, what is wrong with it or null].
+function readText(v, rule) {
+  v = typeof v === 'string' ? v.trim() : '';
+  const why = v.length > rule.max ? 'too_long'
+    : rule.required && !v ? 'required'
+    : v && rule.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? 'invalid'
+    : v && rule.phone && (v.match(/\d/g) || []).length < 5 ? 'invalid' : null;
+  return [v, why];
+}
+// A problem with one person is reported as 'authors.<row>.<field>', the row being its place in what was sent.
 function readEoi(body) {
   const data = {}, errors = {};
   if (!body || typeof body !== 'object') return { errors: { form: 'invalid' } };
   for (const [name, rule] of Object.entries(EOI_FIELDS)) {
-    let v = body[name];
-    if (rule.list) {
-      v = Array.isArray(v) ? v.filter((x) => typeof x === 'string').map((x) => x.trim().slice(0, 60)).filter(Boolean) : [];
+    if (rule.people) {
+      const people = [];
+      (Array.isArray(body[name]) ? body[name] : []).slice(0, 200).forEach((row, i) => {
+        if (!row || typeof row !== 'object') return;
+        const person = {}, wrong = {};
+        for (const [k, r] of Object.entries(PERSON_FIELDS)) {
+          const [v, why] = readText(row[k], r);
+          person[k] = v;
+          if (why) wrong[name + '.' + i + '.' + k] = why;
+        }
+        if (!Object.values(person).some(Boolean)) return;      // a row left empty is not a person
+        Object.assign(errors, wrong);
+        people.push(person);
+      });
+      if (!people.length) errors[name] = 'required';
+      else if (people.length > AUTHORS_MAX) errors[name] = 'too_many';
+      data[name] = people;
+    } else if (rule.list) {
+      let v = Array.isArray(body[name]) ? body[name].filter((x) => typeof x === 'string').map((x) => x.trim().slice(0, 60)).filter(Boolean) : [];
       v = Array.from(new Set(v)).slice(0, 20);
       if (rule.required && !v.length) errors[name] = 'required';
+      data[name] = v;
     } else {
-      v = typeof v === 'string' ? v.trim() : '';
-      if (v.length > rule.max) errors[name] = 'too_long';
-      else if (rule.required && !v) errors[name] = 'required';
-      else if (v && rule.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) errors[name] = 'invalid';
-      else if (v && rule.date && dayStart(v) === null) errors[name] = 'invalid';
+      const [v, why] = readText(body[name], rule);
+      if (why) errors[name] = why;
+      data[name] = v;
     }
-    data[name] = v;
   }
   return Object.keys(errors).length ? { errors: errors } : { data: data };
 }

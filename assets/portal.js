@@ -2,16 +2,26 @@
 
    assets/pages.js opens the page for a signed-in visitor and then calls OXS_PORTAL(user).
    Which stages are open is decided by the sign-in service (backend/wrangler.toml, STAGEn_OPENS / STAGEn_CLOSES);
-   this file only shows it. Stages 2 and 3 have no content yet. */
+   this file only shows it. Stages 2 and 3 have no content yet.
+
+   The form is kept short on purpose: dataset name, affiliation, contact number, simulator, description, and the
+   authors, one row per person (name, email, OpenReview ID). The service checks the same fields (EOI_FIELDS in
+   backend/src/worker.js). */
 (function () {
   'use strict';
 
   var SIMULATORS = ['Isaac Sim', 'Isaac Gym', 'Isaac Lab', 'MuJoCo', 'SAPIEN', 'Genesis', 'robosuite', 'PyBullet'];
-  var EMBODIMENTS = ['Single arm', 'Bimanual', 'Mobile manipulator', 'Dexterous hand', 'Humanoid'];
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  // what one author is asked: [field, placeholder, longest, kind of input, what it is called aloud]
+  var PERSON = [['name', 'Full name', 120, 'text', 'Name'], ['email', 'name@lab.edu', 254, 'email', 'Email'], ['openreview', '~First_Last1', 120, 'text', 'OpenReview ID']];
+  var TEXT = ['dataset_name', 'affiliation', 'contact', 'description'];
+  var AUTHORS_MAX = 30;
+  var EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   var WHY = { required: 'Required.', too_long: 'Too long.', invalid: 'Not valid.' };
-  var WHY_FIELD = { email: { invalid: 'Enter a valid email address.' }, completion: { invalid: 'Pick a date.', required: 'Pick a date.' },
-                    simulators: { required: 'Choose at least one, or name yours.' }, embodiments: { required: 'Choose at least one, or name yours.' } };
+  var WHY_FIELD = { contact: { invalid: 'Enter a phone number.' },
+                    sim_type: { required: 'Choose at least one, or name yours.' },
+                    authors: { required: 'Add at least one author.', too_many: 'That is more authors than one form takes.',
+                               rows: 'Each author needs a name and a valid email address.' } };
 
   var $ = function (id) { return document.getElementById(id); };
   function el(tag, cls, text) {
@@ -31,18 +41,16 @@
     var auth = window.OXS_AUTH;
     var form = $('eoiForm'), list = $('eoiList'), add = $('eoiAdd'), note = $('eoiNote'), ferr = $('eoiErr');
     var submit = form.querySelector('[type=submit]'), cancel = $('eoiCancel');
+    var people = $('people'), personAdd = $('personAdd');
     var eois = [], stages = [], editing = null;   // editing: the id being changed, 0 for a new one, null when the form is shut
+    var sent = [];                                // the author rows as last read, in the order they were sent
 
-    // ── the choices ──
-    function chips(box, names, group) {
-      names.forEach(function (n) {
-        var l = el('label'), i = el('input'), s = el('span', null, n);
-        i.type = 'checkbox'; i.name = group; i.value = n;
-        l.appendChild(i); l.appendChild(s); box.appendChild(l);
-      });
-    }
-    chips($('simChips'), SIMULATORS, 'simulators');
-    chips($('embChips'), EMBODIMENTS, 'embodiments');
+    // ── the simulators to choose from ──
+    SIMULATORS.forEach(function (n) {
+      var l = el('label'), i = el('input'), s = el('span', null, n);
+      i.type = 'checkbox'; i.name = 'sim_type'; i.value = n;
+      l.appendChild(i); l.appendChild(s); $('simChips').appendChild(l);
+    });
 
     // ── the progress bar ──
     function drawStages() {
@@ -76,9 +84,9 @@
       var open1 = stages[0] && stages[0].state === 'open';
       list.textContent = '';
       eois.forEach(function (e) {
-        var item = el('div', 'eoi-item'), text = el('div'), acts = el('div', 'acts');
+        var item = el('div', 'eoi-item'), text = el('div'), acts = el('div', 'acts'), n = (e.authors || []).length;
         text.appendChild(el('b', null, e.dataset_name));
-        text.appendChild(el('p', null, [e.simulators.join(', '), e.embodiments.join(', '), 'ready by ' + day(e.completion)].join('  ·  ')));
+        text.appendChild(el('p', null, [e.affiliation, (e.sim_type || []).join(', '), n === 1 ? '1 author' : n + ' authors'].filter(Boolean).join('  ·  ')));
         text.appendChild(el('small', null, 'Filed ' + dayOf(e.created_at) + (e.updated_at > e.created_at + 60000 ? ', changed ' + dayOf(e.updated_at) : '')));
         item.appendChild(text);
         if (open1) {
@@ -109,48 +117,88 @@
       add.hidden = !open1 || editing !== null || !eois.length;
     }
 
+    // ── the authors: one row per person ──
+    function rows() { return Array.prototype.slice.call(people.children); }
+    function renumber() {
+      var all = rows();
+      all.forEach(function (row, i) {
+        row.querySelector('.n').textContent = String(i + 1);
+        row.querySelector('.x').hidden = all.length === 1;
+        row.querySelector('.x').setAttribute('aria-label', 'Remove author ' + (i + 1));
+        PERSON.forEach(function (d) { row.querySelector('[data-person="' + d[0] + '"]').setAttribute('aria-label', d[4] + ' of author ' + (i + 1)); });
+      });
+      personAdd.hidden = all.length >= AUTHORS_MAX;
+    }
+    function addPerson(p) {
+      var row = el('div', 'person'), x = el('button', 'x', '×');
+      row.appendChild(el('span', 'n'));
+      PERSON.forEach(function (d) {
+        var i = el('input');
+        i.type = d[3]; i.maxLength = d[2]; i.placeholder = d[1]; i.autocomplete = 'off'; i.setAttribute('data-person', d[0]);
+        i.value = (p && p[d[0]]) || '';
+        row.appendChild(i);
+      });
+      x.type = 'button';
+      x.addEventListener('click', function () { row.remove(); renumber(); });
+      row.appendChild(x); people.appendChild(row);
+      renumber();
+      return row;
+    }
+    personAdd.addEventListener('click', function () { addPerson(null).querySelector('input').focus(); });
+
     // ── the form ──
-    function fields() { return form.querySelectorAll('[data-field]'); }
     function mark(name, why) {
       var box = form.querySelector('[data-field="' + name + '"]');
-      if (!box) return;
-      var err = box.querySelector('.err'), input = box.querySelector('input:not([type=checkbox]), textarea');
+      if (!box) return false;
+      var err = box.querySelector('.err'), input = name === 'authors' || name === 'sim_type' ? null : box.querySelector('input, textarea');
       var msg = why ? ((WHY_FIELD[name] && WHY_FIELD[name][why]) || WHY[why] || WHY.invalid) : '';
       if (err) { err.textContent = msg; err.hidden = !msg; }
-      if (input && !box.querySelector('.chips')) { if (msg) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid'); }
+      if (input) { if (msg) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid'); }
+      return true;
+    }
+    // one answer of one author, by its place in what was sent
+    function markPerson(i, field) {
+      var input = sent[i] && sent[i].querySelector('[data-person="' + field + '"]');
+      if (input) input.setAttribute('aria-invalid', 'true');
+      mark('authors', 'rows');
     }
     function clearMarks() {
-      Array.prototype.forEach.call(fields(), function (b) { mark(b.getAttribute('data-field'), ''); });
+      Array.prototype.forEach.call(form.querySelectorAll('[data-field]'), function (b) { mark(b.getAttribute('data-field'), ''); });
+      Array.prototype.forEach.call(people.querySelectorAll('[aria-invalid]'), function (i) { i.removeAttribute('aria-invalid'); });
       ferr.hidden = true;
     }
-    // a list field is its ticked chips plus whatever is typed into "other"
-    function readList(name, known) {
+    // the simulators are the ticked chips plus whatever is typed into "others"
+    function readSims() {
       var out = [];
-      Array.prototype.forEach.call(form.querySelectorAll('input[name="' + name + '"]:checked'), function (i) { out.push(i.value); });
-      form.elements[name + '_other'].value.split(/[,;，；]/).forEach(function (s) { s = s.trim(); if (s && out.indexOf(s) < 0) out.push(s); });
+      Array.prototype.forEach.call(form.querySelectorAll('input[name="sim_type"]:checked'), function (i) { out.push(i.value); });
+      form.elements.sim_type_other.value.split(/[,;，；]/).forEach(function (s) { s = s.trim(); if (s && out.indexOf(s) < 0) out.push(s); });
       return out;
     }
-    function writeList(name, known, values) {
-      Array.prototype.forEach.call(form.querySelectorAll('input[name="' + name + '"]'), function (i) { i.checked = values.indexOf(i.value) >= 0; });
-      form.elements[name + '_other'].value = values.filter(function (v) { return known.indexOf(v) < 0; }).join(', ');
+    function writeSims(values) {
+      Array.prototype.forEach.call(form.querySelectorAll('input[name="sim_type"]'), function (i) { i.checked = values.indexOf(i.value) >= 0; });
+      form.elements.sim_type_other.value = values.filter(function (v) { return SIMULATORS.indexOf(v) < 0; }).join(', ');
     }
     function read() {
-      var f = form.elements;
-      return {
-        dataset_name: f.dataset_name.value.trim(), original: f.original.value.trim(), lead: f.lead.value.trim(), email: f.email.value.trim(),
-        institutions: f.institutions.value.trim(), team: f.team.value.trim(),
-        simulators: readList('simulators', SIMULATORS), embodiments: readList('embodiments', EMBODIMENTS),
-        description: f.description.value.trim(), scale: f.scale.value.trim(), completion: f.completion.value, authors: f.authors.value.trim()
-      };
+      var f = form.elements, data = { sim_type: readSims(), authors: [] };
+      TEXT.forEach(function (n) { data[n] = f[n].value.trim(); });
+      sent = [];
+      rows().forEach(function (row) {
+        var p = {}, any = false;
+        PERSON.forEach(function (d) { p[d[0]] = row.querySelector('[data-person="' + d[0] + '"]').value.trim(); any = any || !!p[d[0]]; });
+        if (any) { data.authors.push(p); sent.push(row); }      // a row left empty is not a person
+      });
+      return data;
     }
     function openForm(e) {
       var f = form.elements;
       editing = e ? e.id : 0;
       form.reset(); clearMarks();
-      var v = e || { lead: user.name || user.login || '', email: user.email || '', simulators: [], embodiments: [] };
-      ['dataset_name', 'original', 'lead', 'email', 'institutions', 'team', 'description', 'scale', 'completion', 'authors'].forEach(function (n) { f[n].value = v[n] || ''; });
-      writeList('simulators', SIMULATORS, v.simulators || []);
-      writeList('embodiments', EMBODIMENTS, v.embodiments || []);
+      TEXT.forEach(function (n) { f[n].value = (e && e[n]) || ''; });
+      writeSims((e && e.sim_type) || []);
+      people.textContent = '';
+      // a new form starts with the person filling it in as the first author
+      var team = e && e.authors && e.authors.length ? e.authors : [{ name: user.name || user.login || '', email: user.email || '', openreview: '' }];
+      team.forEach(addPerson);
       $('eoiFormTitle').textContent = e ? 'Change “' + e.dataset_name + '”' : eois.length ? 'Another dataset' : 'Your dataset';
       submit.textContent = e ? 'Save changes' : 'Submit expression of interest';
       cancel.hidden = !e && !eois.length;
@@ -163,8 +211,12 @@
       ev.preventDefault();
       clearMarks();
       var data = read(), bad = null;
-      ['dataset_name', 'lead', 'email', 'institutions', 'simulators', 'embodiments', 'description', 'completion'].forEach(function (n) {
+      ['dataset_name', 'affiliation', 'contact', 'sim_type', 'description', 'authors'].forEach(function (n) {
         if (!data[n] || !data[n].length) { mark(n, 'required'); bad = bad || n; }
+      });
+      data.authors.forEach(function (p, i) {
+        if (!p.name) { markPerson(i, 'name'); bad = bad || 'authors'; }
+        if (!EMAIL.test(p.email)) { markPerson(i, 'email'); bad = bad || 'authors'; }
       });
       if (bad) { focusField(bad); return; }
       var was = submit.textContent, id = editing;
@@ -181,8 +233,14 @@
         }
         if (r.status === 400 && r.body && r.body.fields) {
           var first = null;
-          Object.keys(r.body.fields).forEach(function (n) { mark(n, r.body.fields[n]); first = first || n; });
-          focusField(first); return;
+          Object.keys(r.body.fields).forEach(function (n) {
+            var one = /^authors\.(\d+)\.(\w+)$/.exec(n);
+            if (one) { markPerson(+one[1], one[2]); first = first || 'authors'; }
+            else if (mark(n, r.body.fields[n])) first = first || n;
+          });
+          if (first) { focusField(first); return; }
+          // the service asked for something this page does not show: this is an old copy of the page
+          say('This page is out of date. Reload it and try again.'); return;
         }
         say(r.status === 403 ? 'This stage is not open, so nothing can be filed or changed right now.'
           : r.body && r.body.error === 'too_many' ? 'That is the most one account can file. Write to us if you need more.'
@@ -197,7 +255,7 @@
     function focusField(name) {
       var box = form.querySelector('[data-field="' + name + '"]');
       if (!box) return;
-      var input = box.querySelector('input, textarea');
+      var input = box.querySelector('[aria-invalid="true"]') || box.querySelector('input, textarea');
       box.scrollIntoView({ block: 'center', behavior: 'smooth' });
       if (input) input.focus({ preventScroll: true });
     }

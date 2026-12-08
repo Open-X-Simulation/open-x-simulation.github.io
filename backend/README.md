@@ -192,7 +192,7 @@ The admin page is the usual way. The same from the command line:
 
 
 ```bash
-npx wrangler d1 execute oxs-auth --remote --command "SELECT e.id, u.provider, u.login, e.dataset_name, json_extract(e.data, '$.lead') AS lead, json_extract(e.data, '$.email') AS email, json_extract(e.data, '$.institutions') AS institutions, json_extract(e.data, '$.completion') AS ready_by, datetime(e.created_at / 1000, 'unixepoch') AS filed FROM eois e JOIN users u ON u.id = e.user_id ORDER BY e.id"
+npx wrangler d1 execute oxs-auth --remote --command "SELECT e.id, u.provider, u.login, e.dataset_name, json_extract(e.data, '$.affiliation') AS affiliation, json_extract(e.data, '$.contact') AS contact, json_extract(e.data, '$.sim_type') AS sim_type, json_extract(e.data, '$.authors') AS authors, datetime(e.created_at / 1000, 'unixepoch') AS filed FROM eois e JOIN users u ON u.id = e.user_id ORDER BY e.id"
 ```
 
 Everything a form contains (as JSON, one row per form), for example to load into a spreadsheet:
