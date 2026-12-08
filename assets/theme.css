@@ -69,8 +69,9 @@ html:lang(ko) :is(.abstract, .faq details p, .cfc-lead, .t2, h2) { word-break: k
 /* nav */
 :root[data-theme="light"] .nav.is-solid { background: rgba(245, 247, 251, .84); }
 :root[data-theme="light"] .brand .mark path { fill: var(--ink); stroke: var(--ink); }
-:root[data-theme="light"] .nav-links .nav-cta, :root[data-theme="light"] .nav-links .nav-me { border-color: rgba(29, 84, 196, .38); }
-:root[data-theme="light"] .nav-links .nav-me { background: rgba(29, 84, 196, .08); }
+:root[data-theme="light"] .nav-links .nav-cta, :root[data-theme="light"] .nav-me-pic { border-color: rgba(29, 84, 196, .38); }
+:root[data-theme="light"] .nav-me-pic { background: rgba(29, 84, 196, .08); }
+:root[data-theme="light"] .me-list { background: rgba(255, 255, 255, .97); box-shadow: 0 18px 50px rgba(20, 40, 90, .16); }
 :root[data-theme="light"] .nav-links .nav-cta.is-off, :root[data-theme="light"] .nav-links .nav-cta.is-off:hover { border-color: var(--line); }
 :root[data-theme="light"] .nav-links .nav-cta.is-off small { color: #7a8498; }
 

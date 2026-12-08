@@ -47,19 +47,32 @@
              hot: [232, 243, 255],   // the brightest glyphs
              gold: [255, 198, 86],   // the lit regions and the lines between them
              tip: 'rgba(255, 240, 205, ', sat: 'rgba(255, 236, 190, ', line: 'rgba(170, 202, 255, ' },
-    light: { tint: [26, 80, 204], hot: [8, 24, 84], gold: [214, 120, 0],
-             tip: 'rgba(140, 72, 0, ', sat: 'rgba(150, 80, 0, ', line: 'rgba(36, 84, 190, ' }
+    light: { tint: [22, 70, 196], hot: [6, 20, 76], gold: [206, 104, 0],
+             tip: 'rgba(132, 62, 0, ', sat: 'rgba(140, 70, 0, ', line: 'rgba(24, 66, 176, ' }
   };
-  var LIGHT = false, TINT, HOT, GOLD, LINE, GOLD_S, HOT_S, SAT_S;
+  // What else differs on paper. A dark screen lets thin lines and dim rain glow; on white the same strokes look
+  // faint and the same rain looks loud, and a globe that is mostly dark sea has no body. So in the light theme
+  // the lines are heavier, the rain in empty space is a whisper, the rain barely stirs the globe, and the sphere
+  // gets a wash of ink under its glyphs (body() below).
+  var LOOK = {
+    dark:  { rainBg: 0.17,    // brightness of the rain in empty space (0 = none)
+             rainIn: 0.9,     // how much a passing rain tail brightens the globe
+             headIn: 0.22, headOut: 0.16, headK: 1.5,   // the leading glyph of a rain column
+             sea: 0.085, grid: 0.36, air: 0.6,          // the sea, its graticule, the atmosphere past the limb
+             line: 1, wide: 0, arc: 1 },                // orbits: opacity ×, all lines: extra width in px, arcs: opacity ×
+    light: { rainBg: 0.1, rainIn: 0.22, headIn: 0.05, headOut: 0.06, headK: 1.12,
+             sea: 0.17, grid: 0.5, air: 0.3, line: 2.1, wide: 0.5, arc: 1.35 }
+  };
+  var LIGHT = false, TINT, HOT, GOLD, LINE, GOLD_S, HOT_S, SAT_S, LK;
   function palette() {
     LIGHT = document.documentElement.getAttribute('data-theme') === 'light';
     var p = PALETTE[LIGHT ? 'light' : 'dark'];
+    LK = LOOK[LIGHT ? 'light' : 'dark'];
     TINT = p.tint; HOT = p.hot; GOLD = p.gold; LINE = p.line; HOT_S = p.tip; SAT_S = p.sat;
     GOLD_S = 'rgba(' + GOLD[0] + ',' + GOLD[1] + ',' + GOLD[2] + ',';
   }
   palette();
   document.addEventListener('oxs:theme', palette);
-  var RAIN_BG = 0.17;                  // brightness of the rain in empty space (0 = none)
   // At rest the globe is far larger than the screen: only a shallow cap shows, as a horizon that runs
   // from one bottom corner of the screen to the other. That cap cannot hold every region at once, so
   // the globe spins all the time and the regions pass along the horizon in turn.
@@ -262,8 +275,8 @@
           var dr = Math.abs(u - run), glow = dr < 0.09 ? 1 - dr / 0.09 : 0;
           var k = Math.min(1, 0.52 + 0.48 * lead * lead + 0.48 * glow * glow) * (Z > 0 && pz > 0 ? 1 : 0.5);
           pctx.beginPath(); pctx.moveTo(px, py); pctx.lineTo(x, y);
-          pctx.lineWidth = (1.15 + 0.85 * Math.max(lead, glow)) * dpr;
-          pctx.strokeStyle = GOLD_S + (k * alpha).toFixed(3) + ')';
+          pctx.lineWidth = (1.15 + LK.wide + 0.85 * Math.max(lead, glow)) * dpr;
+          pctx.strokeStyle = GOLD_S + Math.min(1, k * alpha * LK.arc).toFixed(3) + ')';
           pctx.stroke();
         }
         if (vis && u >= head && ph < GROW) { hx = x; hy = y; hv = true; }
@@ -279,6 +292,24 @@
         site(arc.b, 2.5 + 9 * land, alpha * (1 - land), true);
       }
     }
+  }
+
+  // The light theme only: a wash of ink under the glyphs, lighter where the light falls and heavier towards the
+  // limb, so that the sphere has a body and an edge on white paper. Drawn under what is already on the canvas.
+  function body(a, lx, ly) {
+    if (a <= 0.01) return;
+    var X0 = cx * dpr, Y0 = cy * dpr, Rd = R * dpr;
+    var gr = pctx.createRadialGradient(X0 + lx * Rd * 0.42, Y0 - ly * Rd * 0.42, Rd * 0.04, X0, Y0, Rd);
+    gr.addColorStop(0, 'rgba(70, 122, 226, 0.05)');
+    gr.addColorStop(0.62, 'rgba(46, 98, 210, 0.13)');
+    gr.addColorStop(0.9, 'rgba(30, 78, 192, 0.24)');
+    gr.addColorStop(1, 'rgba(18, 58, 168, 0.4)');
+    pctx.save();
+    pctx.globalCompositeOperation = 'destination-over';
+    pctx.globalAlpha = a > 1 ? 1 : a;
+    pctx.fillStyle = gr;
+    pctx.beginPath(); pctx.arc(X0, Y0, Rd, 0, TAU); pctx.fill();
+    pctx.restore();
   }
 
   // Each orbit is a circle in the globe's frame, spanned by two unit vectors (u along the equator at
@@ -308,8 +339,8 @@
           pctx.moveTo(BX[i], BY[i]); pctx.lineTo(BX[i + 1], BY[i + 1]);
         }
         pctx.lineCap = 'round';
-        pctx.lineWidth = g.w * dpr;
-        pctx.strokeStyle = LINE + (g.a * oa * (side === 2 ? 0.5 : 0.2)).toFixed(3) + ')';
+        pctx.lineWidth = (g.w + LK.wide) * dpr;
+        pctx.strokeStyle = LINE + Math.min(1, g.a * oa * (side === 2 ? 0.5 : 0.2) * LK.line).toFixed(3) + ')';
         pctx.stroke();
       }
       // satellites: a gold point with a short tail fading behind it
@@ -322,12 +353,12 @@
           if (!BS[i0] || !BS[i1]) continue;
           var f = 1 - s / TAIL, al = f * f * oa * (BS[i0] === 2 ? 1 : 0.5);
           pctx.beginPath(); pctx.moveTo(BX[i0], BY[i0]); pctx.lineTo(BX[i1], BY[i1]);
-          pctx.lineWidth = (g.w + 0.5 * f) * dpr;
+          pctx.lineWidth = (g.w + LK.wide + 0.5 * f) * dpr;
           pctx.strokeStyle = GOLD_S + al.toFixed(3) + ')';
           pctx.stroke();
         }
         if (BS[hi]) {
-          pctx.beginPath(); pctx.arc(BX[hi], BY[hi], 1.9 * dpr, 0, TAU);
+          pctx.beginPath(); pctx.arc(BX[hi], BY[hi], (1.9 + LK.wide) * dpr, 0, TAU);
           pctx.fillStyle = SAT_S + (oa * (BS[hi] === 2 ? 1 : 0.55)).toFixed(3) + ')';
           pctx.fill();
         }
@@ -381,7 +412,7 @@
 
     for (var r = 0; r < rows; r++) {
       var yc = (r + 0.5) * cellH, Yv = (cy - yc) * invR, rowBase = r * cols, pixRow = r * chD * PW * 4;
-      var bgK = RAIN_BG * (yc < titleFade ? 0.55 : 1);
+      var bgK = LK.rainBg * (yc < titleFade ? 0.55 : 1);
       for (var c = 0; c < cols; c++) {
         var idx = rowBase + c;
 
@@ -411,34 +442,37 @@
           } else {
             // ocean: dark, with a faint latitude/longitude grid and a highlight where the light glances off
             var laG = latN * gN, loG = lonN * 2 * gN;   // in graticule steps
-            var gl = Math.abs(laG - Math.round(laG)) < gThr || Math.abs(loG - Math.round(loG)) < gThr ? 0.36 : 0;
+            var gl = Math.abs(laG - Math.round(laG)) < gThr || Math.abs(loG - Math.round(loG)) < gThr ? LK.grid : 0;
             var sp = Xv * hx + Yv * hy + Zv * hz; sp = sp > 0 ? Math.pow(sp, 34) * 0.5 : 0;
-            lum = (0.085 + gl) * shade + sp + 0.55 * rim;
+            lum = (LK.sea + gl) * shade + sp + 0.55 * rim;
           }
           for (var k = 0; k < nSites; k++) {
             var sv = SITES[k].v, dd = gx * sv[0] + gy * sv[1] + gz * sv[2];
             if (dd > SITE_CUT) { var ang = Math.acos(dd > 1 ? 1 : dd) / SITE_SIGMA, hh = Math.exp(-ang * ang); lum += 1.25 * hh; if (hh > gold) gold = hh; }
           }
         } else if (rr < 1.3) {
-          lum = 0.6 * Math.exp(-(Math.sqrt(rr) - 1) / 0.028);   // thin atmosphere just outside the limb
+          lum = LK.air * Math.exp(-(Math.sqrt(rr) - 1) / 0.028);   // thin atmosphere just outside the limb
         }
 
-        var I = lum * seen * (steady + 0.9 * f);
+        var I = lum * seen * (steady + LK.rainIn * f);
         if (!inside) I += bgK * f;
-        if (isHead) { I = I * 1.5 + (inside ? 0.22 * seen : 0.16); glyphOf[idx] = Math.floor(Math.random() * ATLAS.length); }
+        if (isHead) { I = I * LK.headK + (inside ? LK.headIn * seen : LK.headOut); glyphOf[idx] = Math.floor(Math.random() * ATLAS.length); }
         if (I < 0.035) continue;
 
         // colour: tint → white-hot as it gets brighter; gold in lit regions and on streams
         var Ic = I > 1 ? 1 : I, w = I > 1.1 ? (I - 1.1) * 0.9 : 0; if (w > 1) w = 1;
         var cr = T0, cg = T1, cb = T2;
         if (gold > 0.03) { var gk = gold > 1 ? 1 : gold; cr += (GOLD[0] - cr) * gk; cg += (GOLD[1] - cg) * gk; cb += (GOLD[2] - cb) * gk; }
-        if (LIGHT && gold > 0.03) w *= 1 - (gold > 1 ? 1 : gold);   // on paper a lit region stays amber instead of going to the darkest ink
+        if (LIGHT) {
+          if (inside && w < Ic * 0.6) w = Ic * 0.6;                  // on paper more light is darker ink: land goes towards navy
+          if (gold > 0.03) w *= 1 - (gold > 1 ? 1 : gold);           // and a lit region stays amber instead of going to the darkest ink
+        }
         cr += (HOT[0] - cr) * w; cg += (HOT[1] - cg) * w; cb += (HOT[2] - cb) * w;
 
         var G = ATLAS[glyphOf[idx]], off = G.off, val = G.val, base = pixRow + c * cwD * 4, q, nq = off.length, o, v;
         if (LIGHT) {
           // ink on paper: the colour stays, the amount of it is the brightness
-          var A = 255 * Math.pow(Ic, 0.72);
+          var A = 255 * (inside ? Math.pow(Ic, 0.58) : Ic);        // the globe is inked firmly, the rain around it only lightly
           for (q = 0; q < nq; q++) { o = base + off[q]; D[o] = cr; D[o + 1] = cg; D[o + 2] = cb; D[o + 3] = A * val[q]; }
         } else {
           cr *= Ic; cg *= Ic; cb *= Ic;
@@ -447,6 +481,7 @@
       }
     }
     pctx.putImageData(img, 0, 0);
+    if (LIGHT) body(seen * (0.62 + 0.38 * e), lx, ly);   // lighter while only the horizon shows: there the whole cap is near the limb
     if (oa > 0.01) drawOrbits(t, oa, 0.72 + 0.28 * oa);
     if (arcA > 0.01) drawArcs(t, arcA);
     if (bctx) { bctx.clearRect(0, 0, bloom.width, bloom.height); bctx.drawImage(pcv, 0, 0, bloom.width, bloom.height); }

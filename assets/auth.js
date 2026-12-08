@@ -127,37 +127,71 @@
     get error() { return error; },
   };
 
-  // The nav shows "Login · currently unavailable" in the markup. Once sign-in is open it becomes a link: Login, or
-  // for somebody who is signed in their picture (the first letter of their name until it has loaded, or when the
-  // account has none), which leads to the portal. On the sign-in page itself a Login link would lead to the page
-  // one is already on, so there it is the way back: Home.
+  // ── the nav ──
+  // The markup of the home and sign-in pages shows "Login · currently unavailable". Once sign-in is open it becomes
+  // a link: Login (on the sign-in page itself, where that would lead nowhere, Home). For somebody who is signed in
+  // their picture stands there instead (the first letter of their name until it has loaded, or when the account has
+  // none). The picture leads to the portal, and pointing at it, or reaching it with the keyboard, opens a menu with
+  // their pages and Log out. The signed-in pages carry those links in their markup (Portal · Profile · Admin ·
+  // Sign out); there the same elements are moved into the menu, so their ids and what listens to them stay.
+  function account(who, items) {
+    var box = document.createElement('div'), pic = document.createElement('a'), letter = document.createElement('i');
+    var menu = document.createElement('div'), list = document.createElement('div'), head = document.createElement('p');
+    box.className = 'nav-me'; pic.className = 'nav-me-pic'; menu.className = 'me-menu'; list.className = 'me-list'; head.className = 'me-who';
+    pic.href = 'portal.html';
+    pic.setAttribute('data-i18n-attr', 'aria-label:nav.account');       // prefs.js keeps it in the visitor's language
+    pic.setAttribute('aria-label', T('nav.account', 'Your account'));
+    letter.textContent = String(who.name || who.login || '?').charAt(0).toUpperCase();
+    letter.setAttribute('aria-hidden', 'true');
+    pic.appendChild(letter);
+    if (who.avatar && /^https:\/\//.test(who.avatar)) {
+      var img = document.createElement('img');
+      img.alt = ''; img.hidden = true; img.referrerPolicy = 'no-referrer';
+      img.addEventListener('load', function () { img.hidden = false; letter.hidden = true; });
+      img.src = who.avatar;
+      pic.appendChild(img);
+    }
+    head.textContent = who.name || who.login || '';
+    if (who.login && who.name) { var small = document.createElement('small'); small.textContent = who.login; head.appendChild(small); }
+    if (head.textContent) list.appendChild(head);
+    items.forEach(function (n) { list.appendChild(n); });
+    menu.appendChild(list); box.appendChild(pic); box.appendChild(menu);
+    return box;
+  }
+  function entry(href, key, fallback) {
+    var a = document.createElement('a');
+    a.href = href; a.setAttribute('data-i18n', key); a.textContent = T(key, fallback);
+    return a;
+  }
   var off = document.querySelector('[data-auth-nav]');
   var inside = read();
+  if (inside && !inside.token) inside = null;
   if (off && OPEN) {
-    var a = document.createElement('a');
-    if (inside && inside.token) {
-      var who = inside.user || {}, letter = document.createElement('i'), pic = document.createElement('img');
-      a.className = 'nav-me'; a.href = 'portal.html';
-      a.setAttribute('data-i18n-attr', 'aria-label:nav.portal; title:nav.portal');   // prefs.js keeps both in the visitor's language
-      a.setAttribute('aria-label', T('nav.portal', 'Portal')); a.title = T('nav.portal', 'Portal');
-      letter.textContent = String(who.name || who.login || '?').charAt(0).toUpperCase();
-      letter.setAttribute('aria-hidden', 'true');
-      a.appendChild(letter);
-      if (who.avatar && /^https:\/\//.test(who.avatar)) {
-        pic.alt = ''; pic.hidden = true; pic.referrerPolicy = 'no-referrer';
-        pic.addEventListener('load', function () { pic.hidden = false; letter.hidden = true; });
-        pic.src = who.avatar;
-        a.appendChild(pic);
-      }
+    if (inside) {
+      var who = inside.user || {}, out = document.createElement('button');
+      out.type = 'button'; out.setAttribute('data-i18n', 'nav.signout'); out.textContent = T('nav.signout', 'Log out');
+      out.addEventListener('click', function () { out.disabled = true; signOut().then(function () { window.location.href = 'index.html'; }); });
+      var items = [entry('portal.html', 'nav.portal', 'Portal'), entry('profile.html', 'nav.profile', 'Profile')];
+      if (who.role) items.push(entry('admin.html', 'nav.admin', 'Admin'));       // the organising team
+      items.push(out);
+      off.parentNode.replaceChild(account(who, items), off);
     } else {
+      var a = document.createElement('a');
       var here = /(^|\/)login(\.html)?$/.test(window.location.pathname);
       var key = here ? 'nav.home' : 'nav.login';
       a.className = 'nav-cta';
       a.href = here ? 'index.html' : 'login.html';
       a.setAttribute('data-i18n', key);   // prefs.js keeps it in the visitor's language
       a.textContent = T(key, here ? 'Home' : 'Login');
+      off.parentNode.replaceChild(a, off);
     }
-    off.parentNode.replaceChild(a, off);
+  }
+  var bar = document.getElementById('signOut');
+  if (bar && OPEN && inside && bar.parentNode && /\bnav-links\b/.test(bar.parentNode.className)) {
+    var links = bar.parentNode, moved = [];
+    Array.prototype.forEach.call(links.children, function (n) { if (n.tagName === 'A' || n === bar) moved.push(n); });
+    bar.classList.remove('nav-cta');
+    links.appendChild(account(inside.user || {}, moved));
   }
   // A button that invites signing in (the last card of the home page) takes a signed-in visitor straight to the portal.
   var cta = document.querySelector('[data-auth-cta]');

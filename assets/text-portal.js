@@ -12,7 +12,6 @@
 
   window.OXS_PREFS.add({
     en: {
-      'nav.profile': 'Profile', 'nav.admin': 'Admin', 'nav.signout': 'Sign out',
       'p.eyebrow': 'Contributor portal', 'p.signedin': 'Signed in as', 'p.yourprofile': 'Your profile', 'p.loading': 'Loading…', 'p.pages': 'Your pages',
       'pt.title': 'Contributor portal · Open X-Simulation (OXS)', 'pf.title': 'Your profile · Open X-Simulation (OXS)', 'ad.title': 'Admin · Open X-Simulation (OXS)',
       'f.dataset': 'Dataset name', 'f.name': 'Name', 'f.email': 'Email', 'f.affiliation': 'Affiliation', 'f.contact': 'Contact email',
@@ -68,7 +67,6 @@
     },
 
     zh: {
-      'nav.profile': '个人资料', 'nav.admin': '管理', 'nav.signout': '退出登录',
       'p.eyebrow': '贡献者门户', 'p.signedin': '当前登录', 'p.yourprofile': '你的个人资料', 'p.loading': '加载中…', 'p.pages': '你的页面',
       'pt.title': '贡献者门户 · Open X-Simulation (OXS)', 'pf.title': '个人资料 · Open X-Simulation (OXS)', 'ad.title': '管理 · Open X-Simulation (OXS)',
       'f.dataset': '数据集名称', 'f.name': '姓名', 'f.email': '邮箱', 'f.affiliation': '所属单位', 'f.contact': '联系邮箱',
@@ -124,7 +122,6 @@
     },
 
     fr: {
-      'nav.profile': 'Profil', 'nav.admin': 'Admin', 'nav.signout': 'Se déconnecter',
       'p.eyebrow': 'Portail des contributeurs', 'p.signedin': 'Connecté en tant que', 'p.yourprofile': 'Votre profil', 'p.loading': 'Chargement…', 'p.pages': 'Vos pages',
       'pt.title': 'Portail des contributeurs · Open X-Simulation (OXS)', 'pf.title': 'Votre profil · Open X-Simulation (OXS)', 'ad.title': 'Admin · Open X-Simulation (OXS)',
       'f.dataset': 'Nom du jeu de données', 'f.name': 'Nom', 'f.email': 'E-mail', 'f.affiliation': 'Affiliation', 'f.contact': 'E-mail de contact',
@@ -180,7 +177,6 @@
     },
 
     ja: {
-      'nav.profile': 'プロフィール', 'nav.admin': '管理', 'nav.signout': 'サインアウト',
       'p.eyebrow': 'コントリビューターポータル', 'p.signedin': 'サインイン中：', 'p.yourprofile': 'プロフィール', 'p.loading': '読み込み中…', 'p.pages': 'あなたのページ',
       'pt.title': 'コントリビューターポータル · Open X-Simulation (OXS)', 'pf.title': 'プロフィール · Open X-Simulation (OXS)', 'ad.title': '管理 · Open X-Simulation (OXS)',
       'f.dataset': 'データセット名', 'f.name': '氏名', 'f.email': 'メールアドレス', 'f.affiliation': '所属', 'f.contact': '連絡先メールアドレス',
@@ -236,7 +232,6 @@
     },
 
     es: {
-      'nav.profile': 'Perfil', 'nav.admin': 'Admin', 'nav.signout': 'Cerrar sesión',
       'p.eyebrow': 'Portal de contribuidores', 'p.signedin': 'Sesión iniciada como', 'p.yourprofile': 'Tu perfil', 'p.loading': 'Cargando…', 'p.pages': 'Tus páginas',
       'pt.title': 'Portal de contribuidores · Open X-Simulation (OXS)', 'pf.title': 'Tu perfil · Open X-Simulation (OXS)', 'ad.title': 'Admin · Open X-Simulation (OXS)',
       'f.dataset': 'Nombre del conjunto de datos', 'f.name': 'Nombre', 'f.email': 'Correo electrónico', 'f.affiliation': 'Afiliación', 'f.contact': 'Correo de contacto',
@@ -292,7 +287,6 @@
     },
 
     ko: {
-      'nav.profile': '프로필', 'nav.admin': '관리', 'nav.signout': '로그아웃',
       'p.eyebrow': '기여자 포털', 'p.signedin': '로그인 계정:', 'p.yourprofile': '내 프로필', 'p.loading': '불러오는 중…', 'p.pages': '내 페이지',
       'pt.title': '기여자 포털 · Open X-Simulation (OXS)', 'pf.title': '내 프로필 · Open X-Simulation (OXS)', 'ad.title': '관리 · Open X-Simulation (OXS)',
       'f.dataset': '데이터셋 이름', 'f.name': '이름', 'f.email': '이메일', 'f.affiliation': '소속', 'f.contact': '연락처 이메일',

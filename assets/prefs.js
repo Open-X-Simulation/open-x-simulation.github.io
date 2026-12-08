@@ -4,7 +4,9 @@
      for the 'oxs:theme' event on document and change their palette.
    - Language: en, zh, fr, ja, es, ko. Kept in localStorage 'oxs.lang'; without a choice the browser's language is
      used when it is one of the six, English otherwise.
-     ?lang=xx and ?theme=light|dark in the address choose as well (and are remembered).
+     ?lang=xx in the address chooses as well (and is remembered).
+   - The theme is dark unless the visitor switches to light with the button (that choice is remembered).
+     ?theme=light|dark in the address shows a page that way once, without remembering it.
      The English text is in the HTML. An element with data-i18n="key" gets the text of that key, and
      data-i18n-attr="attribute:key; attribute:key" sets attributes. Scripts ask OXS_T(key, fallback, values) ({name}
      in the text is filled from values) and may listen for 'oxs:lang' on document; OXS_PREFS.date(...) writes a day
@@ -28,7 +30,7 @@
 
   var TEXT = {
     en: {
-      'nav.login': 'Login', 'nav.home': 'Home', 'nav.portal': 'Portal', 'nav.off': 'Currently unavailable',
+      'nav.login': 'Login', 'nav.home': 'Home', 'nav.portal': 'Portal', 'nav.profile': 'Profile', 'nav.admin': 'Admin', 'nav.signout': 'Log out', 'nav.account': 'Your account', 'nav.off': 'Currently unavailable',
       'ui.light': 'Switch to light mode', 'ui.dark': 'Switch to dark mode', 'ui.lang': 'Language',
       'hero.sub': 'A Large-Scale Unified Simulation Dataset for Robot Learning',
       'hero.call': 'Call for Collaboration', 'hero.scroll': 'Scroll',
@@ -72,7 +74,7 @@
     },
 
     zh: {
-      'nav.login': '登录', 'nav.home': '首页', 'nav.portal': '门户', 'nav.off': '暂未开放',
+      'nav.login': '登录', 'nav.home': '首页', 'nav.portal': '门户', 'nav.profile': '个人资料', 'nav.admin': '管理', 'nav.signout': '退出登录', 'nav.account': '你的账号', 'nav.off': '暂未开放',
       'ui.light': '切换到浅色模式', 'ui.dark': '切换到深色模式', 'ui.lang': '语言',
       'hero.sub': '面向机器人学习的大规模统一仿真数据集',
       'hero.call': '合作征集', 'hero.scroll': '向下滚动',
@@ -116,7 +118,7 @@
     },
 
     fr: {
-      'nav.login': 'Connexion', 'nav.home': 'Accueil', 'nav.portal': 'Portail', 'nav.off': 'Indisponible pour le moment',
+      'nav.login': 'Connexion', 'nav.home': 'Accueil', 'nav.portal': 'Portail', 'nav.profile': 'Profil', 'nav.admin': 'Admin', 'nav.signout': 'Se déconnecter', 'nav.account': 'Votre compte', 'nav.off': 'Indisponible pour le moment',
       'ui.light': 'Passer au mode clair', 'ui.dark': 'Passer au mode sombre', 'ui.lang': 'Langue',
       'hero.sub': 'Un jeu de données de simulation unifié à grande échelle pour l’apprentissage robotique',
       'hero.call': 'Appel à collaboration', 'hero.scroll': 'Défiler',
@@ -160,7 +162,7 @@
     },
 
     ja: {
-      'nav.login': 'ログイン', 'nav.home': 'ホーム', 'nav.portal': 'ポータル', 'nav.off': '現在ご利用いただけません',
+      'nav.login': 'ログイン', 'nav.home': 'ホーム', 'nav.portal': 'ポータル', 'nav.profile': 'プロフィール', 'nav.admin': '管理', 'nav.signout': 'ログアウト', 'nav.account': 'アカウント', 'nav.off': '現在ご利用いただけません',
       'ui.light': 'ライトモードに切り替える', 'ui.dark': 'ダークモードに切り替える', 'ui.lang': '言語',
       'hero.sub': 'ロボット学習のための大規模統一シミュレーションデータセット',
       'hero.call': 'コラボレーション募集', 'hero.scroll': 'スクロール',
@@ -204,7 +206,7 @@
     },
 
     es: {
-      'nav.login': 'Acceder', 'nav.home': 'Inicio', 'nav.portal': 'Portal', 'nav.off': 'No disponible por ahora',
+      'nav.login': 'Acceder', 'nav.home': 'Inicio', 'nav.portal': 'Portal', 'nav.profile': 'Perfil', 'nav.admin': 'Admin', 'nav.signout': 'Cerrar sesión', 'nav.account': 'Tu cuenta', 'nav.off': 'No disponible por ahora',
       'ui.light': 'Cambiar a modo claro', 'ui.dark': 'Cambiar a modo oscuro', 'ui.lang': 'Idioma',
       'hero.sub': 'Un conjunto de datos de simulación unificado y a gran escala para el aprendizaje robótico',
       'hero.call': 'Convocatoria de colaboración', 'hero.scroll': 'Desplazar',
@@ -248,7 +250,7 @@
     },
 
     ko: {
-      'nav.login': '로그인', 'nav.home': '홈', 'nav.portal': '포털', 'nav.off': '현재 이용 불가',
+      'nav.login': '로그인', 'nav.home': '홈', 'nav.portal': '포털', 'nav.profile': '프로필', 'nav.admin': '관리', 'nav.signout': '로그아웃', 'nav.account': '내 계정', 'nav.off': '현재 이용 불가',
       'ui.light': '라이트 모드로 전환', 'ui.dark': '다크 모드로 전환', 'ui.lang': '언어',
       'hero.sub': '로봇 학습을 위한 대규모 통합 시뮬레이션 데이터셋',
       'hero.call': '협력 모집', 'hero.scroll': '스크롤',
@@ -305,7 +307,7 @@
   // ── Theme ──
   var theme = get('oxs.theme') === 'light' ? 'light' : 'dark';
   var asked = /[?&]theme=(light|dark)\b/.exec(window.location.search || '');
-  if (asked) { theme = asked[1]; put('oxs.theme', theme); }
+  if (asked) theme = asked[1];             // for this page only: light is remembered only when chosen with the button
   function paintTheme() {
     root.setAttribute('data-theme', theme);
     var cs = document.querySelector('meta[name="color-scheme"]'), tc = document.querySelector('meta[name="theme-color"]');
