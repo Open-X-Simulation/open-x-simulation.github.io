@@ -330,7 +330,7 @@
       }
     }).catch(function (e) {
       if (e && e.message === 'signed_out') { window.location.replace('login.html'); return; }
-      put($('stagesWait'), 'pt.loadfail', 'The portal could not load your details. Check your connection and reload the page.');
+      put($('stagesWait'), 'pt.loadfail', 'Your details could not be loaded. Check your connection and reload the page.');
     });
   };
 })();
