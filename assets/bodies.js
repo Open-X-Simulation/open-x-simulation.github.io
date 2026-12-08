@@ -7,7 +7,15 @@
 (function () {
   'use strict';
   var GLYPHS = '0123456789ABCDEFxyzq+-=/<>:.θτΔ∂';
-  var TINT = [96, 164, 255], GOLD = [255, 198, 86], HOT = [236, 244, 255];
+  // dark: light on black. light: ink on paper (assets/prefs.js sets <html data-theme> and tells us when it changes)
+  var PALETTE = { dark: { tint: [96, 164, 255], gold: [255, 198, 86], hot: [236, 244, 255] },
+                  light: { tint: [26, 80, 204], gold: [214, 120, 0], hot: [8, 24, 84] } };
+  var TINT, GOLD, HOT;
+  function palette() {
+    var p = PALETTE[document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark'];
+    TINT = p.tint; GOLD = p.gold; HOT = p.hot;
+  }
+  palette();
   var CELL = [3.5, 5];          // glyph cell width, CSS px: from narrow tiles to wide ones (the globe's is 5)
   var CELL_ASPECT = 1.6;        // a cell is this much taller than wide
   var TILE_ASPECT = 1.3;        // a picture is this much taller than wide
@@ -270,6 +278,7 @@
   } else { for (k = 0; k < items.length; k++) { items[k].on = true; load(items[k]); } sync(); }
 
   // ── Turning by hand ──
+  document.addEventListener('oxs:theme', function () { palette(); for (var k = 0; k < items.length; k++) items[k].dirty = true; sync(); });
   items.forEach(function (it) {
     var li = it.cv.parentNode, x0 = 0, y0 = 0, tm = 0;
     li.addEventListener('pointerenter', function () { it.over = true; });

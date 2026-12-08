@@ -1,0 +1,150 @@
+/* Open X-Simulation (OXS): the light theme, the two controls in the nav (language, theme) and the type for
+   Chinese, Japanese and Korean. Loaded after style.css and pages.css on every page.
+   assets/prefs.js sets <html data-theme="dark | light"> and <html lang>; dark is the site's own look and what the
+   other stylesheets describe, so this file only says what changes in the light theme.
+   The canvases take their light palette in their own scripts (globe.js, bodies.js, pages.js). */
+
+/* ── The controls ── */
+.prefs { display: flex; align-items: center; gap: 6px; }
+.pref-btn {
+  height: 34px; min-width: 34px; padding: 0 9px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border: 1px solid transparent; border-radius: 999px; background: none; color: var(--muted);
+  font: 600 13px/1 var(--sans); letter-spacing: .02em; cursor: pointer;
+  transition: color .15s ease, border-color .15s ease, background .15s ease;
+}
+.pref-btn:hover, .lang-btn[aria-expanded="true"] { color: var(--ink); border-color: var(--line); background: var(--card); }
+.pref-btn svg { flex: none; width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.pref-btn .chev { width: 10px; height: 10px; stroke-width: 1.6; opacity: .7; transition: transform .15s ease; }
+.lang-btn[aria-expanded="true"] .chev { transform: rotate(180deg); }
+.theme-btn { padding: 0; }
+.theme-btn .i-moon { display: none; }                       /* dark theme shows the sun: "go light" */
+.lang { position: relative; }
+.lang-menu {
+  position: absolute; z-index: 40; top: calc(100% + 8px); right: 0; min-width: 148px; margin: 0; padding: 6px; list-style: none;
+  border: 1px solid var(--line); border-radius: 12px; background: rgba(8, 12, 22, .96);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .5); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+}
+.lang-menu[hidden] { display: none; }
+.lang-menu li { padding: 8px 12px 8px 30px; position: relative; border-radius: 8px; color: var(--muted); font-size: 14px; line-height: 1.4; white-space: nowrap; cursor: pointer; }
+.lang-menu li:hover, .lang-menu li:focus-visible { background: var(--card); color: var(--ink); outline: 0; }
+.lang-menu li[aria-selected="true"] { color: var(--ink); }
+.lang-menu li[aria-selected="true"]::before { content: ""; position: absolute; left: 12px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: var(--gold); }
+@media (max-width: 600px) { .lang-btn span { display: none; } }
+
+/* ── Type for Chinese, Japanese and Korean ──
+   Each gets its own fonts first (the same Han character is drawn differently in the three), and the small
+   capital-letter labels, which are set in a monospace face with wide tracking, use the text face instead. */
+html:lang(zh) { --sans: "Inter", "SF Pro Text", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", "Segoe UI", Roboto, Arial, sans-serif; }
+html:lang(ja) { --sans: "Inter", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", "Noto Sans CJK JP", "Noto Sans JP", "Source Han Sans JP", "Segoe UI", Roboto, Arial, sans-serif; }
+html:lang(ko) { --sans: "Inter", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR", "Noto Sans KR", "Source Han Sans KR", "Segoe UI", Roboto, Arial, sans-serif; }
+html:lang(zh) :is(.collab b, .cue, .eyebrow, .scope .k, .mailcard .k, .nav-cta small, .auth-note b),
+html:lang(ja) :is(.collab b, .cue, .eyebrow, .scope .k, .mailcard .k, .nav-cta small, .auth-note b),
+html:lang(ko) :is(.collab b, .cue, .eyebrow, .scope .k, .mailcard .k, .nav-cta small, .auth-note b) { font-family: var(--sans); letter-spacing: .12em; }
+html:lang(zh) :is(.scope .k, .mailcard .k, .eyebrow), html:lang(ja) :is(.scope .k, .mailcard .k, .eyebrow), html:lang(ko) :is(.scope .k, .mailcard .k, .eyebrow) { font-size: 13px; }
+html:lang(zh) .t2, html:lang(ja) .t2, html:lang(ko) .t2 { letter-spacing: .04em; }
+html:lang(zh) .abstract, html:lang(ja) .abstract { line-height: 2.05; }
+html:lang(ja) :is(.abstract, .faq details p, .cfc-lead), html:lang(zh) :is(.abstract, .faq details p, .cfc-lead) { line-break: strict; }
+html:lang(ko) :is(.abstract, .faq details p, .cfc-lead, .t2, h2) { word-break: keep-all; }
+.mc-to b[data-i18n] { font-family: var(--sans); letter-spacing: 0; }
+/* a long translated label must not push its box wider than its tile */
+.logos .more { text-align: center; line-height: 1.3; }
+.bodies li > span { padding: 0 8px; }
+
+/* ══ Light theme ══ */
+:root[data-theme="light"] {
+  --bg: #f5f7fb;
+  --bg-2: #ebeff7;
+  --ink: #0b1630;
+  --muted: #56627b;
+  --line: rgba(24, 56, 130, .17);
+  --card: rgba(30, 72, 170, .05);
+  --blue: #1d54c4;
+  --gold: #a9690a;      /* gold as ink: labels, rules, links. Filled buttons keep the bright gold below. */
+  color-scheme: light;
+}
+:root[data-theme="light"] .theme-btn .i-sun { display: none; }
+:root[data-theme="light"] .theme-btn .i-moon { display: block; }
+:root[data-theme="light"] .lang-menu { background: rgba(255, 255, 255, .97); box-shadow: 0 18px 50px rgba(20, 40, 90, .16); }
+
+/* nav */
+:root[data-theme="light"] .nav.is-solid { background: rgba(245, 247, 251, .84); }
+:root[data-theme="light"] .brand .mark path { fill: var(--ink); stroke: var(--ink); }
+:root[data-theme="light"] .nav-links .nav-cta { border-color: rgba(29, 84, 196, .38); }
+:root[data-theme="light"] .nav-links .nav-cta.is-off, :root[data-theme="light"] .nav-links .nav-cta.is-off:hover { border-color: var(--line); }
+:root[data-theme="light"] .nav-links .nav-cta.is-off small { color: #7a8498; }
+
+/* hero: the same scene printed in ink on paper */
+:root[data-theme="light"] .stage { background: radial-gradient(120% 70% at 50% 108%, rgba(40, 90, 210, .13), transparent 62%), var(--bg); }
+:root[data-theme="light"] .stage::after { background: linear-gradient(180deg, rgba(245, 247, 251, 0), var(--bg)); }
+:root[data-theme="light"] #bloom { mix-blend-mode: multiply; filter: blur(7px) saturate(1.4); opacity: .55; }
+:root[data-theme="light"] .fan-c { background: #dde3ee; }
+:root[data-theme="light"] .title::before { background: radial-gradient(closest-side, rgba(245, 247, 251, .9), rgba(245, 247, 251, 0)); }
+:root[data-theme="light"] .t1, :root[data-theme="light"] .subhero h1 { background: linear-gradient(180deg, #0b1630 30%, #1d54c4 100%); -webkit-background-clip: text; background-clip: text; }
+:root[data-theme="light"] .t2 { color: #2c3a58; }
+:root[data-theme="light"] .cue { color: rgba(20, 40, 90, .72); }
+:root[data-theme="light"] .cue i { background: linear-gradient(180deg, rgba(20, 40, 90, .8), transparent); }
+
+/* text */
+:root[data-theme="light"] .abstract { color: #2a3650; }
+:root[data-theme="light"] .abstract strong { color: var(--ink); }
+:root[data-theme="light"] .cfc-lead, :root[data-theme="light"] .lead { color: #253049; }
+:root[data-theme="light"] .cfc { background: radial-gradient(90% 60% at 50% 100%, rgba(40, 90, 210, .11), transparent 70%); }
+:root[data-theme="light"] .faq summary:hover { color: #000; }
+:root[data-theme="light"] .mc-what li, :root[data-theme="light"] .eoi-item p, :root[data-theme="light"] .chips span, :root[data-theme="light"] .grid td { color: #2a3650; }
+
+/* buttons */
+:root[data-theme="light"] .btn-gold { background: #ffc24a; color: #1a1205; }
+:root[data-theme="light"] .btn-gold:hover { background: #ffb21f; box-shadow: 0 6px 22px rgba(200, 130, 0, .28); }
+:root[data-theme="light"] .btn-line { border-color: rgba(29, 84, 196, .4); background: rgba(29, 84, 196, .04); }
+:root[data-theme="light"] .btn-line:hover { border-color: var(--blue); background: rgba(29, 84, 196, .1); }
+:root[data-theme="light"] .pill { border-color: rgba(169, 105, 10, .5); }
+:root[data-theme="light"] .pill:hover { color: #fff; }
+:root[data-theme="light"] .pill-quiet { border-color: rgba(29, 84, 196, .4); }
+:root[data-theme="light"] .pill-quiet:hover { background: rgba(29, 84, 196, .1); color: var(--ink); }
+:root[data-theme="light"] .link-btn:hover { background: rgba(29, 84, 196, .09); }
+:root[data-theme="light"] .link-btn.danger, :root[data-theme="light"] .form-err, :root[data-theme="light"] .field .err, :root[data-theme="light"] .person .x:hover { color: #b93a22; }
+:root[data-theme="light"] .link-btn.danger:hover { background: rgba(185, 58, 34, .08); }
+
+/* simulators and embodiments */
+:root[data-theme="light"] .logos li { background: rgba(30, 72, 170, .03); opacity: .9; }
+:root[data-theme="light"] .logos li:hover { border-color: rgba(29, 84, 196, .4); background: rgba(30, 72, 170, .07); }
+:root[data-theme="light"] .logos .wm { color: var(--ink); }
+:root[data-theme="light"] .logos img, :root[data-theme="light"] .idp .btn img { filter: brightness(0) saturate(0) opacity(.86); }   /* the marks are white drawings */
+:root[data-theme="light"] .bodies li { color: #253049; background: radial-gradient(62% 40% at 50% 60%, rgba(40, 96, 220, .1), rgba(40, 96, 220, 0) 72%); }
+:root[data-theme="light"] .bodies li + li::before { background: linear-gradient(rgba(24, 56, 130, 0), var(--line), rgba(24, 56, 130, 0)); }
+:root[data-theme="light"] .bodies canvas { filter: drop-shadow(0 0 5px rgba(29, 84, 196, .22)); }
+
+/* panels, fields */
+:root[data-theme="light"] .panel { border-color: rgba(169, 105, 10, .38); background: rgba(255, 194, 74, .1); }
+:root[data-theme="light"] .field input, :root[data-theme="light"] .field textarea, :root[data-theme="light"] .tools input { background: #fff; }
+:root[data-theme="light"] .field input::placeholder, :root[data-theme="light"] .field textarea::placeholder, :root[data-theme="light"] .tools input::placeholder { color: #8f99ad; }
+:root[data-theme="light"] .field input:focus, :root[data-theme="light"] .field textarea:focus, :root[data-theme="light"] .tools input:focus { box-shadow: 0 0 0 3px rgba(29, 84, 196, .14); }
+:root[data-theme="light"] .field input[aria-invalid="true"], :root[data-theme="light"] .field textarea[aria-invalid="true"] { border-color: #d05a45; }
+:root[data-theme="light"] .chips label:hover span { border-color: rgba(29, 84, 196, .5); }
+:root[data-theme="light"] .chips input:checked + span { background: rgba(255, 194, 74, .22); }
+:root[data-theme="light"] .person .x:hover { border-color: rgba(185, 58, 34, .4); }
+
+/* sign in */
+:root[data-theme="light"] .auth-page { background: radial-gradient(80% 60% at 50% 108%, rgba(40, 90, 210, .14), transparent 65%), var(--bg); }
+:root[data-theme="light"] .auth { background: rgba(255, 255, 255, .88); box-shadow: 0 30px 80px rgba(20, 40, 90, .14); }
+:root[data-theme="light"] .subhero .col::before { background: radial-gradient(closest-side, rgba(245, 247, 251, .9), rgba(245, 247, 251, 0)); }
+
+/* portal */
+:root[data-theme="light"] .stages .n { border-color: rgba(24, 56, 130, .3); }
+:root[data-theme="light"] .stages b, :root[data-theme="light"] .stage-card.is-locked:not(#stage1) h2 { color: #56627b; }
+:root[data-theme="light"] .stages li.is-open b { color: var(--ink); }
+:root[data-theme="light"] .stages li.is-open::before, :root[data-theme="light"] .stages li.is-closed::before { background: linear-gradient(90deg, #e0a020, rgba(224, 160, 32, .45)); }
+:root[data-theme="light"] .stages li.is-open .n { border-color: #d9981a; color: var(--gold); box-shadow: 0 0 0 5px rgba(255, 194, 74, .22), 0 0 18px rgba(224, 160, 32, .3); }
+:root[data-theme="light"] .stages li.is-done .n { border-color: #ffc24a; background: #ffc24a; color: #1a1205; }
+:root[data-theme="light"] .stage-card.is-open { border-color: rgba(169, 105, 10, .38); }
+:root[data-theme="light"] .eoi-item { background: #fff; }
+:root[data-theme="light"] :is(.me small, .stages small, .eoi-item small, .field .hint, .field > span i, .person-head span, .person .x, .table-note) { color: #6c7790; }
+:root[data-theme="light"] .stages li.is-open small { color: var(--gold); }
+
+/* admin */
+:root[data-theme="light"] .tabs button b { background: rgba(24, 56, 130, .09); color: #2a3650; }
+:root[data-theme="light"] .tabs button[aria-selected="true"] b { background: rgba(255, 194, 74, .3); color: #7a4a00; }
+:root[data-theme="light"] .grid td { border-bottom-color: rgba(24, 56, 130, .1); }
+:root[data-theme="light"] .grid .dim { color: #8f99ad; }
+:root[data-theme="light"] .grid tr.row:hover td, :root[data-theme="light"] .grid tr.row.is-open td, :root[data-theme="light"] .grid tr.more td { background: rgba(29, 84, 196, .05); }
+:root[data-theme="light"] .grid .who img, :root[data-theme="light"] .grid .who i { background: rgba(24, 56, 130, .08); }

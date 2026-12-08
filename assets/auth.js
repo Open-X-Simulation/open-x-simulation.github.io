@@ -19,6 +19,7 @@
 
   // TEMPORARY address (cannot be reached from mainland China). Once the domain's DNS is at Cloudflare and the service
   // answers at https://auth.open-x-simulation.com, put that here instead. No slash at the end; '' switches sign-in off.
+  function T(key, fallback) { return window.OXS_T ? window.OXS_T(key, fallback) : fallback; }   // assets/prefs.js: the visitor's language
   var API = 'https://oxs-auth.eva-site-prototype.workers.dev';
   var OPEN = !!API;
   var KEY = 'oxs.session', PENDING = 'oxs.pending';
@@ -79,11 +80,11 @@
   }
   // Leave for the provider's page.
   function start(provider) {
-    if (!OPEN) return Promise.reject(new Error('Sign-in is not available yet.'));
-    if (!window.crypto || !window.crypto.subtle) return Promise.reject(new Error('This browser cannot sign in here.'));
+    if (!OPEN) return Promise.reject(new Error(T('why.notyet', 'Sign-in is not available yet.')));
+    if (!window.crypto || !window.crypto.subtle) return Promise.reject(new Error(T('why.nocrypto', 'This browser cannot sign in here.')));
     var v = b64url(window.crypto.getRandomValues(new Uint8Array(32)));
     try { window.sessionStorage.setItem(PENDING, v); }
-    catch (e) { return Promise.reject(new Error('Sign-in needs this site to be allowed to store data in the browser.')); }
+    catch (e) { return Promise.reject(new Error(T('why.storage', 'Sign-in needs this site to be allowed to store data in the browser.'))); }
     return window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)).then(function (d) {
       window.location.href = API + '/login/' + provider + '?challenge=' + b64url(new Uint8Array(d)) +
         '&from=' + encodeURIComponent(window.location.origin);
@@ -134,7 +135,8 @@
     a.className = 'nav-cta';
     var inside = read();
     a.href = inside ? 'portal.html' : 'login.html';
-    a.textContent = inside ? 'Portal' : 'Login';
+    a.setAttribute('data-i18n', inside ? 'nav.portal' : 'nav.login');   // prefs.js keeps it in the visitor's language
+    a.textContent = T(inside ? 'nav.portal' : 'nav.login', inside ? 'Portal' : 'Login');
     off.parentNode.replaceChild(a, off);
   }
 })();

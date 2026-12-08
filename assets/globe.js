@@ -40,9 +40,25 @@
   var ARC_CYCLE = 9;                   // seconds from one departure of a line to its next
   var CELL_W = 5, CELL_H = 8;          // glyph cell, CSS px. Smaller = finer image, heavier to draw.
   var GLYPHS = '0123456789ABCDEFxyzq+-=/<>:.θτΔ∂';   // symbols a trajectory log is made of
-  var TINT = [96, 164, 255];           // colour of the code
-  var HOT = [232, 243, 255];           // colour of the brightest glyphs
-  var GOLD = [255, 198, 86];           // colour of the lit regions and data streams
+  // Colours, per theme (assets/prefs.js sets <html data-theme>). Dark: light drawn on black. Light: the same picture
+  // as ink on paper, where "brighter" means more ink.
+  var PALETTE = {
+    dark:  { tint: [96, 164, 255],   // the code
+             hot: [232, 243, 255],   // the brightest glyphs
+             gold: [255, 198, 86],   // the lit regions and the lines between them
+             tip: 'rgba(255, 240, 205, ', sat: 'rgba(255, 236, 190, ', line: 'rgba(170, 202, 255, ' },
+    light: { tint: [26, 80, 204], hot: [8, 24, 84], gold: [214, 120, 0],
+             tip: 'rgba(140, 72, 0, ', sat: 'rgba(150, 80, 0, ', line: 'rgba(36, 84, 190, ' }
+  };
+  var LIGHT = false, TINT, HOT, GOLD, LINE, GOLD_S, HOT_S, SAT_S;
+  function palette() {
+    LIGHT = document.documentElement.getAttribute('data-theme') === 'light';
+    var p = PALETTE[LIGHT ? 'light' : 'dark'];
+    TINT = p.tint; HOT = p.hot; GOLD = p.gold; LINE = p.line; HOT_S = p.tip; SAT_S = p.sat;
+    GOLD_S = 'rgba(' + GOLD[0] + ',' + GOLD[1] + ',' + GOLD[2] + ',';
+  }
+  palette();
+  document.addEventListener('oxs:theme', palette);
   var RAIN_BG = 0.17;                  // brightness of the rain in empty space (0 = none)
   // At rest the globe is far larger than the screen: only a shallow cap shows, as a horizon that runs
   // from one bottom corner of the screen to the other. That cap cannot hold every region at once, so
@@ -75,7 +91,6 @@
   var ORBIT_SP = 0.22;   // how fast the satellites travel, rad/s
   var ORBIT_W = 0.8;     // line width, CSS px
   var ORBIT_A = 0.7;     // opacity: quieter than the lines between regions
-  var LINE = 'rgba(170, 202, 255, ';   // colour of the orbits
   var ORBITS = [];
   for (var oq = 0; oq < ORBIT_N; oq++) {
     // satellites of neighbouring planes are offset against each other, as in the real constellation
@@ -215,7 +230,6 @@
   // Drawn with the canvas pen after the code has been put on screen, in device pixels. A line is never
   // still: it grows from one region to the other, a light keeps running along it while it stands, and
   // then it is drawn in at the far end.
-  var GOLD_S = 'rgba(' + GOLD[0] + ',' + GOLD[1] + ',' + GOLD[2] + ',', HOT_S = 'rgba(255, 240, 205, ';
   function site(v, rad, al, ring) {
     proj(v[0], v[1], v[2]);
     if (Z <= 0.05 || al <= 0.01) return;                    // on the far side
@@ -309,12 +323,12 @@
           var f = 1 - s / TAIL, al = f * f * oa * (BS[i0] === 2 ? 1 : 0.5);
           pctx.beginPath(); pctx.moveTo(BX[i0], BY[i0]); pctx.lineTo(BX[i1], BY[i1]);
           pctx.lineWidth = (g.w + 0.5 * f) * dpr;
-          pctx.strokeStyle = 'rgba(' + GOLD[0] + ',' + GOLD[1] + ',' + GOLD[2] + ',' + al.toFixed(3) + ')';
+          pctx.strokeStyle = GOLD_S + al.toFixed(3) + ')';
           pctx.stroke();
         }
         if (BS[hi]) {
           pctx.beginPath(); pctx.arc(BX[hi], BY[hi], 1.9 * dpr, 0, TAU);
-          pctx.fillStyle = 'rgba(255, 236, 190, ' + (oa * (BS[hi] === 2 ? 1 : 0.55)).toFixed(3) + ')';
+          pctx.fillStyle = SAT_S + (oa * (BS[hi] === 2 ? 1 : 0.55)).toFixed(3) + ')';
           pctx.fill();
         }
       }
@@ -418,12 +432,17 @@
         var Ic = I > 1 ? 1 : I, w = I > 1.1 ? (I - 1.1) * 0.9 : 0; if (w > 1) w = 1;
         var cr = T0, cg = T1, cb = T2;
         if (gold > 0.03) { var gk = gold > 1 ? 1 : gold; cr += (GOLD[0] - cr) * gk; cg += (GOLD[1] - cg) * gk; cb += (GOLD[2] - cb) * gk; }
-        cr = (cr + (HOT[0] - cr) * w) * Ic; cg = (cg + (HOT[1] - cg) * w) * Ic; cb = (cb + (HOT[2] - cb) * w) * Ic;
+        if (LIGHT && gold > 0.03) w *= 1 - (gold > 1 ? 1 : gold);   // on paper a lit region stays amber instead of going to the darkest ink
+        cr += (HOT[0] - cr) * w; cg += (HOT[1] - cg) * w; cb += (HOT[2] - cb) * w;
 
-        var G = ATLAS[glyphOf[idx]], off = G.off, val = G.val, base = pixRow + c * cwD * 4;
-        for (var q = 0, nq = off.length; q < nq; q++) {
-          var o = base + off[q], v = val[q];
-          D[o] = cr * v; D[o + 1] = cg * v; D[o + 2] = cb * v; D[o + 3] = 255;
+        var G = ATLAS[glyphOf[idx]], off = G.off, val = G.val, base = pixRow + c * cwD * 4, q, nq = off.length, o, v;
+        if (LIGHT) {
+          // ink on paper: the colour stays, the amount of it is the brightness
+          var A = 255 * Math.pow(Ic, 0.72);
+          for (q = 0; q < nq; q++) { o = base + off[q]; D[o] = cr; D[o + 1] = cg; D[o + 2] = cb; D[o + 3] = A * val[q]; }
+        } else {
+          cr *= Ic; cg *= Ic; cb *= Ic;
+          for (q = 0; q < nq; q++) { o = base + off[q]; v = val[q]; D[o] = cr * v; D[o + 1] = cg * v; D[o + 2] = cb * v; D[o + 3] = 255; }
         }
       }
     }

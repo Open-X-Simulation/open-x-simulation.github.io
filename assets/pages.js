@@ -43,7 +43,8 @@
       W = cv.clientWidth; H = cv.clientHeight; if (!W || !H) return;
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
       rows = Math.ceil(H / CH);
-      body = atlas(dpr, '#7fb0ff'); head = atlas(dpr, '#eaf2ff');
+      var light = document.documentElement.getAttribute('data-theme') === 'light';   // ink on paper in the light theme
+      body = atlas(dpr, light ? '#2f66d8' : '#7fb0ff'); head = atlas(dpr, light ? '#0b1f5c' : '#eaf2ff');
       cols = []; for (var i = 0; i < Math.ceil(W / CW); i++) cols.push(column(true));
     }
     function frame(t) {
@@ -69,6 +70,7 @@
       g.globalAlpha = 1;
     }
     size();
+    document.addEventListener('oxs:theme', size);
     var again; window.addEventListener('resize', function () { clearTimeout(again); again = setTimeout(size, 120); });
     if (reduce) { on = false; frame(0); return; }                 // one still frame
     if ('IntersectionObserver' in window) {
@@ -93,6 +95,7 @@
     network: 'The sign-in service could not be reached. Check your connection and try again.',
     server: 'Something went wrong on our side. Please try again.'
   };
+  function why(code) { var k = WHY[code] ? code : 'server'; return window.OXS_T ? window.OXS_T('why.' + k, WHY[k]) : WHY[k]; }
   if (signin && auth) {
     var serr = $('signinErr'), off = $('signinOff');
     var say = function (msg) { serr.textContent = msg; serr.hidden = !msg; };
@@ -100,7 +103,7 @@
     if (auth.open) {
       auth.ready.then(function () {
         if (auth.session()) { go('portal.html', true); return; }
-        if (auth.error) say(WHY[auth.error] || WHY.server);
+        if (auth.error) say(why(auth.error));
         return auth.providers().then(function (list) {
           var any = false;
           Array.prototype.forEach.call(signin.querySelectorAll('[data-provider]'), function (b) {
@@ -112,7 +115,7 @@
             });
           });
           if (any && off) off.hidden = true;
-        }, function () { say(WHY.network); });
+        }, function () { say(why('network')); });
       });
       // back from the provider's page through the browser's Back button: the buttons must work again
       window.addEventListener('pageshow', function (ev) {
