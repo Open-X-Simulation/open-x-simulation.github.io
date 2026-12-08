@@ -69,7 +69,6 @@
 /* Embodiments: real robot models, rendered live and shown in the globe's glyphs (assets/bodies.js).
    One row of five across the whole window, not just the text column; each can be turned by hand. */
 .scope > .scope-bodies { padding: 34px 0 0; border: 0; border-radius: 0; background: none; }
-.bodies-hint { margin-top: 8px; text-align: center; color: var(--muted); font-size: 13.5px; }
 .bodies {
   --band: min(100vw - 96px, 2200px);
   width: var(--band); margin: 14px 0 0 calc((100% - var(--band)) / 2); padding: 0; list-style: none;
@@ -295,6 +294,36 @@
 .grid .who { display: flex; align-items: center; gap: 10px; }
 .grid .who img, .grid .who i { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); object-fit: cover; background: rgba(150, 180, 255, .1); }
 .grid .tag { margin: 0 6px 0 0; }
+/* a heading that sorts: the whole heading is the button, with a mark for the column in charge */
+.grid th button { padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+.grid th button::after { content: "↕"; margin-left: 6px; opacity: .35; }
+.grid th[aria-sort="ascending"] button::after { content: "↑"; opacity: 1; }
+.grid th[aria-sort="descending"] button::after { content: "↓"; opacity: 1; }
+.grid th button:hover { color: var(--ink); }
+.tools select { padding: 11px 34px 11px 14px; border: 1px solid var(--line); border-radius: 9px; background: rgba(3, 5, 11, .6); color: var(--ink); font: 14.5px/1.5 var(--sans); }
+.tools select:focus { outline: 0; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(156, 192, 255, .16); }
+/* a submission unfolded in the admin list: its row of stages, then what each stage holds */
+.sub-more { padding: 8px 0 2px; }
+.sub-more .stages { margin: 14px 0 8px; min-height: 0; max-width: 980px; }
+.sub-more .stages li { padding-top: 50px; }
+.sub-more .stages li::before { top: 18px; }
+.sub-more .stages .n { width: 38px; height: 38px; background: #0b1020; }
+.sub-more .stages .n svg { width: 18px; height: 18px; }
+.sub-more .stages b { font-size: 13px; }
+.sub-more .stages small { font-size: 10.5px; }
+.sub-stage { margin-top: 18px; padding-top: 16px; border-top: 1px solid rgba(150, 180, 255, .12); }
+.sub-stage h4 { margin: 0 0 10px; color: var(--ink); font: 600 14px/1.4 var(--sans); }
+.sub-stage p.dim { margin: 0; font-size: 14px; }
+.sub-stage:not(:first-of-type) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; margin-top: 12px; padding-top: 12px; }
+.sub-stage:not(:first-of-type) h4 { margin: 0; flex: 0 0 300px; color: var(--muted); }
+.sub-acts { margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(150, 180, 255, .12); display: flex; justify-content: flex-end; }
+/* a message from the organising team on a contributor's own pages */
+.notices { margin-top: 26px; display: grid; gap: 10px; }
+.notices[hidden] { display: none; }
+.notice { display: grid; grid-template-columns: 1fr auto; gap: 4px 18px; align-items: start; padding: 16px 20px; border: 1px solid rgba(255, 143, 122, .45); border-radius: 12px; background: rgba(255, 143, 122, .07); color: var(--ink); font-size: 15px; line-height: 1.6; }
+.notice p { margin: 0; grid-column: 1; }
+.notice .notice-why { color: var(--muted); font-size: 14px; }
+.notice button { grid-column: 2; grid-row: 1; }
 
 /* ── The bar across the signed-in pages (portal, profile, admin) ── */
 .nav-links button.nav-cta { background: none; font: inherit; cursor: pointer; }
