@@ -3,7 +3,8 @@
    A submission is one dataset somebody brings. It starts with stage 1, the expression of interest (the form on this
    page), and moves through the later stages as they open. This page shows one submission at a time: a new one, or,
    at portal.html#edit=<id>, one that was filed, with its row of stages (assets/stages.js). Somebody with several
-   datasets makes several submissions; all of them are listed on profile.html, each with its own row.
+   datasets makes several submissions. Opened with nothing named, the page asks: a new submission (portal.html#new)
+   or one to resume, from the list of theirs. profile.html lists them too, each with its own row of stages.
 
    assets/pages.js opens the page for a signed-in visitor and then calls OXS_PORTAL(user).
    Which stages are open is decided by the sign-in service (backend/wrangler.toml, STAGEn_OPENS / STAGEn_CLOSES);
@@ -77,7 +78,8 @@
     // This page is about one submission: `changing` is the one being changed (portal.html#edit=<id>), null for a new one.
     var eois = [], stages = [], profile = {}, editing = null;   // editing: the id the open form saves to, 0 for a new one, null when the form is shut
     var changing = null;
-    var LIST = 'profile.html#submissions';        // where their submissions are listed (assets/profile.js)
+    var LIST = 'portal.html';                     // this page with nothing named: the choice of a new submission or one to resume
+    var choosing = false;                         // true while that choice is what the page shows
     var sent = [];                                // the author rows as last read, in the order they were sent
 
     // ── the simulators to choose from ──
@@ -109,7 +111,10 @@
     // ── what the page is called, and the way to the other submissions ──
     function heads() {
       var h = $('pageTitle'), over = $('pageEyebrow'), others = $('eoiOthers'), n = eois.length;
-      if (changing) {
+      if (choosing) {
+        put(over, 'p.eyebrow', 'Contributors');
+        h.removeAttribute('translate'); put(h, 'pt.one', 'Submission');
+      } else if (changing) {
         put(over, 'pt.one', 'Submission');
         h.removeAttribute('data-i18n'); h.setAttribute('translate', 'no'); h.textContent = changing.dataset_name;   // their own words
       } else {
@@ -119,7 +124,26 @@
       others.hidden = !n;
       $('eoiOthersN').textContent = changing || !n ? '' : n === 1 ? T('pt.have1', 'You already have 1 submission.') : T('pt.haven', 'You already have {n} submissions.', { n: n });
     }
-    function draw() { drawStages(); heads(); }
+    // ── the choice: a new submission, or one to carry on with ──
+    function drawChoice() {
+      var list = $('resumeList');
+      list.textContent = '';
+      eois.forEach(function (e) {
+        var item = el('div', 'eoi-item'), text = el('div'), acts = el('div', 'acts'), go = el('a', 'link-btn', T('b.resume', 'Resume →'));
+        var line = [e.affiliation, (e.sim_type || []).join(', ')].filter(Boolean).join('  ·  ');
+        text.appendChild(raw('b', null, e.dataset_name));
+        if (line) text.appendChild(raw('p', null, line));
+        text.appendChild(el('small', null, T('d.filed', 'Submitted {date}', { date: dayOf(e.created_at) }) +
+          (e.updated_at > e.created_at + 60000 ? T('d.changed', ', changed {date}', { date: dayOf(e.updated_at) }) : '')));
+        go.href = 'portal.html#edit=' + e.id;
+        acts.appendChild(go); item.appendChild(text); item.appendChild(acts); list.appendChild(item);
+      });
+    }
+    function draw() {
+      $('choose').hidden = !choosing; row.hidden = choosing; $('stage1').hidden = choosing;
+      if (choosing) drawChoice(); else drawStages();
+      heads();
+    }
 
     // ── the authors: one row per person ──
     function rows() { return Array.prototype.slice.call(people.children); }
@@ -238,7 +262,7 @@
       auth.request(id ? '/eois/' + id : '/eois', { method: id ? 'PUT' : 'POST', body: data }).then(function (r) {
         submit.disabled = false; submit.textContent = was;
         if (r.status === 200 || r.status === 201) {
-          window.location.href = LIST;             // to the list of their submissions, where this one now shows with its stages
+          window.location.href = LIST;             // back to the choice, where this one now shows among those to resume
           return;
         }
         if (r.status === 400 && r.body && r.body.fields) {
@@ -283,10 +307,12 @@
       eois = r.body.eois || []; stages = r.body.stages || []; profile = r.body.profile || {};
       $('stagesWait').hidden = true;
       // which submission: the one a link from the profile page names, otherwise a new one
-      var want = /^#edit=(\d+)$/.exec(window.location.hash || '');
-      changing = (want && eois.filter(function (x) { return x.id === +want[1]; })[0]) || null;
+      var want = /^#(?:edit=(\d+)|(new))$/.exec(window.location.hash || '');
+      changing = (want && want[1] && eois.filter(function (x) { return x.id === +want[1]; })[0]) || null;
+      // nothing named and something to resume: ask. With no submission yet the only thing to do is start one.
+      choosing = !changing && !(want && want[2]) && eois.length > 0;
       draw();
-      if (stages[0] && stages[0].state === 'open') openForm(changing);
+      if (!choosing && stages[0] && stages[0].state === 'open') openForm(changing);
       window.addEventListener('hashchange', function () { window.location.reload(); });
     }).catch(function (e) {
       if (e && e.message === 'signed_out') { window.location.replace('login.html'); return; }

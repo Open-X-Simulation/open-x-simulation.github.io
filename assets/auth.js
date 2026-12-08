@@ -160,7 +160,7 @@
     return box;
   }
   function pages(who) {
-    var list = [entry('portal.html', 'nav.portal', 'Contribute'), entry('profile.html', 'nav.profile', 'Profile')];
+    var list = [entry('portal.html', 'nav.portal', 'Submission'), entry('profile.html', 'nav.profile', 'Profile')];
     if (who.role) list.push(entry('admin.html', 'nav.admin', 'Admin'));         // the organising team
     return list;
   }

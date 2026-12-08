@@ -341,6 +341,14 @@ a.me:focus-visible { outline: 2px solid var(--gold); outline-offset: 6px; }
 .eoi-card .stages small { font-size: 10.5px; }
 .eoi-card .facts { margin-top: 26px; }
 .list-head { scroll-margin-top: 90px; }
+/* the choice on the submission page: a new one, or one to resume */
+.choose { margin-top: 34px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px; align-items: start; }
+.choose[hidden], .stages[hidden], .stage-card[hidden] { display: none; }
+.choose .choice { margin-top: 0; }
+.choose .choice h2 { margin: 0; font-size: 1.35rem; text-align: left; }
+.choose .choice h2::after { content: none; }
+.choose .choice .btn { margin-top: 22px; }
+.choose .eoi-item a.link-btn { text-decoration: none; white-space: nowrap; }
 .stage-others { margin-top: 18px; color: var(--muted); font-size: 14.5px; }
 .stage-others[hidden] { display: none; }
 .stage-others a { color: var(--blue, #8fb6ff); text-decoration: none; }
