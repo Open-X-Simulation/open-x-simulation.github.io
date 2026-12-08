@@ -2,6 +2,11 @@ name = "oxs-auth"
 main = "src/worker.js"
 compatibility_date = "2025-01-01"
 
+# One address only, on our own domain: *.workers.dev cannot be reached from mainland China.
+# Needs the domain's DNS to be hosted at Cloudflare (see README.md).
+workers_dev = false
+routes = [{ pattern = "auth.open-x-simulation.com", custom_domain = true }]
+
 [vars]
 SITE_ORIGIN = "https://open-x-simulation.com"
 

@@ -20,9 +20,15 @@ Not deployed. Until it is, `API` in `assets/auth.js` stays empty and the login p
 The GitHub half follows GitHub's documented OAuth web flow. The ModelScope half is written from the configuration
 ModelScope publishes at <https://www.modelscope.cn/.well-known/openid-configuration>; it has not yet been run against
 the real service, and whether ModelScope accepts a callback address outside its own Studio domains is only known once
-the application is created there (step 4).
+the application is created there (step 5). That is worth finding out first, since it needs nothing else to be ready.
 
 ## Setting it up (once)
+
+The service answers at **`https://auth.open-x-simulation.com`**. Most contributors are in mainland China, and the
+`*.workers.dev` addresses Cloudflare hands out cannot be reached from there, so the service uses a name of our own.
+Cloudflare only attaches such a name to a Worker when the domain's DNS is hosted at Cloudflare, so step 2 moves the
+DNS hosting from Porkbun to Cloudflare. The domain stays registered at Porkbun, and the site and the mail forwarding
+keep working as long as the records below are carried over.
 
 All commands run in this folder. Node 22.5 or newer.
 
@@ -32,7 +38,34 @@ All commands run in this folder. Node 22.5 or newer.
    npx wrangler login
    ```
 
-2. **Database.**
+2. **Move the DNS hosting.** In the Cloudflare dashboard choose *Add a domain*, enter `open-x-simulation.com`, pick
+   the Free plan. Cloudflare scans the existing records; make sure exactly these eight are there, each with the proxy
+   switched **off** ("DNS only", grey cloud):
+
+   | Type | Name | Value |
+   |---|---|---|
+   | A | `open-x-simulation.com` | `185.199.108.153` |
+   | A | `open-x-simulation.com` | `185.199.109.153` |
+   | A | `open-x-simulation.com` | `185.199.110.153` |
+   | A | `open-x-simulation.com` | `185.199.111.153` |
+   | CNAME | `www` | `open-x-simulation.github.io` |
+   | MX | `open-x-simulation.com` | `fwd1.porkbun.com`, priority 10 |
+   | MX | `open-x-simulation.com` | `fwd2.porkbun.com`, priority 20 |
+   | TXT | `open-x-simulation.com` | `v=spf1 include:_spf.porkbun.com ~all` |
+
+   (These are the records Porkbun served on 2026-12-08. The four A records and the CNAME are the site on GitHub Pages;
+   the MX and TXT records are the mail forwarding for `contact@`.)
+
+   Cloudflare then shows two nameservers. Before switching, check that they already answer correctly, for example:
+
+   ```bash
+   dig +short MX open-x-simulation.com @<first-cloudflare-nameserver>
+   ```
+
+   Then, at Porkbun: domain → *Authoritative nameservers* → replace the four Porkbun ones with Cloudflare's two.
+   Cloudflare sends an email when the domain is active (usually within the hour).
+
+3. **Database.**
 
    ```bash
    npx wrangler d1 create oxs-auth
@@ -44,22 +77,21 @@ All commands run in this folder. Node 22.5 or newer.
    npx wrangler d1 execute oxs-auth --remote --file schema.sql
    ```
 
-3. **Deploy.**
+4. **Deploy.** This also creates the `auth` record and its certificate.
 
    ```bash
    npx wrangler deploy
    ```
 
-   It prints the service's address, `https://oxs-auth.<your-subdomain>.workers.dev`. Call it `<service>` below.
-
-4. **Register the two applications.** Each gives a client ID and a client secret.
+5. **Register the two applications.** Each gives a client ID and a client secret. They can be created before step 4;
+   the callback addresses are fixed.
 
    | | Where | Callback address |
    |---|---|---|
-   | GitHub | the `Open-X-Simulation` organization → Settings → Developer settings → OAuth Apps → New OAuth App. Homepage: `https://open-x-simulation.com` | `<service>/callback/github` |
-   | ModelScope | modelscope.cn → 访问控制 → 互联应用 → create an application | `<service>/callback/modelscope` |
+   | GitHub | the `Open-X-Simulation` organization → Settings → Developer settings → OAuth Apps → New OAuth App. Homepage: `https://open-x-simulation.com` | `https://auth.open-x-simulation.com/callback/github` |
+   | ModelScope | modelscope.cn → 访问控制 → 互联应用 → create an application | `https://auth.open-x-simulation.com/callback/modelscope` |
 
-5. **Give the service its secrets.** Each command asks for the value; nothing is written to a file.
+6. **Give the service its secrets.** Each command asks for the value; nothing is written to a file.
 
    ```bash
    npx wrangler secret put STATE_SECRET
@@ -83,23 +115,20 @@ All commands run in this folder. Node 22.5 or newer.
    npx wrangler secret put MODELSCOPE_CLIENT_SECRET
    ```
 
-   A provider whose two values are missing is simply not offered, so GitHub can go live before ModelScope.
-   Check with `curl <service>/providers`.
+   A provider whose two values are missing is simply not offered, so one can go live before the other.
+   Check with `curl https://auth.open-x-simulation.com/providers`.
 
-6. **Switch the site on.** In `assets/auth.js` set `var API = '<service>';`, raise the `?v=` number in the three HTML
-   files, commit and push.
+7. **Switch the site on.** In `assets/auth.js` set `var API = 'https://auth.open-x-simulation.com';`, raise the `?v=`
+   number in the three HTML files, commit and push.
 
 Never commit a client secret, and never put one in `assets/`.
 
-## The service's address
+## Reach from mainland China
 
-`*.workers.dev` works at once but cannot be reached from mainland China, which matters because ModelScope sign-in is
-there for contributors in China. A name of our own, such as `auth.open-x-simulation.com`, avoids that, but Cloudflare
-only attaches one to a Worker when the domain's DNS is hosted at Cloudflare; today it is at Porkbun. Moving it means
-changing the nameservers at Porkbun after copying every existing record (including the mail records) to Cloudflare.
-
-If the address changes, change it in three places: the callback address of each application (step 4) and `API` in
-`assets/auth.js`.
+Not measured yet: it can only be checked from a network inside the mainland once the service is up. What is known:
+ModelScope itself is domestic; a Cloudflare address on our own domain is normally reachable but not fast; GitHub's
+sign-in page is reachable only some of the time, which is why ModelScope is the sign-in most contributors in China
+will use. The site itself (GitHub Pages) is in the same position as the service.
 
 ## Looking at who registered
 
