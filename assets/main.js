@@ -8,15 +8,6 @@
   toTop();
   window.addEventListener('pageshow', toTop);
 
-  var CONTACT_EMAIL = 'contact@open-x-simulation.com';
-  var MAIL_SUBJECT = '[OXS] Joining as a contributor';
-  var MAIL_BODY = 'Lab / institution:\nSimulator(s):\nRobots / embodiments:\nRough data size:\nTask types:\n';
-
-  var mail = document.getElementById('mailLink');
-  if (mail) {
-    mail.href = 'mailto:' + CONTACT_EMAIL + '?subject=' + encodeURIComponent(MAIL_SUBJECT) + '&body=' + encodeURIComponent(MAIL_BODY);
-  }
-
   // ── Nav: gets a backdrop once the hero starts to leave ──
   var nav = document.getElementById('nav'), scene = document.getElementById('scene');
   function onScroll() {
