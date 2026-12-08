@@ -158,9 +158,15 @@
     menu.appendChild(list); box.appendChild(pic); box.appendChild(menu);
     return box;
   }
+  function pages(who) {
+    var list = [entry('portal.html', 'nav.portal', 'Portal'), entry('profile.html', 'nav.profile', 'Profile')];
+    if (who.role) list.push(entry('admin.html', 'nav.admin', 'Admin'));         // the organising team
+    return list;
+  }
   function entry(href, key, fallback) {
     var a = document.createElement('a');
     a.href = href; a.setAttribute('data-i18n', key); a.textContent = T(key, fallback);
+    if (new RegExp('(^|/)' + href.replace('.html', '') + '(\\.html)?$').test(window.location.pathname)) a.setAttribute('aria-current', 'page');
     return a;
   }
   var off = document.querySelector('[data-auth-nav]');
@@ -171,10 +177,7 @@
       var who = inside.user || {}, out = document.createElement('button');
       out.type = 'button'; out.setAttribute('data-i18n', 'nav.signout'); out.textContent = T('nav.signout', 'Log out');
       out.addEventListener('click', function () { out.disabled = true; signOut().then(function () { window.location.href = 'index.html'; }); });
-      var items = [entry('portal.html', 'nav.portal', 'Portal'), entry('profile.html', 'nav.profile', 'Profile')];
-      if (who.role) items.push(entry('admin.html', 'nav.admin', 'Admin'));       // the organising team
-      items.push(out);
-      off.parentNode.replaceChild(account(who, items), off);
+      off.parentNode.replaceChild(account(who, pages(who).concat(out)), off);
     } else {
       var a = document.createElement('a');
       var here = /(^|\/)login(\.html)?$/.test(window.location.pathname);
@@ -188,10 +191,11 @@
   }
   var bar = document.getElementById('signOut');
   if (bar && OPEN && inside && bar.parentNode && /\bnav-links\b/.test(bar.parentNode.className)) {
-    var links = bar.parentNode, moved = [];
-    Array.prototype.forEach.call(links.children, function (n) { if (n.tagName === 'A' || n === bar) moved.push(n); });
+    // The signed-in pages keep their links in the bar, one click away; the menu repeats them and holds the way out
+    // (the page's own button, moved: its id and its listener stay).
+    var links = bar.parentNode;
     bar.classList.remove('nav-cta');
-    links.appendChild(account(inside.user || {}, moved));
+    links.appendChild(account(inside.user || {}, pages(inside.user || {}).concat(bar)));
   }
   // A button that invites signing in (the last card of the home page) takes a signed-in visitor straight to the portal.
   var cta = document.querySelector('[data-auth-cta]');
