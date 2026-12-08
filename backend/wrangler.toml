@@ -11,6 +11,9 @@ workers_dev = true
 
 [vars]
 SITE_ORIGIN = "https://open-x-simulation.com"
+# TEMPORARY: the preview address of the site on Cloudflare (site-wrangler.toml), so that it can be tried before the
+# domain's DNS has moved. Take this line out once the site is served from open-x-simulation.com by Cloudflare.
+DEV_ORIGINS = "https://oxs-site.eva-site-prototype.workers.dev"
 # When each stage of contributing opens (and, optionally, closes). Dates are YYYY-MM-DD in UTC; a stage with no
 # OPENS date is "not open yet". Stage 1: expression of interest, 2: data verification, 3: data submission.
 STAGE1_OPENS = "2026-12-08"

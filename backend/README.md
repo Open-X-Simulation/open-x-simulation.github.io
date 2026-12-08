@@ -132,6 +132,32 @@ All commands run in this folder. Node 22.5 or newer.
 
 Never commit a client secret, and never put one in `assets/`.
 
+## Where the site is served from
+
+Today: GitHub Pages, from the `main` branch (a push is live about a minute later).
+
+Being moved to Cloudflare, so that everything is in one place and off `github.io`: the Worker `oxs-site` serves the
+same files as static assets (settings: `site-wrangler.toml`; publish: `./publish-site.sh`, which uploads the last
+commit without `backend/`). No code runs for it, with two exceptions in `site-worker.js`: `/` is answered with
+`index.html`, and the video clips answer partial requests, which Cloudflare's static hosting does not do by itself
+and Safari needs. Pages are served under their exact file names (`login.html`, no redirect to `/login`). Browsers
+re-check pages every time and keep everything under `assets/` for an hour.
+
+Until the domain's DNS is on Cloudflare the copy lives at a preview address,
+`https://oxs-site.eva-site-prototype.workers.dev`, and the sign-in service accepts that address too (`DEV_ORIGINS` in
+`wrangler.toml`). The cut-over, in order:
+
+1. Add `open-x-simulation.com` to the Cloudflare account, check the eight records listed above against what is
+   live, switch the nameservers at Porkbun.
+2. `wrangler.toml`: the two lines for `auth.open-x-simulation.com` in place of `workers_dev = true`; deploy; set
+   `API` in `assets/auth.js` to `https://auth.open-x-simulation.com`.
+3. `site-wrangler.toml`: the two lines for `open-x-simulation.com` in place of `workers_dev = true`; delete the four
+   A records of the apex (the custom domain takes their place); `./publish-site.sh`.
+4. Take `DEV_ORIGINS` out of `wrangler.toml`, deploy; from then on publishing is "push, then `./publish-site.sh`".
+
+Never run `wrangler pages …` inside `backend/`: with this version of wrangler it deploys the folder's Worker (the
+sign-in service) under the name given, which is how a stray copy once appeared and had to be deleted.
+
 ## Reach from mainland China
 
 Not measured yet: it can only be checked from a network inside the mainland once the service is up. What is known:

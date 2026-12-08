@@ -1,0 +1,21 @@
+# The site itself, served by Cloudflare as static files: everything in the repository except backend/ and the
+# repository's housekeeping files. No code runs, except for the home address and the video clips (site-worker.js
+# says why). backend/publish-site.sh copies the last commit into ./site next
+# to a copy of this file and deploys it.
+name = "oxs-site"
+main = "site-worker.js"
+compatibility_date = "2025-01-01"
+
+# TEMPORARY: a preview address (https://oxs-site.<account>.workers.dev) until the domain's DNS has moved to
+# Cloudflare. Then replace the line below with the two that follow it and publish again:
+#   workers_dev = false
+#   routes = [{ pattern = "open-x-simulation.com", custom_domain = true }]
+workers_dev = true
+
+[assets]
+directory = "./site"
+binding = "ASSETS"
+# Addresses are served exactly as the files are named (login.html stays login.html, no redirect to /login).
+html_handling = "none"
+# Only these go through site-worker.js; every other file is served directly and does not count as a Worker request.
+run_worker_first = ["/", "/assets/gallery/*.mp4"]
