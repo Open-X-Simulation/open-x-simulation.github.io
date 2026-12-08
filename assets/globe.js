@@ -367,7 +367,7 @@
   }
 
   // ── Frame ──
-  var lastE = -1, lastO = -1, lastS = -1, spinAcc = 0, lastMut = 0;
+  var lastE = -1, lastO = -1, lastS = -1, lastT = -1, spinAcc = 0, lastMut = 0;
   function draw(t) {
     var p = progress();
     var e = ease(clamp((p - 0.2) / 0.6, 0, 1));   // 0 = arc at rest, 1 = complete sphere
@@ -377,6 +377,9 @@
     var oa = smooth(0.5, 0.92, p);         // how far the sphere's own details have faded in (kept for the stylesheet's --o)
     if (Math.abs(e - lastE) > 0.001) { stage.style.setProperty('--e', e.toFixed(4)); lastE = e; }
     if (Math.abs(oa - lastO) > 0.001) { stage.style.setProperty('--o', oa.toFixed(4)); lastO = oa; }
+    // the pause between the two: the clips have gone and the globe is down, so the middle of the sky is free (the stages show there)
+    var pt = smooth(0.2, 0.3, p) * (1 - smooth(0.38, 0.47, p));
+    if (Math.abs(pt - lastT) > 0.001) { stage.style.setProperty('--t', pt.toFixed(4)); lastT = pt; }
 
     cx = W / 2; cy = lerp(cy0, cy1, e) + H * SINK * sink; R = lerp(R0, R1, e);
     var tiltLim = lerp(DRAG_TILT[0], DRAG_TILT[1], e);

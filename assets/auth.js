@@ -127,6 +127,22 @@
     get error() { return error; },
   };
 
+  // ── the row of stages on the home page ──
+  // Its markup lights the stage that is open as this is written; the service knows the dates, so what it says wins:
+  // a stage is lit while it is open, and the others wait.
+  var heroStages = document.querySelector('.hero-stages');
+  if (heroStages && window.fetch) {
+    call('/stages').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (!j || !j.stages || !j.stages.length) return;
+      j.stages.forEach(function (st) {
+        var li = heroStages.querySelector('[data-stage="' + st.key + '"]');
+        if (!li) return;
+        li.classList.toggle('on', st.state === 'open');
+        if (st.state === 'open') li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+      });
+    }).catch(function () {});
+  }
+
   // ── the nav ──
   // The markup of the home and sign-in pages shows "Login · currently unavailable". Once sign-in is open it becomes
   // a link: Login (on the sign-in page itself, where that would lead nowhere, Home). For somebody who is signed in
