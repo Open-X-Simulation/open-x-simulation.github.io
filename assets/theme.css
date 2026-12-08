@@ -141,11 +141,11 @@ html:lang(ko) :is(.abstract, .faq details p, .cfc-lead, .t2, h2) { word-break: k
 :root[data-theme="light"] .stage-card.is-open { border-color: rgba(169, 105, 10, .38); }
 :root[data-theme="light"] .eoi-item { background: #fff; }
 :root[data-theme="light"] .hero-stages .n { background: #fff; border-color: #c2cce0; color: #8491aa; }
-:root[data-theme="light"] .hero-stages li::before { background: #c6d0e4; }
-:root[data-theme="light"] .hero-stages small { color: #8491aa; }
+:root[data-theme="light"] .hero-stages::before { background: linear-gradient(90deg, rgba(120, 140, 180, .15), #b9c5dc 18%, #b9c5dc 82%, rgba(120, 140, 180, .15)); }
+:root[data-theme="light"] .hero-stages small, :root[data-theme="light"] .hero-stages em { color: #8491aa; }
 :root[data-theme="light"] .hero-stages b { color: #5f6b82; }
 :root[data-theme="light"] .hero-stages li.on .n { border-color: #d9981a; color: var(--gold); box-shadow: 0 0 0 6px rgba(255, 194, 74, .2), 0 0 24px rgba(224, 160, 32, .3); }
-:root[data-theme="light"] .hero-stages li.on small { color: var(--gold); }
+:root[data-theme="light"] .hero-stages li.on small, :root[data-theme="light"] .hero-stages li.on em { color: var(--gold); }
 :root[data-theme="light"] .hero-stages li.on b { color: var(--ink); }
 :root[data-theme="light"] .tools select { background: #fff; }
 :root[data-theme="light"] .sub-more .stages .n { background: #e9eefa; }

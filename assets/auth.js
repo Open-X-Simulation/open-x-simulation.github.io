@@ -129,17 +129,29 @@
 
   // ── the row of stages on the home page ──
   // Its markup lights the stage that is open as this is written; the service knows the dates, so what it says wins:
-  // a stage is lit while it is open, and the others wait.
-  var heroStages = document.querySelector('.hero-stages');
+  // a stage is lit while it is open and the others wait, and under each stands its time.
+  var heroStages = document.querySelector('.hero-stages'), heroSaid = null;
+  function heroPaint() {
+    if (!heroSaid) return;
+    var T = window.OXS_T || function (k, f) { return f; }, day = window.OXS_PREFS && window.OXS_PREFS.date;
+    heroSaid.forEach(function (st) {
+      var li = heroStages.querySelector('[data-stage="' + st.key + '"]'), when = li && li.querySelector('em');
+      if (!li) return;
+      li.classList.toggle('on', st.state === 'open');
+      if (st.state === 'open') li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+      if (!when) return;
+      var closes = day && st.closes ? day(st.closes) : '', opens = day && st.opens ? day(st.opens) : '';
+      when.removeAttribute('data-i18n');     // from here on this script writes the line, in whichever language is chosen
+      when.textContent = st.state === 'open' ? (closes ? T('hero.until', 'Open until {date}', { date: closes }) : T('hero.open', 'Open now'))
+        : st.state === 'closed' ? T('hero.closed', 'Closed')
+        : opens ? T('hero.opens', 'Opens {date}', { date: opens }) : T('hero.tba', 'To be announced');
+    });
+  }
   if (heroStages && window.fetch) {
     call('/stages').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       if (!j || !j.stages || !j.stages.length) return;
-      j.stages.forEach(function (st) {
-        var li = heroStages.querySelector('[data-stage="' + st.key + '"]');
-        if (!li) return;
-        li.classList.toggle('on', st.state === 'open');
-        if (st.state === 'open') li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
-      });
+      heroSaid = j.stages; heroPaint();
+      document.addEventListener('oxs:lang', heroPaint);
     }).catch(function () {});
   }
 

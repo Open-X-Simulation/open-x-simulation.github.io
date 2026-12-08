@@ -155,13 +155,29 @@ h1 { font-weight: 800; }
 
 /* The stages of contributing, in the empty sky of the scroll's pause (--t, from assets/globe.js: 0 hidden, 1 shown). */
 .hero-stages {
-  position: absolute; z-index: 1; left: 50%; top: 58%; width: min(1180px, 86vw); margin: 0; padding: 0; list-style: none;
-  display: grid; grid-template-columns: repeat(5, 1fr);
-  opacity: var(--t, 0); transform: translate(-50%, calc(-50% + (1 - var(--t, 0)) * 26px)); pointer-events: none;
+  --R: min(21vh, 20vw);                       /* the sphere's radius: R1 in assets/globe.js */
+  --col: calc(min(1180px, 86vw) / 5);         /* before the globe arrives the five stand evenly, this far apart */
+  --in: calc(var(--col) * (1 - var(--g, 0)) + var(--R) * 2 * var(--g, 0));
+  --out: calc(var(--col) * 2 * (1 - var(--g, 0)) + min(var(--R) * 2 + min(212px, 15vw), 50vw - 112px) * var(--g, 0));
+  position: absolute; z-index: 1; inset: 0; margin: 0; padding: 0; list-style: none;
+  opacity: var(--t, 0); pointer-events: none;
 }
-.hero-stages li { position: relative; padding: 0 10px; text-align: center; }
-.hero-stages li::before { content: ""; position: absolute; top: 31px; right: 50%; width: 100%; height: 1px; background: rgba(156, 192, 255, .26); }
-.hero-stages li:first-child::before { content: none; }
+/* the line they stand on: it runs through the globe's centre and stops short of the globe on either side */
+.hero-stages::before {
+  --hole: calc(var(--R) * 1.5 * var(--g, 0));
+  content: ""; position: absolute; top: 57%; left: calc(50% - var(--out)); right: calc(50% - var(--out)); height: 1px;
+  background: linear-gradient(90deg, rgba(156, 192, 255, .1), rgba(156, 192, 255, .34) 18%, rgba(156, 192, 255, .34) 82%, rgba(156, 192, 255, .1));
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(50% - var(--hole) - 26px), transparent calc(50% - var(--hole) + 14px), transparent calc(50% + var(--hole) - 14px), #000 calc(50% + var(--hole) + 26px));
+          mask-image: linear-gradient(90deg, #000 calc(50% - var(--hole) - 26px), transparent calc(50% - var(--hole) + 14px), transparent calc(50% + var(--hole) - 14px), #000 calc(50% + var(--hole) + 26px));
+}
+.hero-stages li {
+  position: absolute; top: 57%; left: 50%; width: 220px; margin: -32px 0 0 -110px; text-align: center;
+  transform: translateY(calc((1 - var(--t, 0)) * 26px));
+}
+.hero-stages li:nth-child(1) { left: calc(50% - var(--out)); }
+.hero-stages li:nth-child(2) { left: calc(50% - var(--in)); }
+.hero-stages li:nth-child(4) { left: calc(50% + var(--in)); }
+.hero-stages li:nth-child(5) { left: calc(50% + var(--out)); }
 /* A stage is lit only while it is open (class "on", kept in step with the service by assets/auth.js); the rest wait, dimmed. */
 .hero-stages .n {
   position: relative; z-index: 1; width: 64px; height: 64px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center;
@@ -171,9 +187,19 @@ h1 { font-weight: 800; }
 .hero-stages .n svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .hero-stages small { display: block; margin-top: 16px; color: rgba(152, 163, 184, .75); font: 600 11px/1 var(--mono); letter-spacing: .2em; }
 .hero-stages b { display: block; margin-top: 8px; color: rgba(174, 186, 210, .78); font-size: clamp(14px, 1.2vw, 18px); font-weight: 600; line-height: 1.35; text-wrap: balance; }
+.hero-stages em { display: block; margin-top: 7px; color: rgba(140, 152, 176, .78); font: 500 10.5px/1.5 var(--mono); font-style: normal; letter-spacing: .12em; text-transform: uppercase; }
+/* the globe passes behind the words on its way up: a halo of the sky's own colour keeps them readable */
+.hero-stages small, .hero-stages b, .hero-stages em { text-shadow: 0 0 3px var(--bg), 0 0 9px var(--bg), 0 0 18px var(--bg); }
 .hero-stages li.on .n { border-color: rgba(255, 200, 97, .75); color: var(--gold); box-shadow: 0 0 0 6px rgba(255, 200, 97, .08), 0 0 30px rgba(255, 200, 97, .38); }
-.hero-stages li.on small { color: var(--gold); }
+.hero-stages li.on small, .hero-stages li.on em { color: var(--gold); }
 .hero-stages li.on b { color: var(--ink); }
+/* The middle stage is the globe: its circle swells and goes as the globe rises into its place, and its words
+   wait out the passage and come back below the globe. */
+.hero-stages .is-globe .n { opacity: calc(1 - var(--g, 0) * 3); transform: scale(calc(1 + var(--g, 0) * 2.6)); }
+.hero-stages .is-globe small, .hero-stages .is-globe b, .hero-stages .is-globe em {
+  opacity: max(calc(1 - var(--g, 0) * 4), calc(var(--g, 0) * 4 - 3));
+  transform: translateY(calc(var(--g, 0) * (var(--R) * 1.42 - 38px)));
+}
 
 .cue {
   z-index: 1;
