@@ -173,8 +173,10 @@ How the move went, for the record:
 GitHub Pages is still switched on for the repository, for one purpose: the old address
 `open-x-simulation.github.io` forwards to `open-x-simulation.com`. Nobody is served pages from GitHub any more.
 
-Still open: delete the Workers `oxs-auth` and `oxs-site` and the database `oxs-auth` in the other account, and the
-first GitHub OAuth app (the one whose callback is the `*.workers.dev` address).
+Cleared away on 2026-12-08, once sign-in with real GitHub and ModelScope accounts had been tried on the new
+address: the Workers and the database of the first deployment in the other account, and the first GitHub app. Mail
+to contact@open-x-simulation.com was tried after the move and still arrives. Not measured yet: how the site and the
+sign-in respond from mainland China (see below).
 
 Never run `wrangler pages …` inside `backend/`: with this version of wrangler it deploys the folder's Worker (the
 sign-in service) under the name given, which is how a stray copy once appeared and had to be deleted.
