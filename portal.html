@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#03050b">
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261208d">
 <link rel="stylesheet" href="assets/style.css?v=20261208z6">
-<link rel="stylesheet" href="assets/pages.css?v=20261208x">
+<link rel="stylesheet" href="assets/pages.css?v=20261208za">
 <link rel="stylesheet" href="assets/theme.css?v=20261208z6">
 <script src="assets/prefs.js?v=20261208z9"></script>
 <script src="assets/text-portal.js?v=20261208z9"></script>
@@ -38,7 +38,8 @@
       <a class="me" href="profile.html" title="Your profile" data-i18n-attr="title:p.yourprofile"><img id="whoPic" alt="" width="34" height="34" hidden><span><span data-i18n="p.signedin">Signed in as</span> <b id="who"></b><small id="whoVia"></small></span></a>
     </div>
 
-    <!-- The three stages. assets/portal.js fills in which are open (the sign-in service decides) and what was filed. -->
+    <!-- The three stages. assets/portal.js fills in which are open (the sign-in service decides) and what was filed.
+         A stage that is not open yet shows here only; it gets its own card below when it opens. -->
     <ol class="stages" aria-label="Stages of contributing" data-i18n-attr="aria-label:st.aria">
       <li data-stage="eoi"><span class="n">1</span><b data-i18n="st.eoi">Expression of interest</b><small>&nbsp;</small></li>
       <li data-stage="verification"><span class="n">2</span><b data-i18n="st.verification">Data verification</b><small>&nbsp;</small></li>
@@ -89,23 +90,11 @@
         </div>
       </form>
     </section>
-
-    <section class="stage-card is-locked" data-stage="verification" aria-labelledby="stage2Title">
-      <div><h2 id="stage2Title" data-i18n="st.verification">Data verification</h2>
-      <p class="stage-lead" data-i18n="pt.s2lead">Check your data against the OXS format before it is uploaded.</p></div>
-      <span class="tag" data-i18n="st.2">Stage 2</span>
-    </section>
-
-    <section class="stage-card is-locked" data-stage="submission" aria-labelledby="stage3Title">
-      <div><h2 id="stage3Title" data-i18n="st.submission">Data submission</h2>
-      <p class="stage-lead" data-i18n="pt.s3lead">Upload the verified data to the collection.</p></div>
-      <span class="tag" data-i18n="st.3">Stage 3</span>
-    </section>
   </div>
 </main>
 
 <script src="assets/auth.js?v=20261208z8"></script>
-<script src="assets/portal.js?v=20261208z9"></script>
+<script src="assets/portal.js?v=20261208za"></script>
 <script src="assets/pages.js?v=20261208y"></script>
 </body>
 </html>

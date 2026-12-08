@@ -199,7 +199,7 @@
 
 /* what has been filed */
 .eoi-list { margin-top: 22px; display: grid; gap: 10px; }
-.eoi-list:empty { display: none; }
+.eoi-list:empty, .eoi-list[hidden] { display: none; }
 .eoi-item { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 16px 20px; border: 1px solid var(--line); border-radius: 12px; background: rgba(3, 5, 11, .5); }
 .eoi-item b { display: block; font-size: 16.5px; line-height: 1.4; overflow-wrap: anywhere; }
 .eoi-item p { margin-top: 2px; color: #cfd8ea; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }

@@ -240,9 +240,10 @@
       changing = e || null; titles();
       cancel.hidden = !e && !eois.length;
       form.hidden = false; add.hidden = true;
+      list.hidden = true;            // the form takes the place of the list: the entry being changed is not shown twice
       if (e || eois.length) { form.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
     }
-    function closeForm() { editing = null; form.hidden = true; }
+    function closeForm() { editing = null; form.hidden = true; list.hidden = false; }
     // what the open form is called and what its button says
     function titles() {
       $('eoiFormTitle').textContent = changing ? T('pt.change', 'Change “{name}”', { name: changing.dataset_name })
