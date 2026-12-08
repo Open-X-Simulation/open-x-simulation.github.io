@@ -12,11 +12,22 @@
 
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var VIA = { github: 'GitHub', modelscope: 'ModelScope' };
-  // the plain answers of a form, in the order of the form: [field, heading]. The authors come after them, one per person.
-  var ANSWERS = [['dataset_name', 'Dataset name'], ['affiliation', 'Affiliation'], ['contact', 'Contact number'], ['sim_type', 'Simulator'], ['description', 'Dataset description']];
+  // the plain answers of a form, in the order of the form: [field, heading, the key of the heading on the page].
+  // The authors come after them, one per person. The CSV file keeps the English headings whatever the language.
+  var ANSWERS = [['dataset_name', 'Dataset name', 'f.dataset'], ['affiliation', 'Affiliation', 'f.affiliation'], ['contact', 'Contact number', 'f.contact'],
+                 ['sim_type', 'Simulator', 'f.simulator'], ['description', 'Dataset description', 'f.description']];
   var PERSON = [['name', 'name'], ['email', 'email'], ['openreview', 'OpenReview ID']];
 
   var $ = function (id) { return document.getElementById(id); };
+
+  // The visitor's language (assets/prefs.js with assets/text-portal.js). The English written here is what shows
+  // when those are missing; {name} in a text is filled from values.
+  function T(key, fallback, values) {
+    if (window.OXS_T) return window.OXS_T(key, fallback, values);
+    return String(fallback).replace(/\{(\w+)\}/g, function (m, k) { return values && values[k] != null ? values[k] : m; });
+  }
+  // A line of the page that says one fixed thing keeps its key, so that it changes with the language.
+  function put(e, key, fallback) { e.setAttribute('data-i18n', key); e.textContent = T(key, fallback); }
   function el(tag, cls, text) {
     var e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -25,6 +36,7 @@
   }
   function day(iso) {
     var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
+    if (m && window.OXS_PREFS && window.OXS_PREFS.date) return window.OXS_PREFS.date(m[0]);   // written the way the language does
     return m ? (+m[3]) + ' ' + MONTHS[+m[2] - 1] + ' ' + m[1] : '';
   }
   function dayOf(ms) { return ms ? day(new Date(ms).toISOString()) : ''; }
@@ -54,7 +66,7 @@
       n++;
       var tr = el('tr', 'row'), more = el('tr', 'more'), cell = el('td'), dl = el('dl'), team = authors(e), who = el('td');
       who.appendChild(el('span', null, team.length ? team[0].name : ''));
-      if (team.length > 1) who.appendChild(el('small', null, '+ ' + (team.length - 1) + ' more'));
+      if (team.length > 1) who.appendChild(el('small', null, T('ad.more', '+ {n} more', { n: team.length - 1 })));
       [el('td', 'strong', e.dataset_name), el('td', null, e.affiliation), el('td', 'nowrap', e.contact), el('td', null, show(e.sim_type)), who,
        el('td', 'nowrap', dayOf(e.created_at)), el('td', 'mono', account(e.account))].forEach(function (td) { tr.appendChild(td); });
       tr.tabIndex = 0; tr.setAttribute('aria-expanded', 'false');
@@ -62,7 +74,7 @@
       ANSWERS.forEach(function (a) {
         var v = show(e[a[0]]);
         if (!v) return;
-        dl.appendChild(el('dt', null, a[1]));
+        dl.appendChild(el('dt', null, T(a[2], a[1])));
         var dd = el('dd');
         if (a[0] === 'contact' && /\d/.test(v)) { var t = el('a', null, v); t.href = 'tel:' + v.replace(/[^\d+]/g, ''); dd.appendChild(t); }
         else dd.textContent = v;
@@ -77,10 +89,11 @@
           table.appendChild(row);
         });
         dd.appendChild(table);
-        dl.appendChild(el('dt', null, 'Authors')); dl.appendChild(dd);
+        dl.appendChild(el('dt', null, T('f.authors', 'Authors'))); dl.appendChild(dd);
       }
-      dl.appendChild(el('dt', null, 'Filed'));
-      dl.appendChild(el('dd', null, dayOf(e.created_at) + (e.updated_at > e.created_at + 60000 ? ', changed ' + dayOf(e.updated_at) : '') + ' · by ' + account(e.account) + (e.account.name ? ' (' + e.account.name + ')' : '')));
+      dl.appendChild(el('dt', null, T('ad.th.filed', 'Filed')));
+      dl.appendChild(el('dd', null, dayOf(e.created_at) + (e.updated_at > e.created_at + 60000 ? T('d.changed', ', changed {date}', { date: dayOf(e.updated_at) }) : '') +
+        ' · ' + T('ad.by', 'by {who}', { who: account(e.account) + (e.account.name ? ' (' + e.account.name + ')' : '') })));
       cell.appendChild(dl); more.appendChild(cell); more.hidden = true;
       function toggle() { more.hidden = !more.hidden; tr.classList.toggle('is-open', !more.hidden); tr.setAttribute('aria-expanded', more.hidden ? 'false' : 'true'); }
       tr.addEventListener('click', function (ev) { if (ev.target.closest && ev.target.closest('a')) return; toggle(); });
@@ -88,7 +101,7 @@
       body.appendChild(tr); body.appendChild(more);
     });
     $('eoiEmpty').hidden = n > 0;
-    $('eoiEmpty').textContent = eois.length ? 'Nothing matches.' : 'Nothing has been filed yet.';
+    if (eois.length) put($('eoiEmpty'), 'ad.nomatch', 'Nothing matches.'); else put($('eoiEmpty'), 'ad.nothing', 'Nothing has been filed yet.');
     $('eoiTable').hidden = n === 0;
     $('eoiCsv').disabled = !eois.length;
   }
@@ -139,18 +152,19 @@
       tr.appendChild(el('td', 'nowrap', dayOf(u.created_at)));
       tr.appendChild(el('td', 'nowrap', dayOf(u.last_login_at)));
       tr.appendChild(el('td', 'num', String(u.eois)));
-      if (u.role) role.appendChild(el('span', 'tag' + (u.role === 'owner' ? ' tag-on' : ''), u.role === 'owner' ? 'Owner' : 'Admin'));
+      if (u.role) role.appendChild(el('span', 'tag' + (u.role === 'owner' ? ' tag-on' : ''), u.role === 'owner' ? T('role.owner', 'Owner') : T('role.admin', 'Admin')));
       if (owner && u.role !== 'owner') {
-        var b = el('button', 'link-btn' + (u.role ? ' danger' : ''), u.role ? 'Remove' : 'Make admin');
+        var b = el('button', 'link-btn' + (u.role ? ' danger' : ''), u.role ? T('ad.remove', 'Remove') : T('ad.make', 'Make admin'));
         b.type = 'button';
         b.addEventListener('click', function () {
           var on = !u.role, name = pr.name || u.name || u.login;
-          if (!window.confirm(on ? 'Let ' + name + ' (' + account(u) + ') open the admin pages?\n\nThey will be able to read every expression of interest and the list of people, including email addresses.'
-                                 : 'Take admin access away from ' + name + ' (' + account(u) + ')?')) return;
+          var asked = { name: name, account: account(u) };
+          if (!window.confirm(on ? T('ad.qlet', 'Let {name} ({account}) open the admin pages?\n\nThey will be able to read every expression of interest and the list of people, including email addresses.', asked)
+                                 : T('ad.qtake', 'Take admin access away from {name} ({account})?', asked))) return;
           b.disabled = true;
           auth.request('/admin/roles', { method: 'POST', body: { user_id: u.id, admin: on } }).then(function (r) {
             if (r.status === 200) u.role = r.body.role;
-            else window.alert('That did not go through. Reload the page and try again.');
+            else window.alert(T('say.reload', 'That did not go through. Reload the page and try again.'));
             drawUsers();
           }, function () { b.disabled = false; });
         });
@@ -173,6 +187,8 @@
   $('tab-users').addEventListener('click', function () { tab('users'); });
   $('eoiSearch').addEventListener('input', drawEois);
   $('eoiCsv').addEventListener('click', csv);
+  // the visitor changed the language: what this script wrote is written again
+  document.addEventListener('oxs:lang', function () { if (me) { drawEois(); drawUsers(); } });
   $('signOut').addEventListener('click', function () { auth.signOut().then(function () { window.location.href = 'login.html'; }); });
 
   // ── start ──
@@ -183,7 +199,7 @@
     $('whoVia').textContent = account(u);
     return Promise.all([auth.request('/admin/eois'), auth.request('/admin/users')]).then(function (r) {
       if (r[0].status === 403 || r[1].status === 403) {
-        $('adminWait').textContent = 'This page is for the organising team. Your account is not on it.';
+        put($('adminWait'), 'ad.notteam', 'This page is for the organising team. Your account is not on it.');
         $('adminBack').hidden = false; page.hidden = false; $('adminBody').hidden = true;
         return;
       }
@@ -197,6 +213,6 @@
   }).catch(function (e) {
     if (e && e.message === 'signed_out') { leave('login.html'); return; }
     page.hidden = false; $('adminBody').hidden = true;
-    $('adminWait').textContent = 'The admin page could not load. Check your connection and reload.';
+    put($('adminWait'), 'ad.loadfail', 'The admin page could not load. Check your connection and reload.');
   });
 })();

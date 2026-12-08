@@ -12,9 +12,20 @@
 
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var VIA = { github: 'GitHub', modelscope: 'ModelScope' };
-  var DETAILS = [['name', 'Name'], ['email', 'Email'], ['affiliation', 'Affiliation'], ['contact', 'Contact number'], ['openreview', 'OpenReview ID']];
-  var WHY = { too_long: 'Too long.', invalid: 'Not valid.' };
-  var WHY_FIELD = { email: { invalid: 'Enter a valid email address.' }, contact: { invalid: 'Enter a phone number.' } };
+  // [field, what it is called, the key of that name where it is translated]
+  var DETAILS = [['name', 'Name', 'f.name'], ['email', 'Email', 'f.email'], ['affiliation', 'Affiliation', 'f.affiliation'], ['contact', 'Contact number', 'f.contact'], ['openreview', 'OpenReview ID', null]];
+  // what is wrong with an answer: [key, English]
+  var WHY = { too_long: ['err.too_long', 'Too long.'], invalid: ['err.invalid', 'Not valid.'] };
+  var WHY_FIELD = { email: { invalid: ['err.email', 'Enter a valid email address.'] }, contact: { invalid: ['err.phone', 'Enter a phone number.'] } };
+
+  // The visitor's language (assets/prefs.js with assets/text-portal.js). The English written here is what shows
+  // when those are missing; {name} in a text is filled from values.
+  function T(key, fallback, values) {
+    if (window.OXS_T) return window.OXS_T(key, fallback, values);
+    return String(fallback).replace(/\{(\w+)\}/g, function (m, k) { return values && values[k] != null ? values[k] : m; });
+  }
+  // A line of the page that says one fixed thing keeps its key, so that it changes with the language.
+  function put(e, key, fallback) { e.setAttribute('data-i18n', key); e.textContent = T(key, fallback); }
 
   var $ = function (id) { return document.getElementById(id); };
   function el(tag, cls, text) {
@@ -25,6 +36,7 @@
   }
   function day(iso) {
     var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
+    if (m && window.OXS_PREFS && window.OXS_PREFS.date) return window.OXS_PREFS.date(m[0]);   // written the way the language does
     return m ? (+m[3]) + ' ' + MONTHS[+m[2] - 1] + ' ' + m[1] : '';
   }
   function dayOf(ms) { return ms ? day(new Date(ms).toISOString()) : ''; }
@@ -43,28 +55,29 @@
   function drawAbout() {
     var via = VIA[user.provider] || user.provider, name = shown('name'), dl = $('details'), pic = $('mePic'), initial = $('meInitial');
     $('aboutName').textContent = name;
-    $('meVia').textContent = via + ' · ' + user.login + (user.created_at ? ' · joined ' + dayOf(user.created_at) : '');
+    $('meVia').textContent = via + ' · ' + user.login + (user.created_at ? ' · ' + T('pf.joined', 'joined {date}', { date: dayOf(user.created_at) }) : '');
     initial.textContent = (name || '?').charAt(0).toUpperCase();
     if (user.avatar && /^https:\/\//.test(user.avatar) && !pic.src) {
       pic.addEventListener('load', function () { pic.hidden = false; initial.hidden = true; });
       pic.referrerPolicy = 'no-referrer'; pic.src = user.avatar;
     }
     $('meRole').hidden = !user.role;
-    $('meRole').textContent = user.role === 'owner' ? 'Owner' : 'Admin';
+    $('meRole').textContent = user.role === 'owner' ? T('role.owner', 'Owner') : T('role.admin', 'Admin');
     dl.textContent = '';
     DETAILS.forEach(function (d) {
-      var v = shown(d[0]), dd = el('dd', v ? null : 'unset', v || 'Not set');
+      var v = shown(d[0]), dd = el('dd', v ? null : 'unset', v || T('pf.notset', 'Not set'));
       // a name or email that was never saved here comes from the account they signed in with
-      if (v && !profile[d[0]]) dd.appendChild(el('small', null, 'from your ' + via + ' account'));
-      dl.appendChild(el('dt', null, d[1])); dl.appendChild(dd);
+      if (v && !profile[d[0]]) dd.appendChild(el('small', null, T('pf.from', 'from your {via} account', { via: via })));
+      dl.appendChild(el('dt', null, d[2] ? T(d[2], d[1]) : d[1])); dl.appendChild(dd);
     });
   }
   function mark(name, why) {
     var box = form.querySelector('[data-field="' + name + '"]');
     if (!box) return false;
     var err = box.querySelector('.err'), input = box.querySelector('input');
-    var msg = why ? ((WHY_FIELD[name] && WHY_FIELD[name][why]) || WHY[why] || WHY.invalid) : '';
-    err.textContent = msg; err.hidden = !msg;
+    var msg = why ? ((WHY_FIELD[name] && WHY_FIELD[name][why]) || WHY[why] || WHY.invalid) : null;
+    if (msg) put(err, msg[0], msg[1]); else { err.removeAttribute('data-i18n'); err.textContent = ''; }
+    err.hidden = !msg;
     if (msg) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
     return true;
   }
@@ -84,8 +97,8 @@
     var data = {}, submit = form.querySelector('[type=submit]'), was = submit.textContent;
     DETAILS.forEach(function (d) { data[d[0]] = form.elements[d[0]].value.trim(); mark(d[0], ''); });
     ferr.hidden = true;
-    submit.disabled = true; submit.textContent = 'Saving…';
-    function say(msg) { ferr.textContent = msg; ferr.hidden = false; }
+    submit.disabled = true; submit.textContent = T('pf.saving', 'Saving…');
+    function say(key, fallback) { put(ferr, key, fallback); ferr.hidden = false; }
     auth.request('/profile', { method: 'PUT', body: data }).then(function (r) {
       submit.disabled = false; submit.textContent = was;
       if (r.status === 200) { profile = r.body.profile || data; editing(false); drawAbout(); return; }
@@ -94,11 +107,11 @@
         Object.keys(r.body.fields).forEach(function (n) { if (mark(n, r.body.fields[n])) first = first || n; });
         if (first) { form.elements[first].focus(); return; }
       }
-      say('That did not go through. Please try again.');
+      say('say.failed', 'That did not go through. Please try again.');
     }, function (e) {
       submit.disabled = false; submit.textContent = was;
       if (e && e.message === 'signed_out') { leave(); return; }
-      say('The service could not be reached. Check your connection and try again.');
+      say('say.unreachable', 'The service could not be reached. Check your connection and try again.');
     });
   });
 
@@ -108,19 +121,20 @@
     box.textContent = '';
     eois.forEach(function (e) {
       var card = el('article', 'stage-card eoi-card'), head = el('header'), title = el('div'), acts = el('div', 'acts'), dl = el('dl', 'facts');
-      title.appendChild(el('span', 'tag tag-on', 'Stage 1 · Filed'));
+      title.appendChild(el('span', 'tag tag-on', T('pf.cardtag', 'Stage 1 · Filed')));
       title.appendChild(el('h3', null, e.dataset_name));
-      title.appendChild(el('small', null, 'Filed ' + dayOf(e.created_at) + (e.updated_at > e.created_at + 60000 ? ' · last changed ' + dayOf(e.updated_at) : '')));
+      title.appendChild(el('small', null, T('d.filed', 'Filed {date}', { date: dayOf(e.created_at) }) +
+        (e.updated_at > e.created_at + 60000 ? T('d.lastchanged', ' · last changed {date}', { date: dayOf(e.updated_at) }) : '')));
       head.appendChild(title);
       if (open1) {
-        var ed = el('a', 'link-btn', 'Edit'), rm = el('button', 'link-btn danger', 'Withdraw');
+        var ed = el('a', 'link-btn', T('b.edit', 'Edit')), rm = el('button', 'link-btn danger', T('b.withdraw', 'Withdraw'));
         ed.href = 'portal.html#edit=' + e.id;
         rm.type = 'button';
         rm.addEventListener('click', function () {
-          if (!window.confirm('Withdraw the expression of interest for "' + e.dataset_name + '"?')) return;
+          if (!window.confirm(T('q.withdraw', 'Withdraw the expression of interest for "{name}"?', { name: e.dataset_name }))) return;
           rm.disabled = true;
           auth.request('/eois/' + e.id, { method: 'DELETE' }).then(function (r) {
-            if (r.status !== 200 && r.status !== 404) { rm.disabled = false; window.alert('That did not go through. Reload the page and try again.'); return; }
+            if (r.status !== 200 && r.status !== 404) { rm.disabled = false; window.alert(T('say.reload', 'That did not go through. Reload the page and try again.')); return; }
             eois = eois.filter(function (x) { return x.id !== e.id; });
             drawEois();
           }, function (err) { rm.disabled = false; if (err && err.message === 'signed_out') leave(); });
@@ -129,7 +143,8 @@
         head.appendChild(acts);
       }
       card.appendChild(head);
-      [['Affiliation', e.affiliation], ['Contact number', e.contact], ['Simulator', (e.sim_type || []).join(', ')], ['Dataset description', e.description]].forEach(function (a) {
+      [[T('f.affiliation', 'Affiliation'), e.affiliation], [T('f.contact', 'Contact number'), e.contact], [T('f.simulator', 'Simulator'), (e.sim_type || []).join(', ')],
+       [T('f.description', 'Dataset description'), e.description]].forEach(function (a) {
         if (!a[1]) return;
         dl.appendChild(el('dt', null, a[0])); dl.appendChild(el('dd', null, a[1]));
       });
@@ -141,7 +156,7 @@
           table.appendChild(row);
         });
         dd.appendChild(table);
-        dl.appendChild(el('dt', null, 'Authors')); dl.appendChild(dd);
+        dl.appendChild(el('dt', null, T('f.authors', 'Authors'))); dl.appendChild(dd);
       }
       card.appendChild(dl);
       box.appendChild(card);
@@ -152,11 +167,14 @@
     $('eoiFirst').hidden = !open1;
     state.hidden = !!open1;
     if (!open1 && stages[0]) {
-      state.textContent = stages[0].state === 'closed' ? 'Stage 1 has closed. What you filed is kept as it is.' : 'Stage 1 is not open yet.';
+      if (stages[0].state === 'closed') put(state, 'pf.closed', 'Stage 1 has closed. What you filed is kept as it is.');
+      else put(state, 'pf.notyet', 'Stage 1 is not open yet.');
     }
   }
 
   $('signOut').addEventListener('click', function () { auth.signOut().then(function () { window.location.href = 'login.html'; }); });
+  // the visitor changed the language: what this script wrote is written again
+  document.addEventListener('oxs:lang', function () { if (user && !$('profileBody').hidden) { drawAbout(); drawEois(); } });
 
   // ── start ──
   if (!auth.open) { leave(); return; }
@@ -173,6 +191,6 @@
   }).catch(function (e) {
     if (e && e.message === 'signed_out') { leave(); return; }
     page.hidden = false;
-    $('profileWait').textContent = 'Your profile could not load. Check your connection and reload the page.';
+    put($('profileWait'), 'pf.loadfail', 'Your profile could not load. Check your connection and reload the page.');
   });
 })();

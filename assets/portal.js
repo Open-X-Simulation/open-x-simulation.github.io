@@ -17,15 +17,27 @@
   var SIMULATORS = ['Isaac Sim', 'Isaac Gym', 'Isaac Lab', 'MuJoCo', 'SAPIEN', 'Genesis', 'robosuite', 'PyBullet'];
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   // what one author is asked: [field, placeholder, longest, kind of input, what it is called aloud]
-  var PERSON = [['name', 'Full name', 120, 'text', 'Name'], ['email', 'name@lab.edu', 254, 'email', 'Email'], ['openreview', '~First_Last1', 120, 'text', 'OpenReview ID']];
+  // ... and the keys of the placeholder and of the name, where they are translated
+  var PERSON = [['name', 'Full name', 120, 'text', 'Name', 'ph.fullname', 'f.name'], ['email', 'name@lab.edu', 254, 'email', 'Email', null, 'f.email'],
+                ['openreview', '~First_Last1', 120, 'text', 'OpenReview ID', null, null]];
   var TEXT = ['dataset_name', 'affiliation', 'contact', 'description'];
   var AUTHORS_MAX = 30;
   var EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  var WHY = { required: 'Required.', too_long: 'Too long.', invalid: 'Not valid.' };
-  var WHY_FIELD = { contact: { invalid: 'Enter a phone number.' },
-                    sim_type: { required: 'Choose at least one, or name yours.' },
-                    authors: { required: 'Add at least one author.', too_many: 'That is more authors than one form takes.',
-                               rows: 'Each author needs a name and a valid email address.' } };
+  // what is wrong with an answer: [key, English]
+  var WHY = { required: ['err.required', 'Required.'], too_long: ['err.too_long', 'Too long.'], invalid: ['err.invalid', 'Not valid.'] };
+  var WHY_FIELD = { contact: { invalid: ['err.phone', 'Enter a phone number.'] },
+                    sim_type: { required: ['err.sims', 'Choose at least one, or name yours.'] },
+                    authors: { required: ['err.noauthors', 'Add at least one author.'], too_many: ['err.manyauthors', 'That is more authors than one form takes.'],
+                               rows: ['err.authorrows', 'Each author needs a name and a valid email address.'] } };
+
+  // The visitor's language (assets/prefs.js with assets/text-portal.js). The English written here is what shows
+  // when those are missing; {name} in a text is filled from values.
+  function T(key, fallback, values) {
+    if (window.OXS_T) return window.OXS_T(key, fallback, values);
+    return String(fallback).replace(/\{(\w+)\}/g, function (m, k) { return values && values[k] != null ? values[k] : m; });
+  }
+  // A line of the page that says one fixed thing keeps its key, so that it changes with the language.
+  function put(e, key, fallback) { e.setAttribute('data-i18n', key); e.textContent = T(key, fallback); }
 
   var $ = function (id) { return document.getElementById(id); };
   function el(tag, cls, text) {
@@ -37,6 +49,7 @@
   // '2027-03-01' → '1 Mar 2027'
   function day(iso) {
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+    if (m && window.OXS_PREFS && window.OXS_PREFS.date) return window.OXS_PREFS.date(m[0]);   // written the way the language does
     return m ? (+m[3]) + ' ' + MONTHS[+m[2] - 1] + ' ' + m[1] : '';
   }
   function dayOf(ms) { return day(new Date(ms).toISOString().slice(0, 10)); }
@@ -55,6 +68,7 @@
     var submit = form.querySelector('[type=submit]'), cancel = $('eoiCancel');
     var people = $('people'), personAdd = $('personAdd');
     var eois = [], stages = [], profile = {}, editing = null;   // editing: the id being changed, 0 for a new one, null when the form is shut
+    var changing = null;                          // the entry the open form is changing, null for a new one
     var sent = [];                                // the author rows as last read, in the order they were sent
 
     // ── the simulators to choose from ──
@@ -71,10 +85,10 @@
         var li = document.querySelector('.stages [data-stage="' + st.key + '"]'), card = document.querySelector('.stage-card[data-stage="' + st.key + '"]');
         if (!li) return;
         var done = st.key === 'eoi' && eois.length > 0;
-        var label = st.state === 'open' ? (st.closes ? 'Open until ' + day(st.closes) : 'Open now')
-          : st.state === 'closed' ? 'Closed'
-          : st.opens ? 'Opens ' + day(st.opens) : 'Not open yet';
-        if (done) label = eois.length === 1 ? 'Submitted' : eois.length + ' submitted';
+        var closed = T('st.closed', 'Closed'), later = st.opens ? T('st.opens', 'Opens {date}', { date: day(st.opens) }) : T('st.notyet', 'Not open yet');
+        var label = st.state === 'open' ? (st.closes ? T('st.openuntil', 'Open until {date}', { date: day(st.closes) }) : T('st.opennow', 'Open now'))
+          : st.state === 'closed' ? closed : later;
+        if (done) label = eois.length === 1 ? T('st.submitted', 'Submitted') : T('st.nsubmitted', '{n} submitted', { n: eois.length });
         li.className = (done ? 'is-done ' : '') + 'is-' + st.state;
         li.querySelector('small').textContent = label;
         li.querySelector('.n').textContent = done ? '✓' : String(i + 1);
@@ -83,12 +97,16 @@
           card.classList.toggle('is-open', st.state === 'open');
           card.classList.toggle('is-locked', st.state !== 'open');
           var tag = card.querySelector('.tag');
-          tag.textContent = 'Stage ' + (i + 1) + ' · ' + (st.state === 'open' ? 'Open' : st.state === 'closed' ? 'Closed' : st.opens ? 'Opens ' + day(st.opens) : 'Not open yet');
+          tag.removeAttribute('data-i18n');           // from here on this script writes it
+          tag.textContent = T('st.' + (i + 1), 'Stage ' + (i + 1)) + ' · ' + (st.state === 'open' ? T('st.open', 'Open') : st.state === 'closed' ? closed : later);
           tag.classList.toggle('tag-on', st.state === 'open');
         }
       });
       note.hidden = open1;
-      if (!open1 && stages[0]) note.textContent = stages[0].state === 'closed' ? 'This stage has closed. What you filed is kept as it is.' : 'This stage is not open yet.';
+      if (!open1 && stages[0]) {
+        if (stages[0].state === 'closed') put(note, 'pt.closednote', 'This stage has closed. What you filed is kept as it is.');
+        else put(note, 'pt.notyetnote', 'This stage is not open yet.');
+      }
     }
 
     // ── what has been filed ──
@@ -98,15 +116,16 @@
       eois.forEach(function (e) {
         var item = el('div', 'eoi-item'), text = el('div'), acts = el('div', 'acts'), n = (e.authors || []).length;
         text.appendChild(el('b', null, e.dataset_name));
-        text.appendChild(el('p', null, [e.affiliation, (e.sim_type || []).join(', '), n === 1 ? '1 author' : n + ' authors'].filter(Boolean).join('  ·  ')));
-        text.appendChild(el('small', null, 'Filed ' + dayOf(e.created_at) + (e.updated_at > e.created_at + 60000 ? ', changed ' + dayOf(e.updated_at) : '')));
+        text.appendChild(el('p', null, [e.affiliation, (e.sim_type || []).join(', '), n === 1 ? T('pt.author1', '1 author') : T('pt.authorn', '{n} authors', { n: n })].filter(Boolean).join('  ·  ')));
+        text.appendChild(el('small', null, T('d.filed', 'Filed {date}', { date: dayOf(e.created_at) }) +
+          (e.updated_at > e.created_at + 60000 ? T('d.changed', ', changed {date}', { date: dayOf(e.updated_at) }) : '')));
         item.appendChild(text);
         if (open1) {
-          var ed = el('button', 'link-btn', 'Edit'), rm = el('button', 'link-btn danger', 'Withdraw');
+          var ed = el('button', 'link-btn', T('b.edit', 'Edit')), rm = el('button', 'link-btn danger', T('b.withdraw', 'Withdraw'));
           ed.type = rm.type = 'button';
           ed.addEventListener('click', function () { openForm(e); });
           rm.addEventListener('click', function () {
-            if (!window.confirm('Withdraw the expression of interest for "' + e.dataset_name + '"?')) return;
+            if (!window.confirm(T('q.withdraw', 'Withdraw the expression of interest for "{name}"?', { name: e.dataset_name }))) return;
             rm.disabled = true;
             auth.request('/eois/' + e.id, { method: 'DELETE' }).then(function (r) {
               if (r.status !== 200 && r.status !== 404) { rm.disabled = false; return; }
@@ -136,8 +155,12 @@
       all.forEach(function (row, i) {
         row.querySelector('.n').textContent = String(i + 1);
         row.querySelector('.x').hidden = all.length === 1;
-        row.querySelector('.x').setAttribute('aria-label', 'Remove author ' + (i + 1));
-        PERSON.forEach(function (d) { row.querySelector('[data-person="' + d[0] + '"]').setAttribute('aria-label', d[4] + ' of author ' + (i + 1)); });
+        row.querySelector('.x').setAttribute('aria-label', T('pt.removeauthor', 'Remove author {n}', { n: i + 1 }));
+        PERSON.forEach(function (d) {
+          var input = row.querySelector('[data-person="' + d[0] + '"]');
+          input.placeholder = d[5] ? T(d[5], d[1]) : d[1];
+          input.setAttribute('aria-label', T('pt.fieldof', '{field} of author {n}', { field: d[6] ? T(d[6], d[4]) : d[4], n: i + 1 }));
+        });
       });
       personAdd.hidden = all.length >= AUTHORS_MAX;
     }
@@ -163,8 +186,8 @@
       var box = form.querySelector('[data-field="' + name + '"]');
       if (!box) return false;
       var err = box.querySelector('.err'), input = name === 'authors' || name === 'sim_type' ? null : box.querySelector('input, textarea');
-      var msg = why ? ((WHY_FIELD[name] && WHY_FIELD[name][why]) || WHY[why] || WHY.invalid) : '';
-      if (err) { err.textContent = msg; err.hidden = !msg; }
+      var msg = why ? ((WHY_FIELD[name] && WHY_FIELD[name][why]) || WHY[why] || WHY.invalid) : null;
+      if (err) { if (msg) put(err, msg[0], msg[1]); else { err.removeAttribute('data-i18n'); err.textContent = ''; } err.hidden = !msg; }
       if (input) { if (msg) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid'); }
       return true;
     }
@@ -213,13 +236,18 @@
       var team = e && e.authors && e.authors.length ? e.authors
         : [{ name: profile.name || user.name || user.login || '', email: profile.email || user.email || '', openreview: profile.openreview || '' }];
       team.forEach(addPerson);
-      $('eoiFormTitle').textContent = e ? 'Change “' + e.dataset_name + '”' : eois.length ? 'Another dataset' : 'Your dataset';
-      submit.textContent = e ? 'Save changes' : 'Submit expression of interest';
+      changing = e || null; titles();
       cancel.hidden = !e && !eois.length;
       form.hidden = false; add.hidden = true;
       if (e || eois.length) { form.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
     }
     function closeForm() { editing = null; form.hidden = true; }
+    // what the open form is called and what its button says
+    function titles() {
+      $('eoiFormTitle').textContent = changing ? T('pt.change', 'Change “{name}”', { name: changing.dataset_name })
+        : eois.length ? T('pt.another', 'Another dataset') : T('pt.yours', 'Your dataset');
+      if (!submit.disabled) submit.textContent = changing ? T('pt.save', 'Save changes') : T('pt.submit', 'Submit expression of interest');
+    }
 
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
@@ -234,7 +262,7 @@
       });
       if (bad) { focusField(bad); return; }
       var was = submit.textContent, id = editing;
-      submit.disabled = true; submit.textContent = 'Sending…';
+      submit.disabled = true; submit.textContent = T('pt.sending', 'Sending…');
       auth.request(id ? '/eois/' + id : '/eois', { method: id ? 'PUT' : 'POST', body: data }).then(function (r) {
         submit.disabled = false; submit.textContent = was;
         if (r.status === 200 || r.status === 201) {
@@ -254,18 +282,18 @@
           });
           if (first) { focusField(first); return; }
           // the service asked for something this page does not show: this is an old copy of the page
-          say('This page is out of date. Reload it and try again.'); return;
+          say('say.outdated', 'This page is out of date. Reload it and try again.'); return;
         }
-        say(r.status === 403 ? 'This stage is not open, so nothing can be filed or changed right now.'
-          : r.body && r.body.error === 'too_many' ? 'That is the most one account can file. Write to us if you need more.'
-          : 'That did not go through. Please try again.');
+        if (r.status === 403) say('say.closed', 'This stage is not open, so nothing can be filed or changed right now.');
+        else if (r.body && r.body.error === 'too_many') say('say.most', 'That is the most one account can file. Write to us if you need more.');
+        else say('say.failed', 'That did not go through. Please try again.');
       }, function (e) {
         submit.disabled = false; submit.textContent = was;
         if (e && e.message === 'signed_out') { window.location.replace('login.html'); return; }
-        say('The service could not be reached. Check your connection and try again.');
+        say('say.unreachable', 'The service could not be reached. Check your connection and try again.');
       });
     });
-    function say(msg) { ferr.textContent = msg; ferr.hidden = false; }
+    function say(key, fallback) { put(ferr, key, fallback); ferr.hidden = false; }
     function focusField(name) {
       var box = form.querySelector('[data-field="' + name + '"]');
       if (!box) return;
@@ -275,6 +303,12 @@
     }
     cancel.addEventListener('click', function () { closeForm(); draw(); });
     add.addEventListener('click', function () { openForm(null); });
+    // the visitor changed the language: what this script wrote is written again
+    document.addEventListener('oxs:lang', function () {
+      if (!stages.length) return;
+      drawStages(); drawList(); renumber();
+      if (editing !== null) titles();
+    });
 
     // ── start ──
     auth.request('/eois').then(function (r) {
@@ -294,7 +328,7 @@
       }
     }).catch(function (e) {
       if (e && e.message === 'signed_out') { window.location.replace('login.html'); return; }
-      $('stagesWait').textContent = 'The portal could not load your details. Check your connection and reload the page.';
+      put($('stagesWait'), 'pt.loadfail', 'The portal could not load your details. Check your connection and reload the page.');
     });
   };
 })();

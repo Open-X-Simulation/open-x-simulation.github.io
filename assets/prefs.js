@@ -6,10 +6,13 @@
      used when it is one of the six, English otherwise.
      ?lang=xx and ?theme=light|dark in the address choose as well (and are remembered).
      The English text is in the HTML. An element with data-i18n="key" gets the text of that key, and
-     data-i18n-attr="attribute:key; attribute:key" sets attributes. Scripts ask OXS_T(key, fallback) and may listen
-     for 'oxs:lang' on document. Brand and product names (Open X-Simulation, MuJoCo, GitHub, ...) are not translated.
+     data-i18n-attr="attribute:key; attribute:key" sets attributes. Scripts ask OXS_T(key, fallback, values) ({name}
+     in the text is filled from values) and may listen for 'oxs:lang' on document; OXS_PREFS.date(...) writes a day
+     the way the language does. Brand and product names (Open X-Simulation, MuJoCo, GitHub, ...) are not translated.
+     The words of the home page and the sign-in page are below; the signed-in pages bring their own
+     (assets/text-portal.js, through OXS_PREFS.add).
    - The two controls are put into the nav here, so every page gets the same ones. The language menu only appears on
-     pages that have translated text (the portal and the admin page are in English).
+     pages that have translated text.
    This file is loaded in <head>, before the page is drawn, so neither the theme nor the language flashes. */
 (function () {
   'use strict';
@@ -328,11 +331,33 @@
     return 'en';
   }
   var lang = guess();
-  function T(key, fallback) {
+  function fill(text, values) {
+    if (!values || text == null) return text;
+    return String(text).replace(/\{(\w+)\}/g, function (m, k) { return values[k] != null ? values[k] : m; });
+  }
+  function T(key, fallback, values) {
     var d = TEXT[lang];
-    if (d && d[key] != null) return d[key];
-    if (TEXT.en[key] != null) return TEXT.en[key];
-    return fallback != null ? fallback : key;
+    if (d && d[key] != null) return fill(d[key], values);
+    if (TEXT.en[key] != null) return fill(TEXT.en[key], values);
+    return fallback != null ? fill(fallback, values) : key;
+  }
+  // More words, from a page's own file: { en: { key: text }, zh: { ... }, ... }
+  function add(more) {
+    Object.keys(more || {}).forEach(function (id) {
+      if (!TEXT[id]) return;
+      Object.keys(more[id]).forEach(function (k) { TEXT[id][k] = more[id][k]; });
+    });
+    if (document.readyState !== 'loading') paintLang();
+  }
+  // A day the way the language writes it: '2027-03-01' or a time in ms → '1 Mar 2027', '2027年3月1日', '1 mars 2027'
+  var DATE_TAG = { en: 'en-GB', zh: 'zh-CN', fr: 'fr-FR', ja: 'ja-JP', es: 'es-ES', ko: 'ko-KR' };
+  function date(v) {
+    var d = null, m;
+    if (typeof v === 'number') d = new Date(v);
+    else if ((m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v || ''))) d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+    if (!d || isNaN(d.getTime())) return '';
+    try { return d.toLocaleDateString(DATE_TAG[lang] || 'en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }); }
+    catch (e) { return d.toISOString().slice(0, 10); }
   }
   function paintLang() {
     var L = known(lang);
@@ -432,6 +457,7 @@
     theme: function () { return theme; }, setTheme: setTheme,
     lang: function () { return lang; }, setLang: setLang,
     langs: LANGS.map(function (L) { return L.id; }),
+    add: add, date: date,
     paint: paintLang          // for a script that has just put new [data-i18n] elements on the page
   };
 })();
