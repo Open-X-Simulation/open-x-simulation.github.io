@@ -285,7 +285,7 @@ function stages(env) {
 const EOI_FIELDS = {
   dataset_name: { max: 80, required: true },
   affiliation: { max: 300, required: true },
-  contact: { max: 40, required: true, phone: true },          // a number to reach the team on
+  contact: { max: 254, required: true, email: true },         // an address to reach the team on (a phone number until 2026-12-08: old entries may hold one)
   sim_type: { list: true, required: true },                   // the simulators the data comes from
   description: { max: 2000, required: true },
   authors: { people: true },                                  // one entry per person: name, email, OpenReview ID
@@ -297,8 +297,7 @@ function readText(v, rule) {
   v = typeof v === 'string' ? v.trim() : '';
   const why = v.length > rule.max ? 'too_long'
     : rule.required && !v ? 'required'
-    : v && rule.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? 'invalid'
-    : v && rule.phone && (v.match(/\d/g) || []).length < 5 ? 'invalid' : null;
+    : v && rule.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? 'invalid' : null;
   return [v, why];
 }
 // A problem with one person is reported as 'authors.<row>.<field>', the row being its place in what was sent.
@@ -371,7 +370,7 @@ async function eois(request, env, method, id) {
 }
 
 // ── the profile: a contributor's own details ──
-const PROFILE_FIELDS = { name: { max: 120 }, email: { max: 254, email: true }, affiliation: { max: 300 }, contact: { max: 40, phone: true }, openreview: { max: 120 } };
+const PROFILE_FIELDS = { name: { max: 120 }, email: { max: 254, email: true }, affiliation: { max: 300 }, openreview: { max: 120 } };
 function profileOut(stored) {
   let data = {};
   try { data = JSON.parse(stored || '{}') || {}; } catch (e) {}

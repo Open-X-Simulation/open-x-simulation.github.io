@@ -249,7 +249,7 @@ if (import.meta.url === new URL(process.argv[1], 'file://').href) {
     const as = (t) => ({ Authorization: 'Bearer ' + t });
     const send = (env, method, path, token, body) => call(env, path, { method, body: body ? JSON.stringify(body) : undefined, headers: { 'Content-Type': 'application/json', ...as(token) } });
     const ada = { name: ' Ada Lovelace ', email: 'ada@lab.example', openreview: '~Ada_Lovelace1' }, bab = { name: 'B. Babbage', email: 'bab@lab.example', openreview: '' };
-    const good = { dataset_name: ' KitchenSim-200 ', affiliation: 'Example University', contact: ' +61 400 000 000 ', sim_type: ['MuJoCo', ' Isaac Lab ', 'MuJoCo', ''],
+    const good = { dataset_name: ' KitchenSim-200 ', affiliation: 'Example University', contact: ' team@lab.example ', sim_type: ['MuJoCo', ' Isaac Lab ', 'MuJoCo', ''],
       description: 'Pick and place in kitchens.', authors: [ada, { name: '', email: ' ', openreview: '' }, bab],
       admin: true, status: 'approved', lead: 'x', completion: '2027-03-01' };
 
@@ -264,7 +264,7 @@ if (import.meta.url === new URL(process.argv[1], 'file://').href) {
     eq(r.status, 201, 'a complete form is accepted');
     eq(j.eoi.dataset_name, 'KitchenSim-200', 'text is trimmed');
     eq(JSON.stringify(j.eoi.sim_type), '["MuJoCo","Isaac Lab"]', 'lists are tidied (trimmed, no repeats, no blanks)');
-    eq(j.eoi.contact, '+61 400 000 000', 'the contact number is kept as typed');
+    eq(j.eoi.contact, 'team@lab.example', 'the contact email is kept, trimmed');
     eq(JSON.stringify(j.eoi.authors), '[{"name":"Ada Lovelace","email":"ada@lab.example","openreview":"~Ada_Lovelace1"},{"name":"B. Babbage","email":"bab@lab.example","openreview":""}]', 'one entry per person: name, email and OpenReview ID together; an empty row is not a person');
     ok(!('admin' in j.eoi) && !('status' in j.eoi) && !('lead' in j.eoi) && !('completion' in j.eoi), 'fields that are not part of the form are dropped');
     const id = j.eoi.id;
@@ -277,8 +277,8 @@ if (import.meta.url === new URL(process.argv[1], 'file://').href) {
     };
     await bad({ dataset_name: '  ' }, 'dataset_name', 'required', 'a blank name is refused');
     await bad({ affiliation: '' }, 'affiliation', 'required', 'so is a missing affiliation');
-    await bad({ contact: '' }, 'contact', 'required', 'and a missing contact number');
-    await bad({ contact: 'call me' }, 'contact', 'invalid', 'a contact number has to be a number');
+    await bad({ contact: '' }, 'contact', 'required', 'and a missing contact email');
+    await bad({ contact: '+61 400 000 000' }, 'contact', 'invalid', 'the contact has to be an email address, not a phone number');
     await bad({ sim_type: [] }, 'sim_type', 'required', 'at least one simulator');
     await bad({ sim_type: 'MuJoCo' }, 'sim_type', 'required', 'a list has to be a list');
     await bad({ description: 'x'.repeat(2001) }, 'description', 'too_long', 'over-long text is refused, not cut');
@@ -332,19 +332,17 @@ if (import.meta.url === new URL(process.argv[1], 'file://').href) {
     eq((await send('GET', '/profile')).status, 401, 'reading it needs a session');
     eq((await send('PUT', '/profile', null, { name: 'x' })).status, 401, 'so does changing it');
     let j = await (await send('GET', '/profile', a)).json();
-    eq(JSON.stringify(j.profile), '{"name":"","email":"","affiliation":"","contact":"","openreview":""}', 'empty until somebody fills it in');
+    eq(JSON.stringify(j.profile), '{"name":"","email":"","affiliation":"","openreview":""}', 'empty until somebody fills it in');
     let r = await send('PUT', '/profile', a, { name: ' Ada Lovelace ', email: 'ada@lab.example', affiliation: 'Example University', contact: '+61 400 000 000', openreview: '~Ada_Lovelace1', role: 'owner', id: 99 });
     j = await r.json();
     eq(r.status, 200, 'a profile is saved');
-    eq(JSON.stringify(j.profile), '{"name":"Ada Lovelace","email":"ada@lab.example","affiliation":"Example University","contact":"+61 400 000 000","openreview":"~Ada_Lovelace1"}', 'tidied, and nothing beyond its own fields is kept');
+    eq(JSON.stringify(j.profile), '{"name":"Ada Lovelace","email":"ada@lab.example","affiliation":"Example University","openreview":"~Ada_Lovelace1"}', 'tidied, and nothing beyond its own fields is kept (a contact number is no longer one of them)');
     eq((await (await send('GET', '/profile', a)).json()).profile.affiliation, 'Example University', 'it is there on the next read');
     eq((await (await send('GET', '/profile', b)).json()).profile.name, '', "somebody else's stays their own");
-    eq((await (await send('GET', '/eois', a)).json()).profile.contact, '+61 400 000 000', 'the portal gets it along with the forms');
+    eq((await (await send('GET', '/eois', a)).json()).profile.email, 'ada@lab.example', 'the portal gets it along with the forms');
     eq((await (await send('GET', '/me', a)).json()).user.role || null, null, 'a profile cannot give its owner a role');
     r = await send('PUT', '/profile', a, { name: 'Ada', email: 'not-an-address' }); j = await r.json();
     ok(r.status === 400 && j.fields.email === 'invalid', 'a malformed email is refused');
-    r = await send('PUT', '/profile', a, { contact: 'call me' }); j = await r.json();
-    ok(r.status === 400 && j.fields.contact === 'invalid', 'so is a contact number that is not a number');
     r = await send('PUT', '/profile', a, { affiliation: 'x'.repeat(301) }); j = await r.json();
     ok(r.status === 400 && j.fields.affiliation === 'too_long', 'and over-long text');
     eq((await send('PUT', '/profile', a, null)).status, 400, 'no body at all');
@@ -375,7 +373,7 @@ if (import.meta.url === new URL(process.argv[1], 'file://').href) {
     eq((await (await get('/me', owner.t)).json()).user.role, 'owner', '/me tells an owner so');
     eq((await (await get('/me', visitor.t)).json()).user.role, null, 'and nobody else');
 
-    await post(open, '/eois', { dataset_name: 'Visible to the team', affiliation: 'Lab', contact: '+61 400 000 001', sim_type: ['Genesis'], description: 'd', authors: [{ name: 'V', email: 'v@lab.example', openreview: '' }] }, { Authorization: 'Bearer ' + visitor.t });
+    await post(open, '/eois', { dataset_name: 'Visible to the team', affiliation: 'Lab', contact: 'v@lab.example', sim_type: ['Genesis'], description: 'd', authors: [{ name: 'V', email: 'v@lab.example', openreview: '' }] }, { Authorization: 'Bearer ' + visitor.t });
     let r = await get('/admin/eois', owner.t), j = await r.json();
     eq(r.status, 200, 'an owner can read what was filed');
     const mine = j.eois.find((e) => e.dataset_name === 'Visible to the team');

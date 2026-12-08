@@ -1,6 +1,6 @@
 /* The profile page (profile.html): who the signed-in person is and what they filed.
 
-   Two things live here. Their details (name, email, affiliation, contact number, OpenReview ID): all optional, kept by
+   Two things live here. Their details (name, email, affiliation, OpenReview ID): all optional, kept by
    the sign-in service, used to fill in the forms they start and shown to the organising team. And every expression of
    interest they filed, in full; changing one happens in the portal's form (portal.html#edit=<id>), withdrawing one
    happens here. Everything typed by people is put on the page as text, never as markup. */
@@ -13,10 +13,10 @@
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var VIA = { github: 'GitHub', modelscope: 'ModelScope' };
   // [field, what it is called, the key of that name where it is translated]
-  var DETAILS = [['name', 'Name', 'f.name'], ['email', 'Email', 'f.email'], ['affiliation', 'Affiliation', 'f.affiliation'], ['contact', 'Contact number', 'f.contact'], ['openreview', 'OpenReview ID', null]];
+  var DETAILS = [['name', 'Name', 'f.name'], ['email', 'Email', 'f.email'], ['affiliation', 'Affiliation', 'f.affiliation'], ['openreview', 'OpenReview ID', null]];
   // what is wrong with an answer: [key, English]
   var WHY = { too_long: ['err.too_long', 'Too long.'], invalid: ['err.invalid', 'Not valid.'] };
-  var WHY_FIELD = { email: { invalid: ['err.email', 'Enter a valid email address.'] }, contact: { invalid: ['err.phone', 'Enter a phone number.'] } };
+  var WHY_FIELD = { email: { invalid: ['err.email', 'Enter a valid email address.'] } };
 
   // The visitor's language (assets/prefs.js with assets/text-portal.js). The English written here is what shows
   // when those are missing; {name} in a text is filled from values.
@@ -143,7 +143,7 @@
         head.appendChild(acts);
       }
       card.appendChild(head);
-      [[T('f.affiliation', 'Affiliation'), e.affiliation], [T('f.contact', 'Contact number'), e.contact], [T('f.simulator', 'Simulator'), (e.sim_type || []).join(', ')],
+      [[T('f.affiliation', 'Affiliation'), e.affiliation], [T('f.contact', 'Contact email'), e.contact], [T('f.simulator', 'Simulator'), (e.sim_type || []).join(', ')],
        [T('f.description', 'Dataset description'), e.description]].forEach(function (a) {
         if (!a[1]) return;
         dl.appendChild(el('dt', null, a[0])); dl.appendChild(el('dd', null, a[1]));

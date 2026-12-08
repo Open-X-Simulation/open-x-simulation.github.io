@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="assets/pages.css?v=20261208x">
 <link rel="stylesheet" href="assets/theme.css?v=20261208z4">
 <script src="assets/prefs.js?v=20261208z4"></script>
-<script src="assets/text-portal.js?v=20261208z2"></script>
+<script src="assets/text-portal.js?v=20261208z5"></script>
 </head>
 <body class="sub">
 
@@ -63,8 +63,8 @@
 
         <label class="field" data-field="affiliation"><span data-i18n="f.affiliation">Affiliation</span>
           <input name="affiliation" maxlength="300" autocomplete="organization" placeholder="University, lab or company" data-i18n-attr="placeholder:ph.affiliation" required><small class="err" hidden></small></label>
-        <label class="field" data-field="contact"><span data-i18n="f.contact">Contact number</span>
-          <input name="contact" type="tel" maxlength="40" autocomplete="tel" placeholder="With the country code" data-i18n-attr="placeholder:ph.contact" required><small class="err" hidden></small></label>
+        <label class="field" data-field="contact"><span data-i18n="f.contact">Contact email</span>
+          <input name="contact" type="email" maxlength="254" autocomplete="email" placeholder="name@lab.edu" required><small class="err" hidden></small></label>
 
         <div class="field full" data-field="sim_type" role="group" aria-labelledby="simLabel"><span id="simLabel" data-i18n="f.simulator">Simulator</span>
           <div class="chips" id="simChips"></div>
@@ -105,7 +105,7 @@
 </main>
 
 <script src="assets/auth.js?v=20261208z4"></script>
-<script src="assets/portal.js?v=20261208z2"></script>
+<script src="assets/portal.js?v=20261208z5"></script>
 <script src="assets/pages.js?v=20261208y"></script>
 </body>
 </html>

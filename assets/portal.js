@@ -8,7 +8,7 @@
    one; and somebody who was sent to sign in from profile.html or admin.html lands here first (the sign-in service
    always returns to this page) and is passed on to where they were going.
 
-   The form is kept short on purpose: dataset name, affiliation, contact number, simulator, description, and the
+   The form is kept short on purpose: dataset name, affiliation, contact email, simulator, description, and the
    authors, one row per person (name, email, OpenReview ID). The service checks the same fields (EOI_FIELDS in
    backend/src/worker.js). */
 (function () {
@@ -25,7 +25,7 @@
   var EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   // what is wrong with an answer: [key, English]
   var WHY = { required: ['err.required', 'Required.'], too_long: ['err.too_long', 'Too long.'], invalid: ['err.invalid', 'Not valid.'] };
-  var WHY_FIELD = { contact: { invalid: ['err.phone', 'Enter a phone number.'] },
+  var WHY_FIELD = { contact: { invalid: ['err.email', 'Enter a valid email address.'] },
                     sim_type: { required: ['err.sims', 'Choose at least one, or name yours.'] },
                     authors: { required: ['err.noauthors', 'Add at least one author.'], too_many: ['err.manyauthors', 'That is more authors than one form takes.'],
                                rows: ['err.authorrows', 'Each author needs a name and a valid email address.'] } };
@@ -230,6 +230,7 @@
       form.reset(); clearMarks();
       // a new form starts from the profile (profile.html), an old one from what was filed
       TEXT.forEach(function (n) { f[n].value = (e ? e[n] : profile[n]) || ''; });
+      if (!e) f.contact.value = profile.email || user.email || '';     // the contact email starts as their own address
       writeSims((e && e.sim_type) || []);
       people.textContent = '';
       // a new form starts with the person filling it in as the first author
@@ -256,6 +257,7 @@
       ['dataset_name', 'affiliation', 'contact', 'sim_type', 'description', 'authors'].forEach(function (n) {
         if (!data[n] || !data[n].length) { mark(n, 'required'); bad = bad || n; }
       });
+      if (data.contact && !EMAIL.test(data.contact)) { mark('contact', 'invalid'); bad = bad || 'contact'; }
       data.authors.forEach(function (p, i) {
         if (!p.name) { markPerson(i, 'name'); bad = bad || 'authors'; }
         if (!EMAIL.test(p.email)) { markPerson(i, 'email'); bad = bad || 'authors'; }

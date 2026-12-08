@@ -273,7 +273,8 @@ status, and the times of the first and the latest sign-in. Session tokens are st
 after 30 days. The provider's access token is used once to read the profile and is not stored.
 
 Per account, if the person fills it in on `profile.html` (table `profiles`, all optional): name, email address,
-affiliation, contact number, OpenReview ID. It fills in the forms they start afterwards and is shown to the
-organising team on the admin page. Per expression of interest (table `eois`): the form as filed (`EOI_FIELDS`).
+affiliation, OpenReview ID. It fills in the forms they start afterwards and is shown to the
+organising team on the admin page. Per expression of interest (table `eois`): the form as filed (`EOI_FIELDS`);
+its `contact` is an email address (entries filed before 2026-12-08 may hold a phone number there).
 
 GitHub and ModelScope accounts are kept apart: the same person signing in with both is two rows.

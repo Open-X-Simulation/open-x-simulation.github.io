@@ -14,7 +14,7 @@
   var VIA = { github: 'GitHub', modelscope: 'ModelScope' };
   // the plain answers of a form, in the order of the form: [field, heading, the key of the heading on the page].
   // The authors come after them, one per person. The CSV file keeps the English headings whatever the language.
-  var ANSWERS = [['dataset_name', 'Dataset name', 'f.dataset'], ['affiliation', 'Affiliation', 'f.affiliation'], ['contact', 'Contact number', 'f.contact'],
+  var ANSWERS = [['dataset_name', 'Dataset name', 'f.dataset'], ['affiliation', 'Affiliation', 'f.affiliation'], ['contact', 'Contact email', 'f.contact'],
                  ['sim_type', 'Simulator', 'f.simulator'], ['description', 'Dataset description', 'f.description']];
   var PERSON = [['name', 'name'], ['email', 'email'], ['openreview', 'OpenReview ID']];
 
@@ -76,7 +76,9 @@
         if (!v) return;
         dl.appendChild(el('dt', null, T(a[2], a[1])));
         var dd = el('dd');
-        if (a[0] === 'contact' && /\d/.test(v)) { var t = el('a', null, v); t.href = 'tel:' + v.replace(/[^\d+]/g, ''); dd.appendChild(t); }
+        // an email address; entries filed before the form asked for one may hold a phone number
+        if (a[0] === 'contact' && /^[^\s@]+@[^\s@]+$/.test(v)) { var t = el('a', null, v); t.href = 'mailto:' + v; dd.appendChild(t); }
+        else if (a[0] === 'contact' && /\d/.test(v)) { var t2 = el('a', null, v); t2.href = 'tel:' + v.replace(/[^\d+]/g, ''); dd.appendChild(t2); }
         else dd.textContent = v;
         dl.appendChild(dd);
       });
@@ -146,7 +148,6 @@
       tr.appendChild(el('td', 'mono', account(u)));
       var mail = el('td');
       if (email) { var a = el('a', null, email); a.href = 'mailto:' + email; mail.appendChild(a); } else mail.appendChild(el('span', 'dim', '—'));
-      if (pr.contact) mail.appendChild(el('small', null, pr.contact));
       if (pr.openreview) mail.appendChild(el('small', null, pr.openreview));
       tr.appendChild(mail);
       tr.appendChild(el('td', 'nowrap', dayOf(u.created_at)));
