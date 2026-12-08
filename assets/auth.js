@@ -152,6 +152,7 @@
       pic.appendChild(img);
     }
     head.textContent = who.name || who.login || '';
+    head.setAttribute('translate', 'no');                               // a name stays as it is written when a browser translates the page
     if (who.login && who.name) { var small = document.createElement('small'); small.textContent = who.login; head.appendChild(small); }
     if (head.textContent) list.appendChild(head);
     items.forEach(function (n) { list.appendChild(n); });

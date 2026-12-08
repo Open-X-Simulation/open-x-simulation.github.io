@@ -46,6 +46,9 @@
     if (text !== undefined) e.textContent = text;
     return e;
   }
+  // What people typed (names, affiliations, dataset and simulator names, addresses) stays as they wrote it: a
+  // browser's page translator is told to leave it alone.
+  function raw(tag, cls, text) { var e = el(tag, cls, text); e.setAttribute('translate', 'no'); e.classList.add('notranslate'); return e; }
   // '2027-03-01' → '1 Mar 2027'
   function day(iso) {
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
@@ -115,8 +118,11 @@
       list.textContent = '';
       eois.forEach(function (e) {
         var item = el('div', 'eoi-item'), text = el('div'), acts = el('div', 'acts'), n = (e.authors || []).length;
-        text.appendChild(el('b', null, e.dataset_name));
-        text.appendChild(el('p', null, [e.affiliation, (e.sim_type || []).join(', '), n === 1 ? T('pt.author1', '1 author') : T('pt.authorn', '{n} authors', { n: n })].filter(Boolean).join('  ·  ')));
+        text.appendChild(raw('b', null, e.dataset_name));
+        var line = el('p'), theirs = [e.affiliation, (e.sim_type || []).join(', ')].filter(Boolean).join('  ·  ');
+        if (theirs) line.appendChild(raw('span', null, theirs + '  ·  '));
+        line.appendChild(document.createTextNode(n === 1 ? T('pt.author1', '1 author') : T('pt.authorn', '{n} authors', { n: n })));
+        text.appendChild(line);
         text.appendChild(el('small', null, T('d.filed', 'Filed {date}', { date: dayOf(e.created_at) }) +
           (e.updated_at > e.created_at + 60000 ? T('d.changed', ', changed {date}', { date: dayOf(e.updated_at) }) : '')));
         item.appendChild(text);

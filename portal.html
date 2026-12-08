@@ -35,7 +35,7 @@
         <p class="eyebrow" data-i18n="p.eyebrow">Contributors</p>
         <h1 data-i18n="pt.h">Your contribution</h1>
       </div>
-      <a class="me" href="profile.html" title="Your profile" data-i18n-attr="title:p.yourprofile"><img id="whoPic" alt="" width="34" height="34" hidden><span><span data-i18n="p.signedin">Signed in as</span> <b id="who"></b><small id="whoVia"></small></span></a>
+      <a class="me" href="profile.html" title="Your profile" data-i18n-attr="title:p.yourprofile"><img id="whoPic" alt="" width="34" height="34" hidden><span><span data-i18n="p.signedin">Signed in as</span> <b id="who" translate="no"></b><small id="whoVia" translate="no"></small></span></a>
     </div>
 
     <!-- The three stages. assets/portal.js fills in which are open (the sign-in service decides) and what was filed.
@@ -68,7 +68,7 @@
           <input name="contact" type="email" maxlength="254" autocomplete="email" placeholder="name@lab.edu" required><small class="err" hidden></small></label>
 
         <div class="field full" data-field="sim_type" role="group" aria-labelledby="simLabel"><span id="simLabel" data-i18n="f.simulator">Simulator</span>
-          <div class="chips" id="simChips"></div>
+          <div class="chips" id="simChips" translate="no"></div>
           <input name="sim_type_other" maxlength="200" autocomplete="off" placeholder="Others, separated by commas" aria-label="Other simulators" data-i18n-attr="placeholder:ph.others; aria-label:ph.othersaria"><small class="err" hidden></small></div>
 
         <label class="field full" data-field="description"><span data-i18n="f.description">Dataset description</span>
@@ -93,8 +93,8 @@
   </div>
 </main>
 
-<script src="assets/auth.js?v=20261208z8"></script>
-<script src="assets/portal.js?v=20261208za"></script>
+<script src="assets/auth.js?v=20261208zb"></script>
+<script src="assets/portal.js?v=20261208zb"></script>
 <script src="assets/pages.js?v=20261208y"></script>
 </body>
 </html>

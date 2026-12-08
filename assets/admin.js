@@ -34,6 +34,9 @@
     if (text !== undefined && text !== null) e.textContent = text;
     return e;
   }
+  // What people typed (names, affiliations, dataset and simulator names, addresses) stays as they wrote it: a
+  // browser's page translator is told to leave it alone.
+  function raw(tag, cls, text) { var e = el(tag, cls, text); e.setAttribute('translate', 'no'); e.classList.add('notranslate'); return e; }
   function day(iso) {
     var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
     if (m && window.OXS_PREFS && window.OXS_PREFS.date) return window.OXS_PREFS.date(m[0]);   // written the way the language does
@@ -65,17 +68,17 @@
       if (!matches(e, q)) return;
       n++;
       var tr = el('tr', 'row'), more = el('tr', 'more'), cell = el('td'), dl = el('dl'), team = authors(e), who = el('td');
-      who.appendChild(el('span', null, team.length ? team[0].name : ''));
+      who.appendChild(raw('span', null, team.length ? team[0].name : ''));
       if (team.length > 1) who.appendChild(el('small', null, T('ad.more', '+ {n} more', { n: team.length - 1 })));
-      [el('td', 'strong', e.dataset_name), el('td', null, e.affiliation), el('td', 'nowrap', e.contact), el('td', null, show(e.sim_type)), who,
-       el('td', 'nowrap', dayOf(e.created_at)), el('td', 'mono', account(e.account))].forEach(function (td) { tr.appendChild(td); });
+      [raw('td', 'strong', e.dataset_name), raw('td', null, e.affiliation), raw('td', 'nowrap', e.contact), raw('td', null, show(e.sim_type)), who,
+       el('td', 'nowrap', dayOf(e.created_at)), raw('td', 'mono', account(e.account))].forEach(function (td) { tr.appendChild(td); });
       tr.tabIndex = 0; tr.setAttribute('aria-expanded', 'false');
       cell.colSpan = 7;
       ANSWERS.forEach(function (a) {
         var v = show(e[a[0]]);
         if (!v) return;
         dl.appendChild(el('dt', null, T(a[2], a[1])));
-        var dd = el('dd');
+        var dd = raw('dd');
         // an email address; entries filed before the form asked for one may hold a phone number
         if (a[0] === 'contact' && /^[^\s@]+@[^\s@]+$/.test(v)) { var t = el('a', null, v); t.href = 'mailto:' + v; dd.appendChild(t); }
         else if (a[0] === 'contact' && /\d/.test(v)) { var t2 = el('a', null, v); t2.href = 'tel:' + v.replace(/[^\d+]/g, ''); dd.appendChild(t2); }
@@ -83,7 +86,7 @@
         dl.appendChild(dd);
       });
       if (team.length) {
-        var dd = el('dd'), table = el('table');
+        var dd = el('dd'), table = raw('table');
         team.forEach(function (p, i) {
           var row = el('tr'), mail = el('td'), m = el('a', null, p.email);
           m.href = 'mailto:' + p.email; mail.appendChild(m);
@@ -94,8 +97,13 @@
         dl.appendChild(el('dt', null, T('f.authors', 'Authors'))); dl.appendChild(dd);
       }
       dl.appendChild(el('dt', null, T('ad.th.filed', 'Filed')));
-      dl.appendChild(el('dd', null, dayOf(e.created_at) + (e.updated_at > e.created_at + 60000 ? T('d.changed', ', changed {date}', { date: dayOf(e.updated_at) }) : '') +
-        ' · ' + T('ad.by', 'by {who}', { who: account(e.account) + (e.account.name ? ' (' + e.account.name + ')' : '') })));
+      // "8 Dec 2026 · by GitHub · name (Name)": the words around the account are the page's, the account is theirs
+      var filed = el('dd', null, dayOf(e.created_at) + (e.updated_at > e.created_at + 60000 ? T('d.changed', ', changed {date}', { date: dayOf(e.updated_at) }) : '') + ' · ');
+      var by = T('ad.by', 'by {who}', { who: '\u0001' }).split('\u0001');
+      filed.appendChild(document.createTextNode(by[0]));
+      filed.appendChild(raw('span', null, account(e.account) + (e.account.name ? ' (' + e.account.name + ')' : '')));
+      if (by[1]) filed.appendChild(document.createTextNode(by[1]));
+      dl.appendChild(filed);
       cell.appendChild(dl); more.appendChild(cell); more.hidden = true;
       function toggle() { more.hidden = !more.hidden; tr.classList.toggle('is-open', !more.hidden); tr.setAttribute('aria-expanded', more.hidden ? 'false' : 'true'); }
       tr.addEventListener('click', function (ev) { if (ev.target.closest && ev.target.closest('a')) return; toggle(); });
@@ -141,14 +149,14 @@
       else who.appendChild(el('i'));
       // what they put in their profile comes first; the account they signed in with fills the gaps
       var pr = u.profile || {}, id = el('div'), email = pr.email || u.email;
-      id.appendChild(el('span', 'strong', pr.name || u.name || u.login));
-      if (pr.affiliation) id.appendChild(el('small', null, pr.affiliation));
+      id.appendChild(raw('span', 'strong', pr.name || u.name || u.login));
+      if (pr.affiliation) id.appendChild(raw('small', null, pr.affiliation));
       who.appendChild(id);
       cell.appendChild(who); tr.appendChild(cell);
-      tr.appendChild(el('td', 'mono', account(u)));
+      tr.appendChild(raw('td', 'mono', account(u)));
       var mail = el('td');
-      if (email) { var a = el('a', null, email); a.href = 'mailto:' + email; mail.appendChild(a); } else mail.appendChild(el('span', 'dim', '—'));
-      if (pr.openreview) mail.appendChild(el('small', null, pr.openreview));
+      if (email) { var a = raw('a', null, email); a.href = 'mailto:' + email; mail.appendChild(a); } else mail.appendChild(el('span', 'dim', '—'));
+      if (pr.openreview) mail.appendChild(raw('small', null, pr.openreview));
       tr.appendChild(mail);
       tr.appendChild(el('td', 'nowrap', dayOf(u.created_at)));
       tr.appendChild(el('td', 'nowrap', dayOf(u.last_login_at)));

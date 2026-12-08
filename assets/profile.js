@@ -34,6 +34,9 @@
     if (text !== undefined && text !== null) e.textContent = text;
     return e;
   }
+  // What people typed (names, affiliations, dataset and simulator names, addresses) stays as they wrote it: a
+  // browser's page translator is told to leave it alone.
+  function raw(tag, cls, text) { var e = el(tag, cls, text); e.setAttribute('translate', 'no'); e.classList.add('notranslate'); return e; }
   function day(iso) {
     var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
     if (m && window.OXS_PREFS && window.OXS_PREFS.date) return window.OXS_PREFS.date(m[0]);   // written the way the language does
@@ -65,7 +68,7 @@
     $('meRole').textContent = user.role === 'owner' ? T('role.owner', 'Owner') : T('role.admin', 'Admin');
     dl.textContent = '';
     DETAILS.forEach(function (d) {
-      var v = shown(d[0]), dd = el('dd', v ? null : 'unset', v || T('pf.notset', 'Not set'));
+      var v = shown(d[0]), dd = v ? raw('dd', null, v) : el('dd', 'unset', T('pf.notset', 'Not set'));
       // a name or email that was never saved here comes from the account they signed in with
       if (v && !profile[d[0]]) dd.appendChild(el('small', null, T('pf.from', 'from your {via} account', { via: via })));
       dl.appendChild(el('dt', null, d[2] ? T(d[2], d[1]) : d[1])); dl.appendChild(dd);
@@ -122,7 +125,7 @@
     eois.forEach(function (e) {
       var card = el('article', 'stage-card eoi-card'), head = el('header'), title = el('div'), acts = el('div', 'acts'), dl = el('dl', 'facts');
       title.appendChild(el('span', 'tag tag-on', T('pf.cardtag', 'Stage 1 · Filed')));
-      title.appendChild(el('h3', null, e.dataset_name));
+      title.appendChild(raw('h3', null, e.dataset_name));
       title.appendChild(el('small', null, T('d.filed', 'Filed {date}', { date: dayOf(e.created_at) }) +
         (e.updated_at > e.created_at + 60000 ? T('d.lastchanged', ' · last changed {date}', { date: dayOf(e.updated_at) }) : '')));
       head.appendChild(title);
@@ -146,10 +149,10 @@
       [[T('f.affiliation', 'Affiliation'), e.affiliation], [T('f.contact', 'Contact email'), e.contact], [T('f.simulator', 'Simulator'), (e.sim_type || []).join(', ')],
        [T('f.description', 'Dataset description'), e.description]].forEach(function (a) {
         if (!a[1]) return;
-        dl.appendChild(el('dt', null, a[0])); dl.appendChild(el('dd', null, a[1]));
+        dl.appendChild(el('dt', null, a[0])); dl.appendChild(raw('dd', null, a[1]));
       });
       if (e.authors && e.authors.length) {
-        var dd = el('dd'), table = el('table');
+        var dd = el('dd'), table = raw('table');
         e.authors.forEach(function (p, i) {
           var row = el('tr');
           [String(i + 1), p.name, p.email, p.openreview || ''].forEach(function (v) { row.appendChild(el('td', null, v)); });
