@@ -14,15 +14,12 @@ This folder is kept out of the published site by `_config.yml` at the top of the
 
 ## Status
 
-Deployed on 2026-12-08 at a temporary address, `https://oxs-auth.eva-site-prototype.workers.dev`, with its database
-(`oxs-auth`, Asia-Pacific) and `STATE_SECRET` in place, to try the sign-in before the DNS has moved. Steps 1, 3 and 4
-below are therefore done; what is left is the DNS move (step 2) followed by the switch to
-`auth.open-x-simulation.com` (see the note at the top of `wrangler.toml`, and `API` in `assets/auth.js`).
-
-Both applications are registered and their keys are in the service, and the site is switched on against the
-temporary address (`API` in `assets/auth.js`). Visitors in mainland China cannot reach that address: for them the
-login page keeps its buttons disabled and says the sign-in service could not be reached, until the move to
-`auth.open-x-simulation.com`.
+In service since 2026-12-08 at `https://auth.open-x-simulation.com`, in the project's own Cloudflare account, with
+its database (`oxs-auth`, Asia-Pacific): the domain's DNS is at Cloudflare, both applications are registered with
+callbacks at that address, their keys and `STATE_SECRET` are in the service, and `API` in `assets/auth.js` names it.
+Before that it ran for a few hours at a temporary `*.workers.dev` address in another account; the people, sessions
+and expressions of interest recorded there were copied across unchanged (the two databases were compared line by
+line at the switch).
 
 ModelScope sign-in was tried against the real service on 2026-12-08 and works: ModelScope accepts a callback address
 on our own domain, and the account is recorded with username, display name and picture. With the `openid profile`
@@ -156,24 +153,19 @@ which uploads the last commit without `backend/`). No code runs for it, with two
 does not do by itself and Safari needs. Pages are served under their exact file names (`login.html`, no redirect to
 `/login`). Browsers re-check pages every time and keep everything under `assets/` for an hour.
 
-Both Workers are deployed in the project's account. The sign-in service already has its address attached
-(`auth.open-x-simulation.com`), which starts answering once the domain's nameservers point at that account; the
-site Worker has no address yet. The cut-over, in order:
+Both Workers are deployed in the project's account. Where the move stands:
 
-1. Add `open-x-simulation.com` to the project's Cloudflare account, check the eight records listed above against
-   what is live, switch the nameservers at Porkbun. (Records checked and identical; DNSSEC is off, as it must be.)
-2. Give the new service its provider keys (`npx wrangler secret put …`; they cannot be copied from the old one)
-   and register its callback addresses, `https://auth.open-x-simulation.com/callback/github` and
-   `…/callback/modelscope`. A GitHub OAuth app has a single callback address, so GitHub gets a second app of its
-   own for the new address (people are recognised by their GitHub account, not by the app); ModelScope keeps the
-   same app with the new callback added, since its account identifiers may be tied to the app.
-3. When the domain is active in Cloudflare: try `https://auth.open-x-simulation.com/providers`.
-4. Copy the data across one last time (export the old database, load it into the new one), set `API` in
-   `assets/auth.js` to `https://auth.open-x-simulation.com`, push.
-5. `site-wrangler.toml`: uncomment the `routes` line for `open-x-simulation.com`; delete the four A records of the
-   apex (the custom domain takes their place); `./publish-site.sh`. From then on publishing is "push, then
-   `./publish-site.sh`".
-6. Delete the Workers `oxs-auth` and `oxs-site` and the database `oxs-auth` in the other account.
+1. Done: the domain's DNS is at Cloudflare (same records as before; DNSSEC off).
+2. Done: the sign-in service answers at `auth.open-x-simulation.com` with its keys. GitHub has an OAuth app of its
+   own for this address (an app has a single callback address; people are recognised by their GitHub account, not
+   by the app). ModelScope keeps the app it had, with the new callback, since its account identifiers may be tied to
+   the app.
+3. Done: `API` in `assets/auth.js` names the new address; the data was identical on both sides at that moment.
+4. Open: the site's own addresses. Cloudflare does not attach `open-x-simulation.com` and `www` to the Worker
+   while the old records exist (the four A records and the `www` CNAME that point at GitHub), and wrangler's login
+   may not edit DNS records: they are deleted by hand in the dashboard, after which `./publish-site.sh` attaches
+   both names. From then on publishing is "push, then `./publish-site.sh`", and GitHub Pages can be switched off.
+5. Open: delete the Workers `oxs-auth` and `oxs-site` and the database `oxs-auth` in the other account.
 
 Never run `wrangler pages …` inside `backend/`: with this version of wrangler it deploys the folder's Worker (the
 sign-in service) under the name given, which is how a stray copy once appeared and had to be deleted.
