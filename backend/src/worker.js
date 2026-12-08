@@ -7,7 +7,7 @@
      POST /session              the site trades the one-time code it was handed for a session token
      GET  /me, POST /logout     who a session token belongs to; end the session
      GET  /providers            which providers are set up (the login page asks before it enables its buttons)
-     GET  /stages               the three stages of contributing and which of them are open
+     GET  /stages               the five stages of contributing and which of them are open
      GET/POST /eois, PUT/DELETE /eois/<id>   a signed-in contributor's expressions of interest (stage 1)
      GET|PUT /profile                        what the signed-in person says about themself (all optional)
      GET  /admin/eois, /admin/users          everything that was filed and everybody who registered: organising team only
@@ -27,7 +27,7 @@
      STATE_SECRET               any long random string
      GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET
      MODELSCOPE_CLIENT_ID / MODELSCOPE_CLIENT_SECRET
-     STAGE1_OPENS, STAGE1_CLOSES, STAGE2_OPENS, ... STAGE3_CLOSES
+     STAGE1_OPENS, STAGE1_CLOSES, STAGE2_OPENS, ... STAGE5_CLOSES
                                 optional dates, YYYY-MM-DD, counted in UTC. A stage is open from the start of its OPENS
                                 day to the end of its CLOSES day; without OPENS it is not open yet, without CLOSES it
                                 stays open.
@@ -37,7 +37,9 @@ const SESSION_DAYS = 30;
 const STATE_MINUTES = 10;     // time allowed on the provider's page
 const GRANT_SECONDS = 120;    // time the one-time code stays valid
 const UA = 'oxs-auth';
-const STAGES = ['eoi', 'verification', 'submission'];   // in order; stage n is set by STAGEn_OPENS / STAGEn_CLOSES
+// In order; stage n is set by STAGEn_OPENS / STAGEn_CLOSES. Expression of interest, pre-submission check, data
+// submission, data verification, authorship confirmation.
+const STAGES = ['eoi', 'precheck', 'submission', 'verification', 'authorship'];
 const EOIS_PER_USER = 20;
 
 const PROVIDERS = {

@@ -190,13 +190,14 @@ will use. The site itself (GitHub Pages) is in the same position as the service.
 
 ## Stages
 
-Contributing runs in three stages, shown as a progress bar in the portal:
+Contributing runs in five stages, shown as a progress row on the contribute page (`portal.html`):
 
 1. **Expression of interest**: a form per dataset (fields: `EOI_FIELDS` in `src/worker.js`; the form itself is in
    `portal.html`, its behaviour in `assets/portal.js`).
-2. **Data verification** and 3. **Data submission**: placeholders for now.
+2. **Pre-submission check**, 3. **Data submission**, 4. **Data verification** and 5. **Authorship confirmation**:
+   names in the progress row for now (keys `precheck`, `submission`, `verification`, `authorship`); none has a page yet.
 
-When each stage is open is set in `wrangler.toml` (`STAGE1_OPENS`, `STAGE1_CLOSES`, ... `STAGE3_CLOSES`): dates as
+When each stage is open is set in `wrangler.toml` (`STAGE1_OPENS`, `STAGE1_CLOSES`, ... `STAGE5_CLOSES`): dates as
 `YYYY-MM-DD`, counted in UTC. A stage is open from the start of its OPENS day to the end of its CLOSES day; with no
 OPENS date it shows "Not open yet", with a future one "Opens <date>", and with no CLOSES date it stays open. After
 changing a date:

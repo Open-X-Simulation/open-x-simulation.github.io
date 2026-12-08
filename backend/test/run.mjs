@@ -231,7 +231,7 @@ if (import.meta.url === new URL(process.argv[1], 'file://').href) {
   console.log('stages');
   {
     const st = async (extra) => (await (await call(makeEnv(db, extra), '/stages')).json()).stages;
-    eq(JSON.stringify((await st({})).map((x) => x.key + ':' + x.state)), '["eoi:upcoming","verification:upcoming","submission:upcoming"]', 'nothing is open without dates');
+    eq(JSON.stringify((await st({})).map((x) => x.key + ':' + x.state)), '["eoi:upcoming","precheck:upcoming","submission:upcoming","verification:upcoming","authorship:upcoming"]', 'nothing is open without dates');
     const today = new Date().toISOString().slice(0, 10), day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
     eq((await st({ STAGE1_OPENS: today }))[0].state, 'open', 'a stage opens on its day');
     eq((await st({ STAGE1_OPENS: day(1) }))[0].state, 'upcoming', 'not the day before');
@@ -239,7 +239,7 @@ if (import.meta.url === new URL(process.argv[1], 'file://').href) {
     eq((await st({ STAGE1_OPENS: day(-9), STAGE1_CLOSES: today }))[0].state, 'open', 'still open on its closing day');
     eq((await st({ STAGE1_OPENS: day(-9), STAGE1_CLOSES: day(-1) }))[0].state, 'closed', 'closed the day after');
     eq((await st({ STAGE2_OPENS: '2027-02-31' }))[1].state, 'upcoming', 'a date that does not exist is ignored');
-    eq((await st({ STAGE1_OPENS: day(-1), STAGE3_OPENS: day(-1) })).map((x) => x.state).join(), 'open,upcoming,open', 'each stage has its own dates');
+    eq((await st({ STAGE1_OPENS: day(-1), STAGE3_OPENS: day(-1) })).map((x) => x.state).join(), 'open,upcoming,open,upcoming,upcoming', 'each stage has its own dates');
   }
 
   console.log('expressions of interest');

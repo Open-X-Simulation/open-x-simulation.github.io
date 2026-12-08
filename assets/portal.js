@@ -94,7 +94,6 @@
         if (done) label = eois.length === 1 ? T('st.submitted', 'Submitted') : T('st.nsubmitted', '{n} submitted', { n: eois.length });
         li.className = (done ? 'is-done ' : '') + 'is-' + st.state;
         li.querySelector('small').textContent = label;
-        li.querySelector('.n').textContent = done ? '✓' : String(i + 1);
         if (st.state === 'open') li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
         if (card) {
           card.classList.toggle('is-open', st.state === 'open');
