@@ -65,8 +65,6 @@
 .logos li:hover { opacity: 1; border-color: rgba(156, 192, 255, .38); background: rgba(140, 170, 255, .07); }
 .logos img { display: block; width: auto; max-width: 100%; flex: none; }
 .logos .wm { color: #fff; font: 600 17px/1 var(--sans); letter-spacing: .005em; white-space: nowrap; }
-.logos .wm-2 { display: block; text-align: center; }
-.logos .wm small { display: block; margin-top: 7px; color: var(--muted); font: 500 11.5px/1 var(--sans); letter-spacing: .03em; text-align: center; }
 .logos .more { border-style: dashed; color: var(--muted); font-size: 14px; }
 /* Embodiments: real robot models, rendered live and shown in the globe's glyphs (assets/bodies.js).
    One row of five across the whole window, not just the text column; each can be turned by hand. */
