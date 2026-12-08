@@ -1,16 +1,19 @@
 # The site itself, served by Cloudflare as static files: everything in the repository except backend/ and the
-# repository's housekeeping files. No code runs, except for the home address and the video clips (site-worker.js
-# says why). backend/publish-site.sh copies the last commit into ./site next
+# repository's housekeeping files. No code runs, except for the home address, the pages and the video clips
+# (site-worker.js says why). backend/publish-site.sh copies the last commit into ./site next
 # to a copy of this file and deploys it.
 name = "oxs-site"
 main = "site-worker.js"
 compatibility_date = "2025-01-01"
 
-# Served at open-x-simulation.com only. The route needs the domain's DNS to be in the same Cloudflare account;
-# until it is, the line stays commented out and the site is uploaded but has no address there.
+# Served at open-x-simulation.com; www.open-x-simulation.com is attached too, only so that site-worker.js can send
+# its visitors on to the address without www. Both need the domain's DNS to be in the same Cloudflare account.
 workers_dev = false
 preview_urls = false
-# routes = [{ pattern = "open-x-simulation.com", custom_domain = true }]
+routes = [
+  { pattern = "open-x-simulation.com", custom_domain = true },
+  { pattern = "www.open-x-simulation.com", custom_domain = true },
+]
 
 [assets]
 directory = "./site"
@@ -18,4 +21,4 @@ binding = "ASSETS"
 # Addresses are served exactly as the files are named (login.html stays login.html, no redirect to /login).
 html_handling = "none"
 # Only these go through site-worker.js; every other file is served directly and does not count as a Worker request.
-run_worker_first = ["/", "/assets/gallery/*.mp4"]
+run_worker_first = ["/", "/*.html", "/assets/gallery/*.mp4"]

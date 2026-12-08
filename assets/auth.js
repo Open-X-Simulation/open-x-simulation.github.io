@@ -17,10 +17,10 @@
 (function () {
   'use strict';
 
-  // TEMPORARY address (cannot be reached from mainland China). Once the domain's DNS is at Cloudflare and the service
-  // answers at https://auth.open-x-simulation.com, put that here instead. No slash at the end; '' switches sign-in off.
+  // The sign-in service (backend/), at a name of our own: Cloudflare's *.workers.dev addresses cannot be reached from
+  // mainland China. No slash at the end; '' switches sign-in off.
   function T(key, fallback) { return window.OXS_T ? window.OXS_T(key, fallback) : fallback; }   // assets/prefs.js: the visitor's language
-  var API = 'https://oxs-auth.eva-site-prototype.workers.dev';
+  var API = 'https://auth.open-x-simulation.com';
   var OPEN = !!API;
   var KEY = 'oxs.session', PENDING = 'oxs.pending';
   var mem = null;
