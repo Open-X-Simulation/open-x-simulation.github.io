@@ -203,6 +203,6 @@
   if (cta && OPEN && inside) {
     cta.href = 'portal.html';
     cta.setAttribute('data-i18n', 'apply.open');
-    cta.textContent = T('apply.open', 'Start contributing →');
+    cta.textContent = T('apply.open', 'Submit an expression of interest →');
   }
 })();
