@@ -28,8 +28,8 @@ ModelScope sign-in was tried against the real service on 2026-12-08 and works: M
 on our own domain, and the account is recorded with username, display name and picture. With the `openid profile`
 scope ModelScope does not hand over an email address, so ModelScope accounts have none on record.
 
-The GitHub half follows GitHub's documented OAuth web flow. GitHub recognises the application, but a complete
-GitHub sign-in has not been confirmed yet.
+GitHub sign-in was tried with a real account on 2026-12-08 as well and works; GitHub accounts are recorded with
+their verified email address.
 
 ## Setting it up (once)
 
