@@ -140,6 +140,7 @@
           pic.referrerPolicy = 'no-referrer'; pic.src = u.avatar;
         }
         portal.hidden = false;
+        if (window.OXS_PORTAL) window.OXS_PORTAL(u);      // assets/portal.js: stages and the expression of interest
         $('signOut').addEventListener('click', function () { auth.signOut().then(function () { go('login.html'); }); });
       });
     });

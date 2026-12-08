@@ -228,6 +228,86 @@ if (import.meta.url === new URL(process.argv[1], 'file://').href) {
     ok((pre.headers.get('Access-Control-Allow-Headers') || '').includes('Authorization'), 'preflight allows the Authorization header');
   }
 
+  console.log('stages');
+  {
+    const st = async (extra) => (await (await call(makeEnv(db, extra), '/stages')).json()).stages;
+    eq(JSON.stringify((await st({})).map((x) => x.key + ':' + x.state)), '["eoi:upcoming","verification:upcoming","submission:upcoming"]', 'nothing is open without dates');
+    const today = new Date().toISOString().slice(0, 10), day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+    eq((await st({ STAGE1_OPENS: today }))[0].state, 'open', 'a stage opens on its day');
+    eq((await st({ STAGE1_OPENS: day(1) }))[0].state, 'upcoming', 'not the day before');
+    eq((await st({ STAGE1_OPENS: day(1) }))[0].opens, day(1), 'the date is reported');
+    eq((await st({ STAGE1_OPENS: day(-9), STAGE1_CLOSES: today }))[0].state, 'open', 'still open on its closing day');
+    eq((await st({ STAGE1_OPENS: day(-9), STAGE1_CLOSES: day(-1) }))[0].state, 'closed', 'closed the day after');
+    eq((await st({ STAGE2_OPENS: '2027-02-31' }))[1].state, 'upcoming', 'a date that does not exist is ignored');
+    eq((await st({ STAGE1_OPENS: day(-1), STAGE3_OPENS: day(-1) })).map((x) => x.state).join(), 'open,upcoming,open', 'each stage has its own dates');
+  }
+
+  console.log('expressions of interest');
+  {
+    const open = makeEnv(db, { STAGE1_OPENS: '2020-01-01' });
+    const a = (await signIn(open, 'github', 'gh-1')).body.token, b = (await signIn(open, 'modelscope', 'ms-2')).body.token;
+    const as = (t) => ({ Authorization: 'Bearer ' + t });
+    const send = (env, method, path, token, body) => call(env, path, { method, body: body ? JSON.stringify(body) : undefined, headers: { 'Content-Type': 'application/json', ...as(token) } });
+    const good = { dataset_name: ' KitchenSim-200 ', original: 'https://example.org/kitchensim', lead: 'Ada Lovelace', email: 'ada@lab.example',
+      institutions: 'Example University', team: 'B. Babbage', simulators: ['MuJoCo', ' Isaac Lab ', 'MuJoCo', ''], embodiments: ['Single arm'],
+      description: 'Pick and place in kitchens.', scale: '50k episodes', completion: '2027-03-01', authors: 'Ada Lovelace, Example University', admin: true, status: 'approved' };
+
+    eq((await call(open, '/eois')).status, 401, 'the list needs a session');
+    eq((await call(open, '/eois', { method: 'POST', body: JSON.stringify(good), headers: { 'Content-Type': 'application/json' } })).status, 401, 'so does filing');
+    let r = await send(open, 'GET', '/eois', a);
+    let j = await r.json();
+    eq(j.eois.length, 0, 'empty at first');
+    eq(j.stages[0].state, 'open', 'the list comes with the stages');
+
+    r = await send(open, 'POST', '/eois', a, good); j = await r.json();
+    eq(r.status, 201, 'a complete form is accepted');
+    eq(j.eoi.dataset_name, 'KitchenSim-200', 'text is trimmed');
+    eq(JSON.stringify(j.eoi.simulators), '["MuJoCo","Isaac Lab"]', 'lists are tidied (trimmed, no repeats, no blanks)');
+    ok(!('admin' in j.eoi) && !('status' in j.eoi), 'fields that are not part of the form are dropped');
+    const id = j.eoi.id;
+    eq((await (await send(open, 'GET', '/eois', a)).json()).eois.length, 1, 'it is in the list');
+    eq((await (await send(open, 'GET', '/eois', b)).json()).eois.length, 0, "and not in somebody else's");
+
+    const bad = async (change, field, why, what) => {
+      const res = await send(open, 'POST', '/eois', a, { ...good, ...change }), body = await res.json();
+      ok(res.status === 400 && body.fields && body.fields[field] === why, what + '  (got ' + res.status + ' ' + JSON.stringify(body.fields) + ')');
+    };
+    await bad({ dataset_name: '  ' }, 'dataset_name', 'required', 'a blank name is refused');
+    await bad({ email: 'not-an-address' }, 'email', 'invalid', 'a malformed email is refused');
+    await bad({ completion: '2027-02-31' }, 'completion', 'invalid', 'a date that does not exist is refused');
+    await bad({ completion: 'soon' }, 'completion', 'invalid', 'so is free text as a date');
+    await bad({ simulators: [] }, 'simulators', 'required', 'at least one simulator');
+    await bad({ embodiments: 'Single arm' }, 'embodiments', 'required', 'a list has to be a list');
+    await bad({ description: 'x'.repeat(2001) }, 'description', 'too_long', 'over-long text is refused, not cut');
+    eq((await send(open, 'POST', '/eois', a, null)).status, 400, 'no body at all');
+    eq((await (await send(open, 'GET', '/eois', a)).json()).eois.length, 1, 'none of the refused forms was stored');
+
+    r = await send(open, 'PUT', '/eois/' + id, a, { ...good, scale: '80k episodes' }); j = await r.json();
+    eq(r.status, 200, 'the owner can change it');
+    eq(j.eoi.scale, '80k episodes', 'the change is stored');
+    ok(j.eoi.updated_at >= j.eoi.created_at && j.eoi.id === id, 'same entry, newer time');
+    eq((await send(open, 'PUT', '/eois/' + id, b, good)).status, 404, 'somebody else cannot change it');
+    eq((await send(open, 'DELETE', '/eois/' + id, b)).status, 404, 'or withdraw it');
+    eq((await (await send(open, 'GET', '/eois', a)).json()).eois[0].scale, '80k episodes', 'it is untouched');
+    eq((await send(open, 'PUT', '/eois/999999', a, good)).status, 404, 'an entry that does not exist');
+    eq((await send(open, 'PUT', '/eois/abc', a, good)).status, 404, 'a malformed id');
+
+    const shut = makeEnv(db, { STAGE1_OPENS: '2020-01-01', STAGE1_CLOSES: '2020-02-01' });
+    eq((await send(shut, 'POST', '/eois', a, good)).status, 403, 'nothing can be filed once the stage has closed');
+    eq((await send(shut, 'PUT', '/eois/' + id, a, good)).status, 403, 'or changed');
+    eq((await send(shut, 'DELETE', '/eois/' + id, a)).status, 403, 'or withdrawn');
+    eq((await (await send(shut, 'GET', '/eois', a)).json()).eois.length, 1, 'but it can still be read');
+    eq((await send(env, 'POST', '/eois', a, good)).status, 403, 'nothing can be filed before the stage opens');
+
+    eq((await send(open, 'POST', '/eois', a, { ...good, dataset_name: 'Second' })).status, 201, 'a second dataset can be filed');
+    eq((await send(open, 'DELETE', '/eois/' + id, a)).status, 200, 'the owner can withdraw one');
+    eq(JSON.stringify((await (await send(open, 'GET', '/eois', a)).json()).eois.map((e) => e.dataset_name)), '["Second"]', 'only that one is gone');
+    for (let i = 0; i < 19; i++) await send(open, 'POST', '/eois', a, { ...good, dataset_name: 'More ' + i });
+    eq((await send(open, 'POST', '/eois', a, good)).status, 400, 'there is a ceiling per account');
+    const pre = await call(open, '/eois/1', { method: 'OPTIONS', headers: { Origin: SITE, 'Access-Control-Request-Method': 'PUT' } });
+    ok((pre.headers.get('Access-Control-Allow-Methods') || '').includes('PUT') && (pre.headers.get('Access-Control-Allow-Methods') || '').includes('DELETE'), 'the site is allowed to change and withdraw');
+  }
+
   console.log('what went to the providers');
   ok(calls.filter((c) => c.url.includes('access_token') || c.url.includes('/oauth/token')).every((c) => c.body.includes('client_secret=') && c.body.includes('redirect_uri=')), 'token requests carry secret and callback address in the body');
   ok(calls.every((c) => !c.url.includes('secret')), 'no secret in any address');

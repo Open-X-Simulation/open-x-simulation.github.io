@@ -8,9 +8,9 @@
 <meta name="robots" content="noindex">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#03050b">
-<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261208b">
-<link rel="stylesheet" href="assets/style.css?v=20261208b">
-<link rel="stylesheet" href="assets/pages.css?v=20261208b">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261208c">
+<link rel="stylesheet" href="assets/style.css?v=20261208c">
+<link rel="stylesheet" href="assets/pages.css?v=20261208c">
 </head>
 <body class="sub">
 
@@ -27,28 +27,91 @@
     <div class="portal-head">
       <div>
         <p class="eyebrow">Contributor portal</p>
-        <h1>Your datasets</h1>
+        <h1>Your contribution</h1>
       </div>
       <p class="me"><img id="whoPic" alt="" width="34" height="34" hidden><span>Signed in as <b id="who"></b><small id="whoVia"></small></span><button class="pill" type="button" id="signOut">Sign out</button></p>
     </div>
 
-    <!-- PLACEHOLDER: the upload flow goes here. -->
-    <section class="drop" aria-labelledby="dropTitle">
-      <canvas class="rain" aria-hidden="true"></canvas>
-      <span class="tag">Coming soon</span>
-      <h2 id="dropTitle">Dataset upload</h2>
-      <p>The upload flow is being prepared. This is where you will add your datasets once it opens.</p>
-      <button class="btn btn-line" type="button" disabled>Select files</button>
+    <!-- The three stages. assets/portal.js fills in which are open (the sign-in service decides) and what was filed. -->
+    <ol class="stages" aria-label="Stages of contributing">
+      <li data-stage="eoi"><span class="n">1</span><b>Expression of interest</b><small>&nbsp;</small></li>
+      <li data-stage="verification"><span class="n">2</span><b>Data verification</b><small>&nbsp;</small></li>
+      <li data-stage="submission"><span class="n">3</span><b>Data submission</b><small>&nbsp;</small></li>
+    </ol>
+    <p class="stages-wait" id="stagesWait">Loading…</p>
+
+    <section class="stage-card" id="stage1" data-stage="eoi" aria-labelledby="stage1Title">
+      <span class="tag">Stage 1</span>
+      <h2 id="stage1Title">Expression of interest</h2>
+      <p class="stage-lead">Tell us which dataset you plan to bring. File one per dataset; while this stage is open you can change or withdraw what you filed.</p>
+      <p class="stage-note" id="eoiNote" hidden></p>
+
+      <div class="eoi-list" id="eoiList"></div>
+      <button class="btn btn-line" type="button" id="eoiAdd" hidden>Add another dataset</button>
+
+      <form class="eoi-form" id="eoiForm" novalidate hidden>
+        <h3 class="full" id="eoiFormTitle">Your dataset</h3>
+
+        <label class="field" data-field="dataset_name"><span>Dataset name</span>
+          <input name="dataset_name" maxlength="80" autocomplete="off" required><small class="err" hidden></small></label>
+        <label class="field" data-field="original"><span>Existing name or link <i>optional</i></span>
+          <input name="original" maxlength="300" autocomplete="off" placeholder="If the data is already public"><small class="err" hidden></small></label>
+
+        <label class="field" data-field="lead"><span>Dataset lead</span>
+          <input name="lead" maxlength="120" autocomplete="name" required><small class="err" hidden></small></label>
+        <label class="field" data-field="email"><span>Contact email</span>
+          <input name="email" type="email" maxlength="254" autocomplete="email" placeholder="you@lab.edu" required><small class="err" hidden></small></label>
+
+        <label class="field full" data-field="institutions"><span>Institutions</span>
+          <input name="institutions" maxlength="300" autocomplete="organization" placeholder="Separate several with commas" required><small class="err" hidden></small></label>
+
+        <label class="field full" data-field="team"><span>Team members <i>optional</i></span>
+          <input name="team" maxlength="1000" autocomplete="off" placeholder="Names, separated by commas"><small class="err" hidden></small></label>
+
+        <div class="field full" data-field="simulators" role="group" aria-labelledby="simLabel"><span id="simLabel">Simulators</span>
+          <div class="chips" id="simChips"></div>
+          <input name="simulators_other" maxlength="200" autocomplete="off" placeholder="Others, separated by commas" aria-label="Other simulators"><small class="err" hidden></small></div>
+
+        <div class="field full" data-field="embodiments" role="group" aria-labelledby="embLabel"><span id="embLabel">Embodiments</span>
+          <div class="chips" id="embChips"></div>
+          <input name="embodiments_other" maxlength="200" autocomplete="off" placeholder="Others, separated by commas" aria-label="Other embodiments"><small class="err" hidden></small></div>
+
+        <label class="field full" data-field="description"><span>What the data contains</span>
+          <textarea name="description" maxlength="2000" rows="4" placeholder="Tasks, observations and actions recorded, how it was collected" required></textarea><small class="err" hidden></small></label>
+
+        <label class="field" data-field="scale"><span>Approximate size <i>optional</i></span>
+          <input name="scale" maxlength="200" autocomplete="off" placeholder="Episodes, hours or gigabytes"><small class="err" hidden></small></label>
+        <label class="field" data-field="completion"><span>Ready by</span>
+          <input name="completion" type="date" required><small class="err" hidden></small></label>
+
+        <label class="field full" data-field="authors"><span>Authors <i>optional</i></span>
+          <textarea name="authors" maxlength="2000" rows="3" placeholder="One per line: name, institution, OpenReview ID if you have one"></textarea>
+          <small class="hint">For the author list of the project paper. This can be completed later.</small><small class="err" hidden></small></label>
+
+        <p class="form-err full" id="eoiErr" role="alert" hidden></p>
+        <div class="eoi-acts full">
+          <button class="btn btn-gold" type="submit">Submit expression of interest</button>
+          <button class="btn btn-line" type="button" id="eoiCancel" hidden>Cancel</button>
+        </div>
+      </form>
     </section>
 
-    <section class="subs" aria-labelledby="subsTitle">
-      <h3 id="subsTitle">Submissions</h3>
-      <p class="empty">Nothing here yet.</p>
+    <section class="stage-card is-locked" data-stage="verification" aria-labelledby="stage2Title">
+      <div><h2 id="stage2Title">Data verification</h2>
+      <p class="stage-lead">Check your data against the OXS format before it is uploaded.</p></div>
+      <span class="tag">Stage 2</span>
+    </section>
+
+    <section class="stage-card is-locked" data-stage="submission" aria-labelledby="stage3Title">
+      <div><h2 id="stage3Title">Data submission</h2>
+      <p class="stage-lead">Upload the verified data to the collection.</p></div>
+      <span class="tag">Stage 3</span>
     </section>
   </div>
 </main>
 
-<script src="assets/auth.js?v=20261208b"></script>
-<script src="assets/pages.js?v=20261208b"></script>
+<script src="assets/auth.js?v=20261208c"></script>
+<script src="assets/portal.js?v=20261208c"></script>
+<script src="assets/pages.js?v=20261208c"></script>
 </body>
 </html>

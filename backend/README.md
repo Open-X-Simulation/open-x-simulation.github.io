@@ -1,11 +1,11 @@
 # OXS sign-in service
 
 The site is static, so it cannot keep a secret. This small service (a Cloudflare Worker with a D1 database) is the one
-place that holds the OAuth client secrets. It lets contributors sign in with **GitHub** or **ModelScope** and records
-who registered.
+place that holds the OAuth client secrets. It lets contributors sign in with **GitHub** or **ModelScope**, records
+who registered, and keeps what they file in the contributor portal (stage 1: expressions of interest).
 
 - `src/worker.js`: the service
-- `schema.sql`: its three tables (`users`, `sessions`, `grants`)
+- `schema.sql`: its tables (`users`, `sessions`, `grants`, `eois`)
 - `wrangler.toml`: deployment settings
 - `test/run.mjs`: tests, with stand-ins for both providers (`node backend/test/run.mjs`)
 - `test/dev-server.mjs`: site + service + stand-in providers on this machine (`node backend/test/dev-server.mjs`)
@@ -138,6 +138,37 @@ Not measured yet: it can only be checked from a network inside the mainland once
 ModelScope itself is domestic; a Cloudflare address on our own domain is normally reachable but not fast; GitHub's
 sign-in page is reachable only some of the time, which is why ModelScope is the sign-in most contributors in China
 will use. The site itself (GitHub Pages) is in the same position as the service.
+
+## Stages
+
+Contributing runs in three stages, shown as a progress bar in the portal:
+
+1. **Expression of interest**: a form per dataset (fields: `EOI_FIELDS` in `src/worker.js`; the form itself is in
+   `portal.html`, its behaviour in `assets/portal.js`).
+2. **Data verification** and 3. **Data submission**: placeholders for now.
+
+When each stage is open is set in `wrangler.toml` (`STAGE1_OPENS`, `STAGE1_CLOSES`, ... `STAGE3_CLOSES`): dates as
+`YYYY-MM-DD`, counted in UTC. A stage is open from the start of its OPENS day to the end of its CLOSES day; with no
+OPENS date it shows "Not open yet", with a future one "Opens <date>", and with no CLOSES date it stays open. After
+changing a date:
+
+```bash
+npx wrangler deploy
+```
+
+Expressions of interest can be filed, changed and withdrawn only while stage 1 is open.
+
+## Looking at the expressions of interest
+
+```bash
+npx wrangler d1 execute oxs-auth --remote --command "SELECT e.id, u.provider, u.login, e.dataset_name, json_extract(e.data, '$.lead') AS lead, json_extract(e.data, '$.email') AS email, json_extract(e.data, '$.institutions') AS institutions, json_extract(e.data, '$.completion') AS ready_by, datetime(e.created_at / 1000, 'unixepoch') AS filed FROM eois e JOIN users u ON u.id = e.user_id ORDER BY e.id"
+```
+
+Everything a form contains (as JSON, one row per form), for example to load into a spreadsheet:
+
+```bash
+npx wrangler d1 execute oxs-auth --remote --json --command "SELECT e.id, u.provider, u.login, e.data FROM eois e JOIN users u ON u.id = e.user_id ORDER BY e.id"
+```
 
 ## Looking at who registered
 

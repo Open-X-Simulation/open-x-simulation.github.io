@@ -7,6 +7,8 @@
      POST /session              the site trades the one-time code it was handed for a session token
      GET  /me, POST /logout     who a session token belongs to; end the session
      GET  /providers            which providers are set up (the login page asks before it enables its buttons)
+     GET  /stages               the three stages of contributing and which of them are open
+     GET/POST /eois, PUT/DELETE /eois/<id>   a signed-in contributor's expressions of interest (stage 1)
 
    How a sign-in is tied to the browser that started it: the site makes a random verifier, keeps it, and sends only its
    SHA-256 (the challenge) along to /login. The challenge travels inside the signed state, and the one-time code we hand
@@ -19,12 +21,18 @@
      STATE_SECRET               any long random string
      GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET
      MODELSCOPE_CLIENT_ID / MODELSCOPE_CLIENT_SECRET
+     STAGE1_OPENS, STAGE1_CLOSES, STAGE2_OPENS, ... STAGE3_CLOSES
+                                optional dates, YYYY-MM-DD, counted in UTC. A stage is open from the start of its OPENS
+                                day to the end of its CLOSES day; without OPENS it is not open yet, without CLOSES it
+                                stays open.
    A provider with no client id and secret is simply reported as not available. */
 
 const SESSION_DAYS = 30;
 const STATE_MINUTES = 10;     // time allowed on the provider's page
 const GRANT_SECONDS = 120;    // time the one-time code stays valid
 const UA = 'oxs-auth';
+const STAGES = ['eoi', 'verification', 'submission'];   // in order; stage n is set by STAGEn_OPENS / STAGEn_CLOSES
+const EOIS_PER_USER = 20;
 
 const PROVIDERS = {
   github: {
@@ -98,7 +106,7 @@ function cors(request, env) {
   const h = { Vary: 'Origin' };
   if (o && origins(env).includes(o)) {
     h['Access-Control-Allow-Origin'] = o;
-    h['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS';
+    h['Access-Control-Allow-Methods'] = 'GET, POST, PUT, DELETE, OPTIONS';
     h['Access-Control-Allow-Headers'] = 'Authorization, Content-Type';
     h['Access-Control-Max-Age'] = '86400';
   }
@@ -248,6 +256,94 @@ async function session(request, env) {
   return json(request, env, { token: token, expires_at: expires, user: user });
 }
 
+// ── stages ──
+function dayStart(v) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v || '').trim());
+  if (!m) return null;
+  const t = Date.UTC(+m[1], +m[2] - 1, +m[3]);
+  return new Date(t).getUTCDate() === +m[3] ? t : null;   // refuses 2027-02-31
+}
+function stages(env) {
+  const now = Date.now();
+  return STAGES.map((key, i) => {
+    const opens = dayStart(env['STAGE' + (i + 1) + '_OPENS']), closes = dayStart(env['STAGE' + (i + 1) + '_CLOSES']);
+    let state = 'upcoming';
+    if (opens !== null && now >= opens) state = closes !== null && now >= closes + 86400000 ? 'closed' : 'open';
+    return { key: key, state: state, opens: opens === null ? null : new Date(opens).toISOString().slice(0, 10),
+             closes: closes === null ? null : new Date(closes).toISOString().slice(0, 10) };
+  });
+}
+
+// ── expressions of interest ──
+// What the form may contain. `list` fields are lists of short strings; the rest are text.
+const EOI_FIELDS = {
+  dataset_name: { max: 80, required: true },
+  original: { max: 300 },                      // name or link the data is already known by, if any
+  lead: { max: 120, required: true },
+  email: { max: 254, required: true, email: true },
+  institutions: { max: 300, required: true },
+  team: { max: 1000 },
+  simulators: { list: true, required: true },
+  embodiments: { list: true, required: true },
+  description: { max: 2000, required: true },
+  scale: { max: 200 },
+  completion: { max: 10, required: true, date: true },
+  authors: { max: 2000 },
+};
+function readEoi(body) {
+  const data = {}, errors = {};
+  if (!body || typeof body !== 'object') return { errors: { form: 'invalid' } };
+  for (const [name, rule] of Object.entries(EOI_FIELDS)) {
+    let v = body[name];
+    if (rule.list) {
+      v = Array.isArray(v) ? v.filter((x) => typeof x === 'string').map((x) => x.trim().slice(0, 60)).filter(Boolean) : [];
+      v = Array.from(new Set(v)).slice(0, 20);
+      if (rule.required && !v.length) errors[name] = 'required';
+    } else {
+      v = typeof v === 'string' ? v.trim() : '';
+      if (v.length > rule.max) errors[name] = 'too_long';
+      else if (rule.required && !v) errors[name] = 'required';
+      else if (v && rule.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) errors[name] = 'invalid';
+      else if (v && rule.date && dayStart(v) === null) errors[name] = 'invalid';
+    }
+    data[name] = v;
+  }
+  return Object.keys(errors).length ? { errors: errors } : { data: data };
+}
+function eoiOut(row) {
+  let data = {};
+  try { data = JSON.parse(row.data); } catch (e) {}
+  return Object.assign(data, { id: row.id, created_at: row.created_at, updated_at: row.updated_at });
+}
+async function eois(request, env, method, id) {
+  const s = await userOf(request, env);
+  if (!s) return json(request, env, { error: 'signed_out' }, 401);
+  const db = env.DB, uid = s.user.id;
+  if (method === 'GET') {
+    const r = await db.prepare('SELECT id, data, created_at, updated_at FROM eois WHERE user_id = ? ORDER BY id').bind(uid).all();
+    return json(request, env, { eois: (r.results || []).map(eoiOut), stages: stages(env) });
+  }
+  // everything below changes something, which is only possible while stage 1 is open
+  if (stages(env)[0].state !== 'open') return json(request, env, { error: 'closed' }, 403);
+  if (method === 'DELETE') {
+    const r = await db.prepare('DELETE FROM eois WHERE id = ? AND user_id = ? RETURNING id').bind(id, uid).first();
+    return r ? json(request, env, { ok: true }) : json(request, env, { error: 'not_found' }, 404);
+  }
+  const form = readEoi(await request.json().catch(() => null));
+  if (form.errors) return json(request, env, { error: 'invalid', fields: form.errors }, 400);
+  const now = Date.now(), text = JSON.stringify(form.data);
+  if (method === 'PUT') {
+    const row = await db.prepare('UPDATE eois SET dataset_name = ?, data = ?, updated_at = ? WHERE id = ? AND user_id = ? RETURNING id, data, created_at, updated_at')
+      .bind(form.data.dataset_name, text, now, id, uid).first();
+    return row ? json(request, env, { eoi: eoiOut(row) }) : json(request, env, { error: 'not_found' }, 404);
+  }
+  const n = await db.prepare('SELECT COUNT(*) AS n FROM eois WHERE user_id = ?').bind(uid).first();
+  if (n && n.n >= EOIS_PER_USER) return json(request, env, { error: 'too_many' }, 400);
+  const row = await db.prepare('INSERT INTO eois (user_id, dataset_name, data, created_at, updated_at) VALUES (?, ?, ?, ?, ?) RETURNING id, data, created_at, updated_at')
+    .bind(uid, form.data.dataset_name, text, now, now).first();
+  return json(request, env, { eoi: eoiOut(row) }, 201);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -262,6 +358,9 @@ export default {
         return json(request, env, { providers: Object.keys(PROVIDERS).filter((n) => configured(n, env)) });
       }
       if (method === 'POST' && path === '/session') return await session(request, env);
+      if (method === 'GET' && path === '/stages') return json(request, env, { stages: stages(env) });
+      if ((method === 'GET' || method === 'POST') && path === '/eois') return await eois(request, env, method);
+      if ((method === 'PUT' || method === 'DELETE') && (m = /^\/eois\/(\d{1,12})$/.exec(path))) return await eois(request, env, method, +m[1]);
       if (method === 'GET' && path === '/me') {
         const s = await userOf(request, env);
         return s ? json(request, env, { user: s.user }) : json(request, env, { error: 'signed_out' }, 401);

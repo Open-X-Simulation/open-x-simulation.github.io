@@ -31,3 +31,14 @@ CREATE TABLE IF NOT EXISTS grants (
   challenge  TEXT    NOT NULL,
   expires_at INTEGER NOT NULL
 );
+
+-- Stage 1: expressions of interest. A contributor may file one per dataset.
+CREATE TABLE IF NOT EXISTS eois (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id      INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  dataset_name TEXT    NOT NULL,                        -- also inside data; here for easy listing
+  data         TEXT    NOT NULL,                        -- the whole form as JSON (fields: EOI_FIELDS in src/worker.js)
+  created_at   INTEGER NOT NULL,
+  updated_at   INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS eois_user ON eois (user_id);

@@ -2,7 +2,7 @@
 
      http://localhost:8788   the site, with assets/auth.js pointed at the service below
      http://localhost:8789   the sign-in service (the real worker, an in-memory database)
-     http://localhost:8798   the site exactly as it is in the files (sign-in switched off unless API is set)
+     http://localhost:8798   the site exactly as it is in the files (talks to whatever API in assets/auth.js names)
 
    GitHub and ModelScope are stand-ins: instead of their consent pages you get a plain page with a few choices.
    Nothing here is deployed and nothing leaves the machine. */
@@ -19,7 +19,7 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
                 '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.bin': 'application/octet-stream' };
 
 globalThis.fetch = fakeFetch;
-const env = makeEnv(freshDb(), { SITE_ORIGIN: SITE });
+const env = makeEnv(freshDb(), { SITE_ORIGIN: SITE, STAGE1_OPENS: '2020-01-01', STAGE2_OPENS: process.env.STAGE2_OPENS || '' });
 
 function site(connected) {
   return async (req, res) => {
@@ -29,7 +29,7 @@ function site(connected) {
       const file = normalize(join(ROOT, path));
       if (!file.startsWith(ROOT) || file.includes(sep + 'backend' + sep) || file.includes(sep + '.git' + sep)) throw new Error('outside');
       let body = await readFile(file);
-      if (connected && path === '/assets/auth.js') body = Buffer.from(body.toString().replace("var API = '';", "var API = '" + API + "';"));
+      if (connected && path === '/assets/auth.js') body = Buffer.from(body.toString().replace(/var API = '[^']*';/, "var API = '" + API + "';"));
       res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
       res.end(body);
     } catch (e) { res.writeHead(404); res.end('not found'); }

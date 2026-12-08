@@ -12,7 +12,8 @@
      2. After the provider's page the service sends the browser to portal.html#code=<one-time code>
         (or to login.html#error=<reason>).
      3. This file trades code + verifier for a session token and remembers it.
-   The pages use OXS_AUTH.open, .ready, .session(), .providers(), .start(), .refresh(), .signOut() and .error. */
+   The pages use OXS_AUTH.open, .ready, .session(), .providers(), .start(), .refresh(), .request(), .signOut()
+   and .error. */
 (function () {
   'use strict';
 
@@ -99,6 +100,19 @@
       return r.json().then(function (j) { write({ token: s.token, user: j.user }); return j.user; });
     }, function () { return s.user || null; });
   }
+  // A call on behalf of the signed-in visitor. Answers { status, body }; fails with 'signed_out' once the session is over.
+  function request(path, opt) {
+    opt = opt || {};
+    var s = read();
+    if (!s || !s.token) return Promise.reject(new Error('signed_out'));
+    var headers = { Authorization: 'Bearer ' + s.token };
+    if (opt.body) headers['Content-Type'] = 'application/json';
+    return window.fetch(API + path, { method: opt.method || 'GET', headers: headers, body: opt.body ? JSON.stringify(opt.body) : undefined, cache: 'no-store' })
+      .then(function (r) {
+        if (r.status === 401) { write(null); throw new Error('signed_out'); }
+        return r.json().then(function (j) { return { status: r.status, body: j }; }, function () { return { status: r.status, body: null }; });
+      });
+  }
   function signOut() {
     var s = read();
     write(null);
@@ -107,7 +121,7 @@
   }
 
   window.OXS_AUTH = {
-    open: OPEN, ready: ready, providers: providers, start: start, refresh: refresh, signOut: signOut,
+    open: OPEN, ready: ready, providers: providers, start: start, refresh: refresh, request: request, signOut: signOut,
     session: function () { var s = read(); return s && s.token ? s : null; },
     get error() { return error; },
   };

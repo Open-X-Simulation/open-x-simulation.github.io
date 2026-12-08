@@ -11,6 +11,14 @@ workers_dev = true
 
 [vars]
 SITE_ORIGIN = "https://open-x-simulation.com"
+# When each stage of contributing opens (and, optionally, closes). Dates are YYYY-MM-DD in UTC; a stage with no
+# OPENS date is "not open yet". Stage 1: expression of interest, 2: data verification, 3: data submission.
+STAGE1_OPENS = "2026-12-08"
+STAGE1_CLOSES = ""
+STAGE2_OPENS = ""
+STAGE2_CLOSES = ""
+STAGE3_OPENS = ""
+STAGE3_CLOSES = ""
 
 [[d1_databases]]
 binding = "DB"
