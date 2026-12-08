@@ -14,7 +14,12 @@ This folder is kept out of the published site by `_config.yml` at the top of the
 
 ## Status
 
-Not deployed. Until it is, `API` in `assets/auth.js` stays empty and the login page shows its buttons disabled with
+Deployed on 2026-12-08 at a temporary address, `https://oxs-auth.eva-site-prototype.workers.dev`, with its database
+(`oxs-auth`, Asia-Pacific) and `STATE_SECRET` in place, to try the sign-in before the DNS has moved. Steps 1, 3 and 4
+below are therefore done; what is left is the provider keys (steps 5 and 6), the DNS move (step 2) followed by the
+switch to `auth.open-x-simulation.com` (see the note at the top of `wrangler.toml`), and step 7.
+
+Until step 7, `API` in `assets/auth.js` stays empty and the login page shows its buttons disabled with
 "Currently unavailable".
 
 The GitHub half follows GitHub's documented OAuth web flow. The ModelScope half is written from the configuration

@@ -2,10 +2,12 @@ name = "oxs-auth"
 main = "src/worker.js"
 compatibility_date = "2025-01-01"
 
-# One address only, on our own domain: *.workers.dev cannot be reached from mainland China.
-# Needs the domain's DNS to be hosted at Cloudflare (see README.md).
-workers_dev = false
-routes = [{ pattern = "auth.open-x-simulation.com", custom_domain = true }]
+# TEMPORARY: on the *.workers.dev address, to try the sign-in before the domain's DNS has moved to Cloudflare.
+# *.workers.dev cannot be reached from mainland China, so once the DNS has moved (see README.md) replace the line
+# below with the two that follow it, deploy, and take the workers.dev callback out of the ModelScope application:
+#   workers_dev = false
+#   routes = [{ pattern = "auth.open-x-simulation.com", custom_domain = true }]
+workers_dev = true
 
 [vars]
 SITE_ORIGIN = "https://open-x-simulation.com"
@@ -13,8 +15,8 @@ SITE_ORIGIN = "https://open-x-simulation.com"
 [[d1_databases]]
 binding = "DB"
 database_name = "oxs-auth"
-# Printed by `npx wrangler d1 create oxs-auth`; paste it here.
-database_id = "00000000-0000-0000-0000-000000000000"
+# The database in the Cloudflare account (Asia-Pacific). An id, not a secret.
+database_id = "ba335545-919c-45bc-8894-668da4f78023"
 
 [observability]
 enabled = true
