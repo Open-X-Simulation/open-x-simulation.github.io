@@ -3,11 +3,11 @@ main = "src/worker.js"
 compatibility_date = "2025-01-01"
 
 # Served at auth.open-x-simulation.com only: a name of our own, because *.workers.dev cannot be reached from
-# mainland China. The route needs the domain's DNS to be in the same Cloudflare account; until it is, the line
-# stays commented out and the service is deployed but has no address (README.md, "Where the site is served from").
+# mainland China. The address is attached in the project's Cloudflare account and starts answering once the
+# domain's nameservers point there (README.md, "Where the site is served from").
 workers_dev = false
 preview_urls = false
-# routes = [{ pattern = "auth.open-x-simulation.com", custom_domain = true }]
+routes = [{ pattern = "auth.open-x-simulation.com", custom_domain = true }]
 
 [vars]
 SITE_ORIGIN = "https://open-x-simulation.com"

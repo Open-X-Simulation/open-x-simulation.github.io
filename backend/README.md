@@ -156,14 +156,18 @@ which uploads the last commit without `backend/`). No code runs for it, with two
 does not do by itself and Safari needs. Pages are served under their exact file names (`login.html`, no redirect to
 `/login`). Browsers re-check pages every time and keep everything under `assets/` for an hour.
 
-Both Workers are deployed in the project's account but have no address yet: their routes need the domain's DNS to
-be in that account. The cut-over, in order:
+Both Workers are deployed in the project's account. The sign-in service already has its address attached
+(`auth.open-x-simulation.com`), which starts answering once the domain's nameservers point at that account; the
+site Worker has no address yet. The cut-over, in order:
 
 1. Add `open-x-simulation.com` to the project's Cloudflare account, check the eight records listed above against
-   what is live, switch the nameservers at Porkbun.
-2. Put the four provider keys into the new service (`npx wrangler secret put GITHUB_CLIENT_ID` and so on; they
-   cannot be copied from the old one).
-3. `wrangler.toml`: uncomment the `routes` line for `auth.open-x-simulation.com`; deploy; try it.
+   what is live, switch the nameservers at Porkbun. (Records checked and identical; DNSSEC is off, as it must be.)
+2. Give the new service its provider keys (`npx wrangler secret put …`; they cannot be copied from the old one)
+   and register its callback addresses, `https://auth.open-x-simulation.com/callback/github` and
+   `…/callback/modelscope`. A GitHub OAuth app has a single callback address, so GitHub gets a second app of its
+   own for the new address (people are recognised by their GitHub account, not by the app); ModelScope keeps the
+   same app with the new callback added, since its account identifiers may be tied to the app.
+3. When the domain is active in Cloudflare: try `https://auth.open-x-simulation.com/providers`.
 4. Copy the data across one last time (export the old database, load it into the new one), set `API` in
    `assets/auth.js` to `https://auth.open-x-simulation.com`, push.
 5. `site-wrangler.toml`: uncomment the `routes` line for `open-x-simulation.com`; delete the four A records of the
