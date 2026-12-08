@@ -47,7 +47,7 @@
              hot: [232, 243, 255],   // the brightest glyphs
              gold: [255, 198, 86],   // the lit regions and the lines between them
              tip: 'rgba(255, 240, 205, ', sat: 'rgba(255, 236, 190, ', line: 'rgba(170, 202, 255, ' },
-    light: { tint: [22, 70, 196], hot: [6, 20, 76], gold: [206, 104, 0],
+    light: { tint: [30, 84, 208], hot: [12, 40, 128], gold: [206, 104, 0],
              tip: 'rgba(132, 62, 0, ', sat: 'rgba(140, 70, 0, ', line: 'rgba(24, 66, 176, ' }
   };
   // What else differs on paper. A dark screen lets thin lines and dim rain glow; on white the same strokes look
@@ -60,7 +60,7 @@
              headIn: 0.22, headOut: 0.16, headK: 1.5,   // the leading glyph of a rain column
              sea: 0.085, grid: 0.36, air: 0.6,          // the sea, its graticule, the atmosphere past the limb
              line: 1, wide: 0, arc: 1 },                // orbits: opacity ×, all lines: extra width in px, arcs: opacity ×
-    light: { rainBg: 0.1, rainIn: 0.22, headIn: 0.05, headOut: 0.06, headK: 1.12,
+    light: { rainBg: 0.21, rainIn: 0.22, headIn: 0.05, headOut: 0.12, headK: 1.12,
              sea: 0.17, grid: 0.5, air: 0.3, line: 2.1, wide: 0.5, arc: 1.35 }
   };
   var LIGHT = false, TINT, HOT, GOLD, LINE, GOLD_S, HOT_S, SAT_S, LK;
@@ -300,10 +300,10 @@
     if (a <= 0.01) return;
     var X0 = cx * dpr, Y0 = cy * dpr, Rd = R * dpr;
     var gr = pctx.createRadialGradient(X0 + lx * Rd * 0.42, Y0 - ly * Rd * 0.42, Rd * 0.04, X0, Y0, Rd);
-    gr.addColorStop(0, 'rgba(70, 122, 226, 0.05)');
-    gr.addColorStop(0.62, 'rgba(46, 98, 210, 0.13)');
-    gr.addColorStop(0.9, 'rgba(30, 78, 192, 0.24)');
-    gr.addColorStop(1, 'rgba(18, 58, 168, 0.4)');
+    gr.addColorStop(0, 'rgba(80, 132, 232, 0.035)');
+    gr.addColorStop(0.62, 'rgba(56, 108, 218, 0.085)');
+    gr.addColorStop(0.9, 'rgba(40, 90, 204, 0.16)');
+    gr.addColorStop(1, 'rgba(28, 72, 186, 0.3)');
     pctx.save();
     pctx.globalCompositeOperation = 'destination-over';
     pctx.globalAlpha = a > 1 ? 1 : a;
@@ -464,7 +464,7 @@
         var cr = T0, cg = T1, cb = T2;
         if (gold > 0.03) { var gk = gold > 1 ? 1 : gold; cr += (GOLD[0] - cr) * gk; cg += (GOLD[1] - cg) * gk; cb += (GOLD[2] - cb) * gk; }
         if (LIGHT) {
-          if (inside && w < Ic * 0.6) w = Ic * 0.6;                  // on paper more light is darker ink: land goes towards navy
+          if (inside && w < Ic * 0.45) w = Ic * 0.45;                  // on paper more light is darker ink: land goes towards navy
           if (gold > 0.03) w *= 1 - (gold > 1 ? 1 : gold);           // and a lit region stays amber instead of going to the darkest ink
         }
         cr += (HOT[0] - cr) * w; cg += (HOT[1] - cg) * w; cb += (HOT[2] - cb) * w;
@@ -472,7 +472,7 @@
         var G = ATLAS[glyphOf[idx]], off = G.off, val = G.val, base = pixRow + c * cwD * 4, q, nq = off.length, o, v;
         if (LIGHT) {
           // ink on paper: the colour stays, the amount of it is the brightness
-          var A = 255 * (inside ? Math.pow(Ic, 0.58) : Ic);        // the globe is inked firmly, the rain around it only lightly
+          var A = 255 * (inside ? Math.pow(Ic, 0.72) : Ic);        // the globe is inked firmly, the rain around it only lightly
           for (q = 0; q < nq; q++) { o = base + off[q]; D[o] = cr; D[o + 1] = cg; D[o + 2] = cb; D[o + 3] = A * val[q]; }
         } else {
           cr *= Ic; cg *= Ic; cb *= Ic;
