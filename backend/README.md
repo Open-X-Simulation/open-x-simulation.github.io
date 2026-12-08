@@ -16,16 +16,19 @@ This folder is kept out of the published site by `_config.yml` at the top of the
 
 Deployed on 2026-12-08 at a temporary address, `https://oxs-auth.eva-site-prototype.workers.dev`, with its database
 (`oxs-auth`, Asia-Pacific) and `STATE_SECRET` in place, to try the sign-in before the DNS has moved. Steps 1, 3 and 4
-below are therefore done; what is left is the provider keys (steps 5 and 6), the DNS move (step 2) followed by the
+below are therefore done, and so are the ModelScope application and its keys; what is left is the GitHub application
+and its keys (steps 5 and 6), the DNS move (step 2) followed by the
 switch to `auth.open-x-simulation.com` (see the note at the top of `wrangler.toml`), and step 7.
 
 Until step 7, `API` in `assets/auth.js` stays empty and the login page shows its buttons disabled with
 "Currently unavailable".
 
-The GitHub half follows GitHub's documented OAuth web flow. The ModelScope half is written from the configuration
-ModelScope publishes at <https://www.modelscope.cn/.well-known/openid-configuration>; it has not yet been run against
-the real service, and whether ModelScope accepts a callback address outside its own Studio domains is only known once
-the application is created there (step 5). That is worth finding out first, since it needs nothing else to be ready.
+ModelScope sign-in was tried against the real service on 2026-12-08 and works: ModelScope accepts a callback address
+on our own domain, and the account is recorded with username, display name and picture. With the `openid profile`
+scope ModelScope does not hand over an email address, so ModelScope accounts have none on record.
+
+The GitHub half follows GitHub's documented OAuth web flow and has not been run against GitHub yet (its application
+has not been registered).
 
 ## Setting it up (once)
 
