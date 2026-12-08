@@ -5,7 +5,7 @@ place that holds the OAuth client secrets. It lets contributors sign in with **G
 who registered, and keeps what they file in the contributor portal (stage 1: expressions of interest).
 
 - `src/worker.js`: the service
-- `schema.sql`: its tables (`users`, `sessions`, `grants`, `eois`, `roles`)
+- `schema.sql`: its tables (`users`, `sessions`, `grants`, `eois`, `roles`, `profiles`)
 - `wrangler.toml`: deployment settings
 - `test/run.mjs`: tests, with stand-ins for both providers (`node backend/test/run.mjs`)
 - `test/dev-server.mjs`: site + service + stand-in providers on this machine (`node backend/test/dev-server.mjs`)
@@ -224,5 +224,9 @@ npx wrangler d1 execute oxs-auth --remote --command "DELETE FROM users WHERE id 
 Per account: provider, the provider's id for the account, username, display name, email address, picture address,
 status, and the times of the first and the latest sign-in. Session tokens are stored only as SHA-256 hashes and end
 after 30 days. The provider's access token is used once to read the profile and is not stored.
+
+Per account, if the person fills it in on `profile.html` (table `profiles`, all optional): name, email address,
+affiliation, contact number, OpenReview ID. It fills in the forms they start afterwards and is shown to the
+organising team on the admin page. Per expression of interest (table `eois`): the form as filed (`EOI_FIELDS`).
 
 GitHub and ModelScope accounts are kept apart: the same person signing in with both is two rows.

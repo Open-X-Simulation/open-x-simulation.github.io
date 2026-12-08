@@ -51,3 +51,11 @@ CREATE TABLE IF NOT EXISTS roles (
   granted_by INTEGER,                                   -- the owner who gave it; empty for owners
   granted_at INTEGER NOT NULL
 );
+
+-- What a contributor tells us about themself on profile.html. It fills in the forms they start afterwards and gives
+-- the organising team a way to reach them. Everything in it is optional.
+CREATE TABLE IF NOT EXISTS profiles (
+  user_id    INTEGER PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+  data       TEXT    NOT NULL,                          -- JSON (fields: PROFILE_FIELDS in src/worker.js)
+  updated_at INTEGER NOT NULL
+);

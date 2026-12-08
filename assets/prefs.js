@@ -25,7 +25,7 @@
 
   var TEXT = {
     en: {
-      'nav.login': 'Login', 'nav.portal': 'Portal', 'nav.off': 'Currently unavailable',
+      'nav.login': 'Login', 'nav.home': 'Home', 'nav.portal': 'Portal', 'nav.off': 'Currently unavailable',
       'ui.light': 'Switch to light mode', 'ui.dark': 'Switch to dark mode', 'ui.lang': 'Language',
       'hero.sub': 'A Large-Scale Unified Simulation Dataset for Robot Learning',
       'hero.call': 'Call for Collaboration', 'hero.scroll': 'Scroll',
@@ -47,7 +47,7 @@
       'faq.more': 'Something else you would like to ask?', 'faq.write': 'Write the email →',
       'apply.h': 'Ready to contribute?',
       'apply.lead': 'Sign in and tell us about the data your lab would like to bring.',
-      'apply.with': 'Sign in with', 'apply.idp': 'GitHub or ModelScope', 'apply.cta': 'Sign in to contribute →',
+      'apply.with': 'Sign in with', 'apply.idp': 'GitHub or ModelScope', 'apply.cta': 'Sign in to contribute →', 'apply.open': 'Open the portal →',
       'apply.what': 'What we ask first',
       'apply.i1': 'Lab or institution', 'apply.i2': 'Simulator(s)', 'apply.i3': 'Robots / embodiments', 'apply.i4': 'Rough data size', 'apply.i5': 'Task types',
       'login.title': 'Contributor sign in · Open X-Simulation (OXS)',
@@ -69,7 +69,7 @@
     },
 
     zh: {
-      'nav.login': '登录', 'nav.portal': '门户', 'nav.off': '暂未开放',
+      'nav.login': '登录', 'nav.home': '首页', 'nav.portal': '门户', 'nav.off': '暂未开放',
       'ui.light': '切换到浅色模式', 'ui.dark': '切换到深色模式', 'ui.lang': '语言',
       'hero.sub': '面向机器人学习的大规模统一仿真数据集',
       'hero.call': '合作征集', 'hero.scroll': '向下滚动',
@@ -91,7 +91,7 @@
       'faq.more': '还有其他想问的吗？', 'faq.write': '写邮件 →',
       'apply.h': '准备好参与了吗？',
       'apply.lead': '登录后，告诉我们你的实验室想带来哪些数据。',
-      'apply.with': '登录方式', 'apply.idp': 'GitHub 或 ModelScope（魔搭）', 'apply.cta': '登录并参与贡献 →',
+      'apply.with': '登录方式', 'apply.idp': 'GitHub 或 ModelScope（魔搭）', 'apply.cta': '登录并参与贡献 →', 'apply.open': '进入门户 →',
       'apply.what': '我们会先了解',
       'apply.i1': '实验室或机构', 'apply.i2': '仿真器', 'apply.i3': '机器人 / 形态', 'apply.i4': '大致的数据规模', 'apply.i5': '任务类型',
       'login.title': '贡献者登录 · Open X-Simulation (OXS)',
@@ -113,7 +113,7 @@
     },
 
     fr: {
-      'nav.login': 'Connexion', 'nav.portal': 'Portail', 'nav.off': 'Indisponible pour le moment',
+      'nav.login': 'Connexion', 'nav.home': 'Accueil', 'nav.portal': 'Portail', 'nav.off': 'Indisponible pour le moment',
       'ui.light': 'Passer au mode clair', 'ui.dark': 'Passer au mode sombre', 'ui.lang': 'Langue',
       'hero.sub': 'Un jeu de données de simulation unifié à grande échelle pour l’apprentissage robotique',
       'hero.call': 'Appel à collaboration', 'hero.scroll': 'Défiler',
@@ -135,7 +135,7 @@
       'faq.more': 'Une autre question ?', 'faq.write': 'Écrire un e-mail →',
       'apply.h': 'Prêt à contribuer ?',
       'apply.lead': 'Connectez-vous et parlez-nous des données que votre laboratoire souhaite apporter.',
-      'apply.with': 'Se connecter avec', 'apply.idp': 'GitHub ou ModelScope', 'apply.cta': 'Se connecter pour contribuer →',
+      'apply.with': 'Se connecter avec', 'apply.idp': 'GitHub ou ModelScope', 'apply.cta': 'Se connecter pour contribuer →', 'apply.open': 'Ouvrir le portail →',
       'apply.what': 'Ce que nous demandons d’abord',
       'apply.i1': 'Laboratoire ou institution', 'apply.i2': 'Simulateur(s)', 'apply.i3': 'Robots / morphologies', 'apply.i4': 'Volume approximatif des données', 'apply.i5': 'Types de tâches',
       'login.title': 'Connexion des contributeurs · Open X-Simulation (OXS)',
@@ -157,7 +157,7 @@
     },
 
     ja: {
-      'nav.login': 'ログイン', 'nav.portal': 'ポータル', 'nav.off': '現在ご利用いただけません',
+      'nav.login': 'ログイン', 'nav.home': 'ホーム', 'nav.portal': 'ポータル', 'nav.off': '現在ご利用いただけません',
       'ui.light': 'ライトモードに切り替える', 'ui.dark': 'ダークモードに切り替える', 'ui.lang': '言語',
       'hero.sub': 'ロボット学習のための大規模統一シミュレーションデータセット',
       'hero.call': 'コラボレーション募集', 'hero.scroll': 'スクロール',
@@ -179,7 +179,7 @@
       'faq.more': 'ほかにご質問はありますか？', 'faq.write': 'メールを書く →',
       'apply.h': '参加の準備はできましたか？',
       'apply.lead': 'サインインして、研究室が提供したいデータについて教えてください。',
-      'apply.with': 'サインイン方法', 'apply.idp': 'GitHub または ModelScope', 'apply.cta': 'サインインして参加する →',
+      'apply.with': 'サインイン方法', 'apply.idp': 'GitHub または ModelScope', 'apply.cta': 'サインインして参加する →', 'apply.open': 'ポータルを開く →',
       'apply.what': '最初に伺うこと',
       'apply.i1': '研究室・所属機関', 'apply.i2': 'シミュレータ', 'apply.i3': 'ロボット / 形態', 'apply.i4': 'おおよそのデータ規模', 'apply.i5': 'タスクの種類',
       'login.title': 'コントリビューター サインイン · Open X-Simulation (OXS)',
@@ -201,7 +201,7 @@
     },
 
     es: {
-      'nav.login': 'Acceder', 'nav.portal': 'Portal', 'nav.off': 'No disponible por ahora',
+      'nav.login': 'Acceder', 'nav.home': 'Inicio', 'nav.portal': 'Portal', 'nav.off': 'No disponible por ahora',
       'ui.light': 'Cambiar a modo claro', 'ui.dark': 'Cambiar a modo oscuro', 'ui.lang': 'Idioma',
       'hero.sub': 'Un conjunto de datos de simulación unificado y a gran escala para el aprendizaje robótico',
       'hero.call': 'Convocatoria de colaboración', 'hero.scroll': 'Desplazar',
@@ -223,7 +223,7 @@
       'faq.more': '¿Tienes alguna otra pregunta?', 'faq.write': 'Escribir el correo →',
       'apply.h': '¿Listo para contribuir?',
       'apply.lead': 'Inicia sesión y cuéntanos qué datos quiere aportar tu laboratorio.',
-      'apply.with': 'Inicia sesión con', 'apply.idp': 'GitHub o ModelScope', 'apply.cta': 'Inicia sesión para contribuir →',
+      'apply.with': 'Inicia sesión con', 'apply.idp': 'GitHub o ModelScope', 'apply.cta': 'Inicia sesión para contribuir →', 'apply.open': 'Abrir el portal →',
       'apply.what': 'Lo primero que pedimos',
       'apply.i1': 'Laboratorio o institución', 'apply.i2': 'Simulador(es)', 'apply.i3': 'Robots / morfologías', 'apply.i4': 'Tamaño aproximado de los datos', 'apply.i5': 'Tipos de tareas',
       'login.title': 'Acceso de contribuidores · Open X-Simulation (OXS)',
@@ -245,7 +245,7 @@
     },
 
     ko: {
-      'nav.login': '로그인', 'nav.portal': '포털', 'nav.off': '현재 이용 불가',
+      'nav.login': '로그인', 'nav.home': '홈', 'nav.portal': '포털', 'nav.off': '현재 이용 불가',
       'ui.light': '라이트 모드로 전환', 'ui.dark': '다크 모드로 전환', 'ui.lang': '언어',
       'hero.sub': '로봇 학습을 위한 대규모 통합 시뮬레이션 데이터셋',
       'hero.call': '협력 모집', 'hero.scroll': '스크롤',
@@ -267,7 +267,7 @@
       'faq.more': '다른 궁금한 점이 있으신가요?', 'faq.write': '이메일 쓰기 →',
       'apply.h': '기여할 준비가 되셨나요?',
       'apply.lead': '로그인한 뒤 연구실에서 제공하려는 데이터에 대해 알려 주세요.',
-      'apply.with': '로그인 방법', 'apply.idp': 'GitHub 또는 ModelScope', 'apply.cta': '로그인하고 기여하기 →',
+      'apply.with': '로그인 방법', 'apply.idp': 'GitHub 또는 ModelScope', 'apply.cta': '로그인하고 기여하기 →', 'apply.open': '포털 열기 →',
       'apply.what': '먼저 여쭤보는 내용',
       'apply.i1': '연구실 또는 기관', 'apply.i2': '시뮬레이터', 'apply.i3': '로봇 / 형태', 'apply.i4': '대략적인 데이터 규모', 'apply.i5': '작업 유형',
       'login.title': '기여자 로그인 · Open X-Simulation (OXS)',

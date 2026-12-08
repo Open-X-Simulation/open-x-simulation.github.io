@@ -30,7 +30,11 @@
   function dayOf(ms) { return ms ? day(new Date(ms).toISOString()) : ''; }
   function account(a) { return (VIA[a.provider] || a.provider) + ' · ' + a.login; }
   function show(v) { return Array.isArray(v) ? v.join(', ') : (v || ''); }
-  function leave(to) { window.location.replace(to); }
+  // Somebody who is not signed in goes to the sign-in page, and comes back here afterwards (assets/portal.js reads this).
+  function leave(to) {
+    try { window.sessionStorage.setItem('oxs.next', JSON.stringify({ to: 'admin.html', at: Date.now() })); } catch (e) {}
+    window.location.replace(to);
+  }
 
   var eois = [], users = [], me = null;
 
@@ -120,11 +124,17 @@
       var tr = el('tr'), cell = el('td'), who = el('div', 'who'), role = el('td', 'nowrap');
       if (u.avatar && /^https:\/\//.test(u.avatar)) { var img = el('img'); img.alt = ''; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer'; img.src = u.avatar; who.appendChild(img); }
       else who.appendChild(el('i'));
-      who.appendChild(el('span', 'strong', u.name || u.login));
+      // what they put in their profile comes first; the account they signed in with fills the gaps
+      var pr = u.profile || {}, id = el('div'), email = pr.email || u.email;
+      id.appendChild(el('span', 'strong', pr.name || u.name || u.login));
+      if (pr.affiliation) id.appendChild(el('small', null, pr.affiliation));
+      who.appendChild(id);
       cell.appendChild(who); tr.appendChild(cell);
       tr.appendChild(el('td', 'mono', account(u)));
       var mail = el('td');
-      if (u.email) { var a = el('a', null, u.email); a.href = 'mailto:' + u.email; mail.appendChild(a); } else mail.appendChild(el('span', 'dim', '—'));
+      if (email) { var a = el('a', null, email); a.href = 'mailto:' + email; mail.appendChild(a); } else mail.appendChild(el('span', 'dim', '—'));
+      if (pr.contact) mail.appendChild(el('small', null, pr.contact));
+      if (pr.openreview) mail.appendChild(el('small', null, pr.openreview));
       tr.appendChild(mail);
       tr.appendChild(el('td', 'nowrap', dayOf(u.created_at)));
       tr.appendChild(el('td', 'nowrap', dayOf(u.last_login_at)));
@@ -134,7 +144,7 @@
         var b = el('button', 'link-btn' + (u.role ? ' danger' : ''), u.role ? 'Remove' : 'Make admin');
         b.type = 'button';
         b.addEventListener('click', function () {
-          var on = !u.role, name = u.name || u.login;
+          var on = !u.role, name = pr.name || u.name || u.login;
           if (!window.confirm(on ? 'Let ' + name + ' (' + account(u) + ') open the admin pages?\n\nThey will be able to read every expression of interest and the list of people, including email addresses.'
                                  : 'Take admin access away from ' + name + ' (' + account(u) + ')?')) return;
           b.disabled = true;

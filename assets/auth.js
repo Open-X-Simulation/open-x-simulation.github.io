@@ -128,15 +128,25 @@
   };
 
   // The nav shows "Login · currently unavailable" in the markup. Once sign-in is open it becomes a link:
-  // Login, or Portal for somebody who is signed in.
+  // Login, or Portal for somebody who is signed in. On the sign-in page itself a Login link would lead to the page
+  // one is already on, so there it is the way back: Home.
   var off = document.querySelector('[data-auth-nav]');
+  var inside = read();
   if (off && OPEN) {
     var a = document.createElement('a');
     a.className = 'nav-cta';
-    var inside = read();
-    a.href = inside ? 'portal.html' : 'login.html';
-    a.setAttribute('data-i18n', inside ? 'nav.portal' : 'nav.login');   // prefs.js keeps it in the visitor's language
-    a.textContent = T(inside ? 'nav.portal' : 'nav.login', inside ? 'Portal' : 'Login');
+    var here = /(^|\/)login(\.html)?$/.test(window.location.pathname);
+    var key = inside ? 'nav.portal' : here ? 'nav.home' : 'nav.login';
+    a.href = inside ? 'portal.html' : here ? 'index.html' : 'login.html';
+    a.setAttribute('data-i18n', key);   // prefs.js keeps it in the visitor's language
+    a.textContent = T(key, inside ? 'Portal' : here ? 'Home' : 'Login');
     off.parentNode.replaceChild(a, off);
+  }
+  // A button that invites signing in (the last card of the home page) takes a signed-in visitor straight to the portal.
+  var cta = document.querySelector('[data-auth-cta]');
+  if (cta && OPEN && inside) {
+    cta.href = 'portal.html';
+    cta.setAttribute('data-i18n', 'apply.open');
+    cta.textContent = T('apply.open', 'Open the portal →');
   }
 })();

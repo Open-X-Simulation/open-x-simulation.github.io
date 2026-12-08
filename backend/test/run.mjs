@@ -324,6 +324,39 @@ if (import.meta.url === new URL(process.argv[1], 'file://').href) {
     ok((pre.headers.get('Access-Control-Allow-Methods') || '').includes('PUT') && (pre.headers.get('Access-Control-Allow-Methods') || '').includes('DELETE'), 'the site is allowed to change and withdraw');
   }
 
+  console.log('the profile');
+  {
+    const env = makeEnv(db, { STAGE1_OPENS: '2020-01-01' });
+    const a = (await signIn(env, 'github', 'gh-1')).body.token, b = (await signIn(env, 'modelscope', 'ms-2')).body.token;
+    const send = (method, path, token, body) => call(env, path, { method, body: body ? JSON.stringify(body) : undefined, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) } });
+    eq((await send('GET', '/profile')).status, 401, 'reading it needs a session');
+    eq((await send('PUT', '/profile', null, { name: 'x' })).status, 401, 'so does changing it');
+    let j = await (await send('GET', '/profile', a)).json();
+    eq(JSON.stringify(j.profile), '{"name":"","email":"","affiliation":"","contact":"","openreview":""}', 'empty until somebody fills it in');
+    let r = await send('PUT', '/profile', a, { name: ' Ada Lovelace ', email: 'ada@lab.example', affiliation: 'Example University', contact: '+61 400 000 000', openreview: '~Ada_Lovelace1', role: 'owner', id: 99 });
+    j = await r.json();
+    eq(r.status, 200, 'a profile is saved');
+    eq(JSON.stringify(j.profile), '{"name":"Ada Lovelace","email":"ada@lab.example","affiliation":"Example University","contact":"+61 400 000 000","openreview":"~Ada_Lovelace1"}', 'tidied, and nothing beyond its own fields is kept');
+    eq((await (await send('GET', '/profile', a)).json()).profile.affiliation, 'Example University', 'it is there on the next read');
+    eq((await (await send('GET', '/profile', b)).json()).profile.name, '', "somebody else's stays their own");
+    eq((await (await send('GET', '/eois', a)).json()).profile.contact, '+61 400 000 000', 'the portal gets it along with the forms');
+    eq((await (await send('GET', '/me', a)).json()).user.role || null, null, 'a profile cannot give its owner a role');
+    r = await send('PUT', '/profile', a, { name: 'Ada', email: 'not-an-address' }); j = await r.json();
+    ok(r.status === 400 && j.fields.email === 'invalid', 'a malformed email is refused');
+    r = await send('PUT', '/profile', a, { contact: 'call me' }); j = await r.json();
+    ok(r.status === 400 && j.fields.contact === 'invalid', 'so is a contact number that is not a number');
+    r = await send('PUT', '/profile', a, { affiliation: 'x'.repeat(301) }); j = await r.json();
+    ok(r.status === 400 && j.fields.affiliation === 'too_long', 'and over-long text');
+    eq((await send('PUT', '/profile', a, null)).status, 400, 'no body at all');
+    eq((await (await send('GET', '/profile', a)).json()).profile.name, 'Ada Lovelace', 'a refused change leaves the profile as it was');
+    r = await send('PUT', '/profile', a, { name: 'Ada L.' }); j = await r.json();
+    ok(r.status === 200 && j.profile.name === 'Ada L.' && j.profile.email === '', 'every field is optional; saving replaces the whole profile');
+    const shut = makeEnv(db, { STAGE1_OPENS: '2020-01-01', STAGE1_CLOSES: '2020-02-01' });
+    eq((await call(shut, '/profile', { method: 'PUT', body: JSON.stringify({ name: 'Ada Lovelace', affiliation: 'Example University' }), headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + a } })).status, 200, 'the profile can be changed whatever the stages are');
+    const pre = await call(env, '/profile', { method: 'OPTIONS', headers: { Origin: SITE, 'Access-Control-Request-Method': 'PUT' } });
+    ok(pre.status === 204 && /PUT/.test(pre.headers.get('Access-Control-Allow-Methods') || ''), 'the site is allowed to send the change');
+  }
+
   console.log('the organising team');
   {
     const open = makeEnv(db, { STAGE1_OPENS: '2020-01-01' });
@@ -349,6 +382,7 @@ if (import.meta.url === new URL(process.argv[1], 'file://').href) {
     ok(mine && mine.account.login === 'octo_ms' && mine.account.provider === 'modelscope' && mine.authors[0].email === 'v@lab.example', 'each form comes with the account that filed it');
     j = await (await get('/admin/users', owner.t)).json();
     ok(j.users.length >= 3 && j.users.every((u) => 'eois' in u && 'last_login_at' in u && 'role' in u), 'and the list of people, with roles and counts');
+    ok(j.users.every((u) => u.profile && typeof u.profile.affiliation === 'string') && j.users.some((u) => u.profile.affiliation === 'Example University'), 'each person comes with what they put in their profile');
     eq(j.users.find((u) => u.id === visitor.id).eois, 1, 'the count is per person');
     eq(j.me.role, 'owner', 'the page is told who is asking');
     ok(!JSON.stringify(j).includes('token'), 'no session material in the list');

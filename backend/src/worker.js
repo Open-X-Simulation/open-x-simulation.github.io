@@ -9,6 +9,7 @@
      GET  /providers            which providers are set up (the login page asks before it enables its buttons)
      GET  /stages               the three stages of contributing and which of them are open
      GET/POST /eois, PUT/DELETE /eois/<id>   a signed-in contributor's expressions of interest (stage 1)
+     GET|PUT /profile                        what the signed-in person says about themself (all optional)
      GET  /admin/eois, /admin/users          everything that was filed and everybody who registered: organising team only
      POST /admin/roles                       an owner lets a registered person into the admin pages, or takes that away
 
@@ -346,7 +347,7 @@ async function eois(request, env, method, id) {
   const db = env.DB, uid = s.user.id;
   if (method === 'GET') {
     const r = await db.prepare('SELECT id, data, created_at, updated_at FROM eois WHERE user_id = ? ORDER BY id').bind(uid).all();
-    return json(request, env, { eois: (r.results || []).map(eoiOut), stages: stages(env) });
+    return json(request, env, { eois: (r.results || []).map(eoiOut), stages: stages(env), profile: await profileOf(db, uid) });
   }
   // everything below changes something, which is only possible while stage 1 is open
   if (stages(env)[0].state !== 'open') return json(request, env, { error: 'closed' }, 403);
@@ -369,6 +370,37 @@ async function eois(request, env, method, id) {
   return json(request, env, { eoi: eoiOut(row) }, 201);
 }
 
+// ── the profile: a contributor's own details ──
+const PROFILE_FIELDS = { name: { max: 120 }, email: { max: 254, email: true }, affiliation: { max: 300 }, contact: { max: 40, phone: true }, openreview: { max: 120 } };
+function profileOut(stored) {
+  let data = {};
+  try { data = JSON.parse(stored || '{}') || {}; } catch (e) {}
+  const out = {};
+  for (const k of Object.keys(PROFILE_FIELDS)) out[k] = typeof data[k] === 'string' ? data[k] : '';
+  return out;
+}
+async function profileOf(db, uid) {
+  const row = await db.prepare('SELECT data FROM profiles WHERE user_id = ?').bind(uid).first();
+  return profileOut(row && row.data);
+}
+async function profile(request, env, method) {
+  const s = await userOf(request, env);
+  if (!s) return json(request, env, { error: 'signed_out' }, 401);
+  const db = env.DB, uid = s.user.id;
+  if (method === 'GET') return json(request, env, { profile: await profileOf(db, uid) });
+  const body = await request.json().catch(() => null), data = {}, errors = {};
+  if (!body || typeof body !== 'object') return json(request, env, { error: 'invalid', fields: { form: 'invalid' } }, 400);
+  for (const [name, rule] of Object.entries(PROFILE_FIELDS)) {
+    const [v, why] = readText(body[name], rule);
+    if (why) errors[name] = why;
+    data[name] = v;
+  }
+  if (Object.keys(errors).length) return json(request, env, { error: 'invalid', fields: errors }, 400);
+  await db.prepare('INSERT INTO profiles (user_id, data, updated_at) VALUES (?, ?, ?) ON CONFLICT (user_id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at')
+    .bind(uid, JSON.stringify(data), Date.now()).run();
+  return json(request, env, { profile: data });
+}
+
 // ── the organising team ──
 async function admin(request, env, method, what) {
   const s = await userOf(request, env);
@@ -384,9 +416,10 @@ async function admin(request, env, method, what) {
   }
   if (method === 'GET' && what === 'users') {
     const r = await db.prepare(
-      'SELECT ' + USER_COLUMNS + ', u.last_login_at, (SELECT COUNT(*) FROM eois e WHERE e.user_id = u.id) AS eois FROM users u ORDER BY u.id DESC LIMIT 5000'
+      'SELECT ' + USER_COLUMNS + ', u.last_login_at, (SELECT COUNT(*) FROM eois e WHERE e.user_id = u.id) AS eois, ' +
+      '(SELECT data FROM profiles p WHERE p.user_id = u.id) AS profile FROM users u ORDER BY u.id DESC LIMIT 5000'
     ).all();
-    return json(request, env, { users: r.results || [], me: { id: s.user.id, role: role } });
+    return json(request, env, { users: (r.results || []).map((u) => Object.assign(u, { profile: profileOut(u.profile) })), me: { id: s.user.id, role: role } });
   }
   if (method === 'POST' && what === 'roles') {
     if (role !== 'owner') return json(request, env, { error: 'forbidden' }, 403);
@@ -424,6 +457,7 @@ export default {
       if (method === 'GET' && path === '/stages') return json(request, env, { stages: stages(env) });
       if ((method === 'GET' || method === 'POST') && path === '/eois') return await eois(request, env, method);
       if ((method === 'PUT' || method === 'DELETE') && (m = /^\/eois\/(\d{1,12})$/.exec(path))) return await eois(request, env, method, +m[1]);
+      if ((method === 'GET' || method === 'PUT') && path === '/profile') return await profile(request, env, method);
       if (method === 'GET' && path === '/me') {
         const s = await userOf(request, env);
         return s ? json(request, env, { user: s.user }) : json(request, env, { error: 'signed_out' }, 401);

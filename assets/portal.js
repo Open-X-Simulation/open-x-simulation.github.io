@@ -4,6 +4,10 @@
    Which stages are open is decided by the sign-in service (backend/wrangler.toml, STAGEn_OPENS / STAGEn_CLOSES);
    this file only shows it. Stages 2 and 3 have no content yet.
 
+   Other pages lead here: profile.html sends portal.html#edit=<id> to change one entry and portal.html#new to start
+   one; and somebody who was sent to sign in from profile.html or admin.html lands here first (the sign-in service
+   always returns to this page) and is passed on to where they were going.
+
    The form is kept short on purpose: dataset name, affiliation, contact number, simulator, description, and the
    authors, one row per person (name, email, OpenReview ID). The service checks the same fields (EOI_FIELDS in
    backend/src/worker.js). */
@@ -39,10 +43,18 @@
 
   window.OXS_PORTAL = function (user) {
     var auth = window.OXS_AUTH;
+    // on the way to another page when asked to sign in: go there now ('oxs.next' is set by profile.js and admin.js)
+    try {
+      var next = JSON.parse(window.sessionStorage.getItem('oxs.next') || 'null');
+      window.sessionStorage.removeItem('oxs.next');
+      if (next && Date.now() - next.at < 15 * 60 * 1000 && /^(admin|profile)\.html$/.test(next.to)) {
+        $('portal').hidden = true; window.location.replace(next.to); return;
+      }
+    } catch (e) {}
     var form = $('eoiForm'), list = $('eoiList'), add = $('eoiAdd'), note = $('eoiNote'), ferr = $('eoiErr');
     var submit = form.querySelector('[type=submit]'), cancel = $('eoiCancel');
     var people = $('people'), personAdd = $('personAdd');
-    var eois = [], stages = [], editing = null;   // editing: the id being changed, 0 for a new one, null when the form is shut
+    var eois = [], stages = [], profile = {}, editing = null;   // editing: the id being changed, 0 for a new one, null when the form is shut
     var sent = [];                                // the author rows as last read, in the order they were sent
 
     // ── the simulators to choose from ──
@@ -193,11 +205,13 @@
       var f = form.elements;
       editing = e ? e.id : 0;
       form.reset(); clearMarks();
-      TEXT.forEach(function (n) { f[n].value = (e && e[n]) || ''; });
+      // a new form starts from the profile (profile.html), an old one from what was filed
+      TEXT.forEach(function (n) { f[n].value = (e ? e[n] : profile[n]) || ''; });
       writeSims((e && e.sim_type) || []);
       people.textContent = '';
       // a new form starts with the person filling it in as the first author
-      var team = e && e.authors && e.authors.length ? e.authors : [{ name: user.name || user.login || '', email: user.email || '', openreview: '' }];
+      var team = e && e.authors && e.authors.length ? e.authors
+        : [{ name: profile.name || user.name || user.login || '', email: profile.email || user.email || '', openreview: profile.openreview || '' }];
       team.forEach(addPerson);
       $('eoiFormTitle').textContent = e ? 'Change “' + e.dataset_name + '”' : eois.length ? 'Another dataset' : 'Your dataset';
       submit.textContent = e ? 'Save changes' : 'Submit expression of interest';
@@ -265,9 +279,19 @@
     // ── start ──
     auth.request('/eois').then(function (r) {
       if (r.status !== 200) throw new Error('unavailable');
-      eois = r.body.eois || []; stages = r.body.stages || [];
+      eois = r.body.eois || []; stages = r.body.stages || []; profile = r.body.profile || {};
       $('stagesWait').hidden = true;
       draw();
+      // asked for by a link from the profile page: one entry to change, or a new one
+      var want = /^#(?:edit=(\d+)|(new))$/.exec(window.location.hash || '');
+      if (want) {
+        try { window.history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
+        if (stages[0] && stages[0].state === 'open') {
+          var entry = want[1] ? eois.filter(function (x) { return x.id === +want[1]; })[0] : null;
+          if (entry) openForm(entry);
+          else if (want[2] && editing === null) openForm(null);
+        }
+      }
     }).catch(function (e) {
       if (e && e.message === 'signed_out') { window.location.replace('login.html'); return; }
       $('stagesWait').textContent = 'The portal could not load your details. Check your connection and reload the page.';
