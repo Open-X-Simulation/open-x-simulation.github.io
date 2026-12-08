@@ -159,7 +159,7 @@
     return box;
   }
   function pages(who) {
-    var list = [entry('portal.html', 'nav.portal', 'Portal'), entry('profile.html', 'nav.profile', 'Profile')];
+    var list = [entry('portal.html', 'nav.portal', 'Contribute'), entry('profile.html', 'nav.profile', 'Profile')];
     if (who.role) list.push(entry('admin.html', 'nav.admin', 'Admin'));         // the organising team
     return list;
   }
@@ -202,6 +202,6 @@
   if (cta && OPEN && inside) {
     cta.href = 'portal.html';
     cta.setAttribute('data-i18n', 'apply.open');
-    cta.textContent = T('apply.open', 'Open the portal →');
+    cta.textContent = T('apply.open', 'Start contributing →');
   }
 })();
