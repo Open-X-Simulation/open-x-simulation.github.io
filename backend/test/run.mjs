@@ -405,6 +405,33 @@ if (import.meta.url === new URL(process.argv[1], 'file://').href) {
     eq((await get('/admin/eois', helper.t)).status, 403, 'and the door is shut at once, same session');
     eq((await call(open, '/admin/roles', { headers: { Authorization: 'Bearer ' + owner.t } })).status, 404, 'roles cannot be read with GET');
     eq((await get('/admin/secrets', owner.t)).status, 404, 'unknown admin paths');
+
+    // the team removes a submission; its owner is told
+    const del = (id, t, body) => call(open, '/admin/eois/' + id, { method: 'DELETE', headers: Object.assign({ Authorization: 'Bearer ' + t }, body ? { 'Content-Type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined });
+    const seen = (id, t) => post(open, '/notices/' + id + '/read', {}, { Authorization: 'Bearer ' + t });
+    eq((await del(mine.id, visitor.t)).status, 403, 'an ordinary account cannot remove through the admin door, even its own');
+    eq((await del(mine.id)).status, 401, 'nor can nobody');
+    eq((await (await get('/eois', visitor.t)).json()).notices.length, 0, 'no message before anything happened');
+    eq((await del(mine.id, owner.t, { reason: 'Filed twice' })).status, 200, 'an owner removes a submission');
+    eq((await del(mine.id, owner.t)).status, 404, 'once');
+    ok(!(await (await get('/admin/eois', owner.t)).json()).eois.some((e) => e.id === mine.id), 'it is gone from the list');
+    j = await (await get('/eois', visitor.t)).json();
+    ok(!j.eois.some((e) => e.id === mine.id), 'and from its owner\'s');
+    eq(j.notices.length, 1, 'who gets one message');
+    ok(j.notices[0].kind === 'removed' && j.notices[0].dataset_name === 'Visible to the team' && j.notices[0].reason === 'Filed twice' && !('eoi' in j.notices[0]), 'naming the submission and the reason, nothing more');
+    eq(JSON.parse(db.prepare('SELECT data FROM notices WHERE id = ?').get(j.notices[0].id).data).eoi.affiliation, 'Lab', 'what was removed is kept with the message');
+    eq((await (await get('/eois', owner.t)).json()).notices.length, 0, 'nobody else sees it');
+    eq((await seen(j.notices[0].id, owner.t)).status, 404, 'or can dismiss it');
+    eq((await seen(j.notices[0].id, visitor.t)).status, 200, 'its owner dismisses it');
+    eq((await seen(j.notices[0].id, visitor.t)).status, 404, 'once');
+    eq((await (await get('/eois', visitor.t)).json()).notices.length, 0, 'and it does not come back');
+    {
+      const made = await (await post(open, '/eois', { dataset_name: 'Second', affiliation: 'Lab', contact: 'v@lab.example', sim_type: ['Genesis'], description: 'd', authors: [{ name: 'V', email: 'v@lab.example', openreview: '' }] }, { Authorization: 'Bearer ' + visitor.t })).json();
+      eq((await grant(owner.t, { user_id: helper.id, admin: true })).status, 200, 'an admin');
+      eq((await del(made.eoi.id, helper.t)).status, 200, 'can remove too, with no reason given');
+      eq((await (await get('/eois', visitor.t)).json()).notices[0].reason, '', 'and the message says none');
+      eq((await grant(owner.t, { user_id: helper.id, admin: false })).status, 200, '(back to no admin)');
+    }
   }
 
   console.log('what went to the providers');

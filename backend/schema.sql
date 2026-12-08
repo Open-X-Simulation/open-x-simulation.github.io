@@ -59,3 +59,17 @@ CREATE TABLE IF NOT EXISTS profiles (
   data       TEXT    NOT NULL,                          -- JSON (fields: PROFILE_FIELDS in src/worker.js)
   updated_at INTEGER NOT NULL
 );
+
+-- Messages from the organising team to one contributor, shown on their pages until they dismiss them. One kind so
+-- far: 'removed', written when the team deletes a submission (DELETE /admin/eois/<id>). `data` keeps the name, the
+-- reason given and the submission as it was, so a deletion made by mistake can be put back by hand.
+CREATE TABLE IF NOT EXISTS notices (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id    INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  kind       TEXT    NOT NULL,
+  data       TEXT    NOT NULL,                          -- JSON: { dataset_name, reason, filed_at, eoi }
+  created_by INTEGER,                                   -- the member of the team who did it
+  created_at INTEGER NOT NULL,
+  read_at    INTEGER                                    -- when the contributor dismissed it; empty until then
+);
+CREATE INDEX IF NOT EXISTS notices_user ON notices (user_id);

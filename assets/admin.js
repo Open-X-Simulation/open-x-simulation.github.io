@@ -51,7 +51,7 @@
     window.location.replace(to);
   }
 
-  var eois = [], users = [], me = null;
+  var eois = [], users = [], stages = [], me = null;
 
   // ── expressions of interest ──
   function authors(e) { return Array.isArray(e.authors) ? e.authors : []; }
@@ -61,53 +61,127 @@
       [e.account.login, e.account.name || '']).join('\n');
     return hay.toLowerCase().indexOf(q) >= 0;
   }
+  // How far a submission has come: the place of its stage in the service's list. The service does not follow the
+  // later stages yet, so until it says otherwise (a `stage` on the submission) every one is at the first.
+  function stageOf(e) {
+    var at = 0;
+    stages.forEach(function (s, i) { if (e.stage && s.key === e.stage) at = i; });
+    return at;
+  }
+  function stageName(i) { return stages[i] ? window.OXS_STAGE_NAME(stages[i].key) : ''; }
+  var sort = { by: 'filed', dir: -1 };                 // the column the list is in order of, and which way
+  var ORDER = {
+    dataset: function (e) { return String(e.dataset_name || '').toLowerCase(); },
+    affiliation: function (e) { return String(e.affiliation || '').toLowerCase(); },
+    stage: stageOf,
+    filed: function (e) { return e.created_at; }
+  };
+  var opened = {};                                     // the rows that are unfolded, by id: they stay so when the list is drawn again
+  // the stages to choose from, each with how many submissions are there, and the mark on the column in charge
+  function drawTools() {
+    var pick = $('eoiStage'), was = pick.value, counts = stages.map(function () { return 0; });
+    eois.forEach(function (e) { counts[stageOf(e)]++; });
+    pick.textContent = '';
+    var all = el('option', null, T('ad.allstages', 'All stages') + ' (' + eois.length + ')');
+    all.value = ''; pick.appendChild(all);
+    stages.forEach(function (s, i) {
+      var o = el('option', null, (i + 1) + ' · ' + stageName(i) + ' (' + counts[i] + ')');
+      o.value = s.key; pick.appendChild(o);
+    });
+    pick.value = was;
+    Array.prototype.forEach.call(document.querySelectorAll('#eoiTable th[data-sort]'), function (th) {
+      var on = th.getAttribute('data-sort') === sort.by;
+      th.setAttribute('aria-sort', on ? (sort.dir > 0 ? 'ascending' : 'descending') : 'none');
+    });
+  }
+  // the answers of the first stage: the form as it was filed
+  function answers(e, team) {
+    var dl = el('dl');
+    ANSWERS.forEach(function (a) {
+      var v = show(e[a[0]]);
+      if (!v) return;
+      dl.appendChild(el('dt', null, T(a[2], a[1])));
+      var dd = raw('dd');
+      // an email address; entries filed before the form asked for one may hold a phone number
+      if (a[0] === 'contact' && /^[^\s@]+@[^\s@]+$/.test(v)) { var t = el('a', null, v); t.href = 'mailto:' + v; dd.appendChild(t); }
+      else if (a[0] === 'contact' && /\d/.test(v)) { var t2 = el('a', null, v); t2.href = 'tel:' + v.replace(/[^\d+]/g, ''); dd.appendChild(t2); }
+      else dd.textContent = v;
+      dl.appendChild(dd);
+    });
+    if (team.length) {
+      var dd = el('dd'), table = raw('table');
+      team.forEach(function (p, i) {
+        var row = el('tr'), mail = el('td'), m = el('a', null, p.email);
+        m.href = 'mailto:' + p.email; mail.appendChild(m);
+        row.appendChild(el('td', null, String(i + 1))); row.appendChild(el('td', null, p.name)); row.appendChild(mail); row.appendChild(el('td', null, p.openreview || ''));
+        table.appendChild(row);
+      });
+      dd.appendChild(table);
+      dl.appendChild(el('dt', null, T('f.authors', 'Authors'))); dl.appendChild(dd);
+    }
+    dl.appendChild(el('dt', null, T('ad.th.filed', 'Submitted')));
+    // "8 Dec 2026 · by GitHub · name (Name)": the words around the account are the page's, the account is theirs
+    var filed = el('dd', null, dayOf(e.created_at) + (e.updated_at > e.created_at + 60000 ? T('d.changed', ', changed {date}', { date: dayOf(e.updated_at) }) : '') + ' · ');
+    var by = T('ad.by', 'by {who}', { who: '\u0001' }).split('\u0001');
+    filed.appendChild(document.createTextNode(by[0]));
+    filed.appendChild(raw('span', null, account(e.account) + (e.account.name ? ' (' + e.account.name + ')' : '')));
+    if (by[1]) filed.appendChild(document.createTextNode(by[1]));
+    dl.appendChild(filed);
+    return dl;
+  }
+  // The team removes a submission. Its owner is told on their own pages (the service leaves them a message), with
+  // the reason typed here if there is one.
+  function remove(e, button) {
+    var reason = window.prompt(T('ad.qdelete', 'Delete the submission “{name}” by {account}?\n\nThis cannot be undone from this page, and they will see a message saying the organising team removed it. A reason for them (optional):',
+      { name: e.dataset_name, account: account(e.account) }), '');
+    if (reason === null) return;
+    button.disabled = true;
+    auth.request('/admin/eois/' + e.id, { method: 'DELETE', body: { reason: reason.trim().slice(0, 500) } }).then(function (r) {
+      if (r.status !== 200 && r.status !== 404) { button.disabled = false; window.alert(T('say.reload', 'That did not go through. Reload the page and try again.')); return; }
+      eois = eois.filter(function (x) { return x.id !== e.id; });
+      users.forEach(function (u) { if (u.id === e.account.id && u.eois > 0) u.eois--; });
+      delete opened[e.id];
+      $('count-eois').textContent = String(eois.length);
+      drawEois(); drawUsers();
+    }, function () { button.disabled = false; });
+  }
   function drawEois() {
     var body = $('eoiRows'), q = $('eoiSearch').value.trim().toLowerCase(), n = 0;
+    drawTools();
+    var at = $('eoiStage').value, key = ORDER[sort.by] || ORDER.filed;
     body.textContent = '';
-    eois.forEach(function (e) {
-      if (!matches(e, q)) return;
+    eois.filter(function (e) { return matches(e, q) && (!at || (stages[stageOf(e)] || {}).key === at); }).sort(function (a, b) {
+      var x = key(a), y = key(b);
+      return x < y ? -sort.dir : x > y ? sort.dir : b.id - a.id;
+    }).forEach(function (e) {
       n++;
-      var tr = el('tr', 'row'), more = el('tr', 'more'), cell = el('td'), dl = el('dl'), team = authors(e), who = el('td');
+      var tr = el('tr', 'row'), more = el('tr', 'more'), cell = el('td'), team = authors(e), who = el('td'), stage = el('td', 'nowrap'), si = stageOf(e);
       who.appendChild(raw('span', null, team.length ? team[0].name : ''));
       if (team.length > 1) who.appendChild(el('small', null, T('ad.more', '+ {n} more', { n: team.length - 1 })));
-      [raw('td', 'strong', e.dataset_name), raw('td', null, e.affiliation), raw('td', 'nowrap', e.contact), raw('td', null, show(e.sim_type)), who,
+      stage.appendChild(el('span', 'tag tag-on stage-at', (si + 1) + ' · ' + stageName(si)));
+      [raw('td', 'strong', e.dataset_name), stage, raw('td', null, e.affiliation), raw('td', 'nowrap', e.contact), raw('td', null, show(e.sim_type)), who,
        el('td', 'nowrap', dayOf(e.created_at)), raw('td', 'mono', account(e.account))].forEach(function (td) { tr.appendChild(td); });
-      tr.tabIndex = 0; tr.setAttribute('aria-expanded', 'false');
-      cell.colSpan = 7;
-      ANSWERS.forEach(function (a) {
-        var v = show(e[a[0]]);
-        if (!v) return;
-        dl.appendChild(el('dt', null, T(a[2], a[1])));
-        var dd = raw('dd');
-        // an email address; entries filed before the form asked for one may hold a phone number
-        if (a[0] === 'contact' && /^[^\s@]+@[^\s@]+$/.test(v)) { var t = el('a', null, v); t.href = 'mailto:' + v; dd.appendChild(t); }
-        else if (a[0] === 'contact' && /\d/.test(v)) { var t2 = el('a', null, v); t2.href = 'tel:' + v.replace(/[^\d+]/g, ''); dd.appendChild(t2); }
-        else dd.textContent = v;
-        dl.appendChild(dd);
+      tr.tabIndex = 0;
+      cell.colSpan = 8;
+      // unfolded: the row of stages of this submission, then what each stage holds
+      var box = el('div', 'sub-more'), line = el('ol', 'stages'), acts = el('div', 'sub-acts'), rm = el('button', 'link-btn danger', T('ad.delete', 'Delete submission'));
+      line.setAttribute('aria-label', T('st.aria', 'Stages of contributing'));
+      window.OXS_STAGE_ROW(line, stages, true);
+      box.appendChild(line);
+      stages.forEach(function (s, i) {
+        var part = el('section', 'sub-stage');
+        part.appendChild(el('h4', null, T('ad.stagen', 'Stage {n} · {name}', { n: i + 1, name: stageName(i) })));
+        part.appendChild(i === 0 ? answers(e, team) : el('p', 'dim', T('ad.nostage', 'Nothing for this stage yet.')));
+        box.appendChild(part);
       });
-      if (team.length) {
-        var dd = el('dd'), table = raw('table');
-        team.forEach(function (p, i) {
-          var row = el('tr'), mail = el('td'), m = el('a', null, p.email);
-          m.href = 'mailto:' + p.email; mail.appendChild(m);
-          row.appendChild(el('td', null, String(i + 1))); row.appendChild(el('td', null, p.name)); row.appendChild(mail); row.appendChild(el('td', null, p.openreview || ''));
-          table.appendChild(row);
-        });
-        dd.appendChild(table);
-        dl.appendChild(el('dt', null, T('f.authors', 'Authors'))); dl.appendChild(dd);
-      }
-      dl.appendChild(el('dt', null, T('ad.th.filed', 'Submitted')));
-      // "8 Dec 2026 · by GitHub · name (Name)": the words around the account are the page's, the account is theirs
-      var filed = el('dd', null, dayOf(e.created_at) + (e.updated_at > e.created_at + 60000 ? T('d.changed', ', changed {date}', { date: dayOf(e.updated_at) }) : '') + ' · ');
-      var by = T('ad.by', 'by {who}', { who: '\u0001' }).split('\u0001');
-      filed.appendChild(document.createTextNode(by[0]));
-      filed.appendChild(raw('span', null, account(e.account) + (e.account.name ? ' (' + e.account.name + ')' : '')));
-      if (by[1]) filed.appendChild(document.createTextNode(by[1]));
-      dl.appendChild(filed);
-      cell.appendChild(dl); more.appendChild(cell); more.hidden = true;
-      function toggle() { more.hidden = !more.hidden; tr.classList.toggle('is-open', !more.hidden); tr.setAttribute('aria-expanded', more.hidden ? 'false' : 'true'); }
-      tr.addEventListener('click', function (ev) { if (ev.target.closest && ev.target.closest('a')) return; toggle(); });
-      tr.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); toggle(); } });
+      rm.type = 'button';
+      rm.addEventListener('click', function () { remove(e, rm); });
+      acts.appendChild(rm); box.appendChild(acts);
+      cell.appendChild(box); more.appendChild(cell);
+      function set(open) { more.hidden = !open; tr.classList.toggle('is-open', open); tr.setAttribute('aria-expanded', open ? 'true' : 'false'); if (open) opened[e.id] = 1; else delete opened[e.id]; }
+      set(!!opened[e.id]);
+      tr.addEventListener('click', function (ev) { if (ev.target.closest && ev.target.closest('a')) return; set(more.hidden); });
+      tr.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); set(more.hidden); } });
       body.appendChild(tr); body.appendChild(more);
     });
     $('eoiEmpty').hidden = n > 0;
@@ -120,11 +194,12 @@
   function csv() {
     var most = eois.reduce(function (m, e) { return Math.max(m, authors(e).length); }, 0), head = ['ID'].concat(ANSWERS.map(function (a) { return a[1]; })), i;
     for (i = 1; i <= most; i++) PERSON.forEach(function (d) { head.push('Author ' + i + ' ' + d[1]); });
-    head.push('Filed', 'Changed', 'Account', 'Account name');
+    head.push('Filed', 'Changed', 'Account', 'Account name', 'Stage');
     var rows = [head].concat(eois.map(function (e) {
       var row = [e.id].concat(ANSWERS.map(function (a) { return show(e[a[0]]); })), team = authors(e);
       for (var k = 0; k < most; k++) PERSON.forEach(function (d) { row.push((team[k] && team[k][d[0]]) || ''); });
-      return row.concat([new Date(e.created_at).toISOString().slice(0, 10), new Date(e.updated_at).toISOString().slice(0, 10), account(e.account), e.account.name || '']);
+      return row.concat([new Date(e.created_at).toISOString().slice(0, 10), new Date(e.updated_at).toISOString().slice(0, 10), account(e.account), e.account.name || '',
+        (stageOf(e) + 1) + ' ' + ((stages[stageOf(e)] || {}).key || '')]);
     }));
     var text = rows.map(function (r) {
       return r.map(function (v) {
@@ -195,6 +270,15 @@
   $('tab-eois').addEventListener('click', function () { tab('eois'); });
   $('tab-users').addEventListener('click', function () { tab('users'); });
   $('eoiSearch').addEventListener('input', drawEois);
+  $('eoiStage').addEventListener('change', drawEois);
+  // a column heading puts the list in its order; a second click turns it round
+  Array.prototype.forEach.call(document.querySelectorAll('#eoiTable th[data-sort] button'), function (b) {
+    b.addEventListener('click', function () {
+      var by = b.parentNode.getAttribute('data-sort');
+      sort = sort.by === by ? { by: by, dir: -sort.dir } : { by: by, dir: by === 'filed' ? -1 : 1 };
+      drawEois();
+    });
+  });
   $('eoiCsv').addEventListener('click', csv);
   // the visitor changed the language: what this script wrote is written again
   document.addEventListener('oxs:lang', function () { if (me) { drawEois(); drawUsers(); } });
@@ -206,7 +290,7 @@
     if (!u) { leave('login.html'); return; }
     $('who').textContent = u.name || u.login;
     $('whoVia').textContent = account(u);
-    return Promise.all([auth.request('/admin/eois'), auth.request('/admin/users')]).then(function (r) {
+    return Promise.all([auth.request('/admin/eois'), auth.request('/admin/users'), auth.request('/stages')]).then(function (r) {
       if (r[0].status === 403 || r[1].status === 403) {
         put($('adminWait'), 'ad.notteam', 'This page is for the organising team. Your account is not on it.');
         $('adminBack').hidden = false; page.hidden = false; $('adminBody').hidden = true;
@@ -214,6 +298,7 @@
       }
       if (r[0].status !== 200 || r[1].status !== 200) throw new Error('unavailable');
       eois = r[0].body.eois || []; users = r[1].body.users || []; me = r[1].body.me;
+      stages = (r[2].body && r[2].body.stages) || [];
       $('count-eois').textContent = String(eois.length); $('count-users').textContent = String(users.length);
       $('ownerNote').hidden = !(me && me.role === 'owner');
       $('adminWait').hidden = true; $('adminBody').hidden = false; page.hidden = false;

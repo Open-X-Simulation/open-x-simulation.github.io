@@ -10,10 +10,10 @@
 <meta name="theme-color" content="#03050b">
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261208d">
 <link rel="stylesheet" href="assets/style.css?v=20261208z6">
-<link rel="stylesheet" href="assets/pages.css?v=20261208zh">
-<link rel="stylesheet" href="assets/theme.css?v=20261208z6">
+<link rel="stylesheet" href="assets/pages.css?v=20261208zi">
+<link rel="stylesheet" href="assets/theme.css?v=20261208zi">
 <script src="assets/prefs.js?v=20261208zg"></script>
-<script src="assets/text-portal.js?v=20261208zg"></script>
+<script src="assets/text-portal.js?v=20261208zi"></script>
 </head>
 <body class="sub">
 
@@ -41,6 +41,9 @@
     <!-- This page is about one submission: a new one, or (portal.html#edit=<id>) one that was filed. Its row of
          stages is drawn by assets/stages.js; the sign-in service says which stages are open. A stage that is not
          open yet shows in the row only; it gets its own card below when it opens. -->
+    <!-- Messages the organising team left this person (assets/stages.js, OXS_NOTICES). -->
+    <div class="notices" id="notices" hidden></div>
+
     <!-- With submissions already there and none named in the address: the choice between a new one and one to
          carry on with. assets/portal.js shows this instead of the row and the card below. -->
     <section class="choose" id="choose" hidden>
@@ -105,8 +108,8 @@
 </main>
 
 <script src="assets/auth.js?v=20261208zg"></script>
-<script src="assets/stages.js?v=20261208zf"></script>
-<script src="assets/portal.js?v=20261208zg"></script>
+<script src="assets/stages.js?v=20261208zi"></script>
+<script src="assets/portal.js?v=20261208zi"></script>
 <script src="assets/pages.js?v=20261208y"></script>
 </body>
 </html>

@@ -194,6 +194,7 @@
       eois = r.body.eois || []; stages = r.body.stages || []; profile = r.body.profile || {};
       $('profileWait').hidden = true; $('profileBody').hidden = false; page.hidden = false;
       drawAbout(); drawEois();
+      window.OXS_NOTICES($('notices'), r.body.notices, auth);
       // sent here to see the list (after filing or changing a submission on portal.html)
       if (window.location.hash === '#submissions') $('submissions').scrollIntoView({ block: 'start' });
     });

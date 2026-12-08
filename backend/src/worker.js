@@ -8,7 +8,10 @@
      GET  /me, POST /logout     who a session token belongs to; end the session
      GET  /providers            which providers are set up (the login page asks before it enables its buttons)
      GET  /stages               the five stages of contributing and which of them are open
-     GET/POST /eois, PUT/DELETE /eois/<id>   a signed-in contributor's expressions of interest (stage 1)
+     GET/POST /eois, PUT/DELETE /eois/<id>   a signed-in contributor's submissions (stage 1: the expression of interest);
+                                GET also returns the messages the team left them (notices)
+     POST /notices/<id>/read    the contributor has seen a message
+     DELETE /admin/eois/<id>    the team removes a submission; its owner gets a message, with the reason if one is given
      GET|PUT /profile                        what the signed-in person says about themself (all optional)
      GET  /admin/eois, /admin/users          everything that was filed and everybody who registered: organising team only
      POST /admin/roles                       an owner lets a registered person into the admin pages, or takes that away
@@ -348,7 +351,7 @@ async function eois(request, env, method, id) {
   const db = env.DB, uid = s.user.id;
   if (method === 'GET') {
     const r = await db.prepare('SELECT id, data, created_at, updated_at FROM eois WHERE user_id = ? ORDER BY id').bind(uid).all();
-    return json(request, env, { eois: (r.results || []).map(eoiOut), stages: stages(env), profile: await profileOf(db, uid) });
+    return json(request, env, { eois: (r.results || []).map(eoiOut), stages: stages(env), profile: await profileOf(db, uid), notices: await noticesOf(db, uid) });
   }
   // everything below changes something, which is only possible while stage 1 is open
   if (stages(env)[0].state !== 'open') return json(request, env, { error: 'closed' }, 403);
@@ -402,8 +405,26 @@ async function profile(request, env, method) {
   return json(request, env, { profile: data });
 }
 
+// ── messages from the team to one contributor ──
+function noticeOut(row) {
+  let data = {};
+  try { data = JSON.parse(row.data); } catch (e) {}
+  // the submission itself stays in the database; the contributor is told which one and why
+  return { id: row.id, kind: row.kind, dataset_name: text(data.dataset_name, 80) || '', reason: text(data.reason, 500) || '', created_at: row.created_at };
+}
+async function noticesOf(db, uid) {
+  const r = await db.prepare('SELECT id, kind, data, created_at FROM notices WHERE user_id = ? AND read_at IS NULL ORDER BY id DESC LIMIT 50').bind(uid).all();
+  return (r.results || []).map(noticeOut);
+}
+async function noticeRead(request, env, id) {
+  const s = await userOf(request, env);
+  if (!s) return json(request, env, { error: 'signed_out' }, 401);
+  const r = await env.DB.prepare('UPDATE notices SET read_at = ? WHERE id = ? AND user_id = ? AND read_at IS NULL RETURNING id').bind(Date.now(), id, s.user.id).first();
+  return r ? json(request, env, { ok: true }) : json(request, env, { error: 'not_found' }, 404);
+}
+
 // ── the organising team ──
-async function admin(request, env, method, what) {
+async function admin(request, env, method, what, id) {
   const s = await userOf(request, env);
   if (!s) return json(request, env, { error: 'signed_out' }, 401);
   const role = s.user.role, db = env.DB;
@@ -414,6 +435,19 @@ async function admin(request, env, method, what) {
       'SELECT e.id, e.data, e.created_at, e.updated_at, u.id AS user_id, u.provider, u.login, u.name FROM eois e JOIN users u ON u.id = e.user_id ORDER BY e.id DESC LIMIT 5000'
     ).all();
     return json(request, env, { eois: (r.results || []).map((row) => Object.assign(eoiOut(row), { account: { id: row.user_id, provider: row.provider, login: row.login, name: row.name } })) });
+  }
+  if (method === 'DELETE' && what === 'eois') {
+    // The message is written first, from the row itself, so the submission is never gone without a record of it.
+    const body = await request.json().catch(() => null);
+    const reason = text(body && body.reason, 500) || '';
+    const now = Date.now();
+    const note = await db.prepare(
+      "INSERT INTO notices (user_id, kind, data, created_by, created_at) " +
+      "SELECT user_id, 'removed', json_object('dataset_name', dataset_name, 'reason', ?, 'filed_at', created_at, 'eoi', json(data)), ?, ? FROM eois WHERE id = ? RETURNING id"
+    ).bind(reason, s.user.id, now, id).first();
+    if (!note) return json(request, env, { error: 'not_found' }, 404);
+    await db.prepare('DELETE FROM eois WHERE id = ?').bind(id).run();
+    return json(request, env, { ok: true, id: id });
   }
   if (method === 'GET' && what === 'users') {
     const r = await db.prepare(
@@ -469,6 +503,8 @@ export default {
         return json(request, env, { ok: true });
       }
       if ((method === 'GET' || method === 'POST') && (m = /^\/admin\/(eois|users|roles)$/.exec(path))) return await admin(request, env, method, m[1]);
+      if (method === 'DELETE' && (m = /^\/admin\/eois\/(\d{1,12})$/.exec(path))) return await admin(request, env, method, 'eois', +m[1]);
+      if (method === 'POST' && (m = /^\/notices\/(\d{1,12})\/read$/.exec(path))) return await noticeRead(request, env, +m[1]);
       if (method === 'GET' && path === '/') return json(request, env, { service: 'oxs-auth' });
       return json(request, env, { error: 'not_found' }, 404);
     } catch (e) {

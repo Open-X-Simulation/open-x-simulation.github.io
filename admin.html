@@ -10,10 +10,10 @@
 <meta name="theme-color" content="#03050b">
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261208d">
 <link rel="stylesheet" href="assets/style.css?v=20261208z6">
-<link rel="stylesheet" href="assets/pages.css?v=20261208zh">
-<link rel="stylesheet" href="assets/theme.css?v=20261208z6">
+<link rel="stylesheet" href="assets/pages.css?v=20261208zi">
+<link rel="stylesheet" href="assets/theme.css?v=20261208zi">
 <script src="assets/prefs.js?v=20261208zg"></script>
-<script src="assets/text-portal.js?v=20261208zg"></script>
+<script src="assets/text-portal.js?v=20261208zi"></script>
 </head>
 <body class="sub">
 
@@ -50,16 +50,17 @@
       <section id="panel-eois" role="tabpanel" aria-labelledby="tab-eois">
         <div class="tools">
           <input type="search" id="eoiSearch" placeholder="Search datasets, people, affiliations…" aria-label="Search submissions" data-i18n-attr="placeholder:ad.search; aria-label:ad.searcharia" autocomplete="off">
+          <select id="eoiStage" aria-label="Filter by stage" data-i18n-attr="aria-label:ad.filter"><option value="">All stages</option></select>
           <button class="btn btn-line" type="button" id="eoiCsv" data-i18n="ad.csv" disabled>Download as CSV</button>
         </div>
         <p class="empty" id="eoiEmpty" hidden></p>
         <div class="table-wrap" id="eoiTable">
           <table class="grid">
-            <thead><tr><th data-i18n="ad.th.dataset">Dataset</th><th data-i18n="f.affiliation">Affiliation</th><th data-i18n="f.contact">Contact email</th><th data-i18n="f.simulator">Simulator</th><th data-i18n="f.authors">Authors</th><th data-i18n="ad.th.filed">Submitted</th><th data-i18n="ad.th.account">Account</th></tr></thead>
+            <thead><tr><th data-sort="dataset"><button type="button" data-i18n="ad.th.dataset">Dataset</button></th><th data-sort="stage"><button type="button" data-i18n="ad.th.stage">Stage</button></th><th data-sort="affiliation"><button type="button" data-i18n="f.affiliation">Affiliation</button></th><th data-i18n="f.contact">Contact email</th><th data-i18n="f.simulator">Simulator</th><th data-i18n="f.authors">Authors</th><th data-sort="filed"><button type="button" data-i18n="ad.th.filed">Submitted</button></th><th data-i18n="ad.th.account">Account</th></tr></thead>
             <tbody id="eoiRows"></tbody>
           </table>
         </div>
-        <p class="table-note" data-i18n="ad.rowhint">Select a row to read the whole form.</p>
+        <p class="table-note" data-i18n="ad.rowhint">Select a row to see every stage of a submission. Column headings sort the list.</p>
       </section>
 
       <section id="panel-users" role="tabpanel" aria-labelledby="tab-users" hidden>
@@ -77,6 +78,7 @@
 
 <script src="assets/auth.js?v=20261208zg"></script>
 <script src="assets/pages.js?v=20261208y"></script>
-<script src="assets/admin.js?v=20261208zf"></script>
+<script src="assets/stages.js?v=20261208zi"></script>
+<script src="assets/admin.js?v=20261208zi"></script>
 </body>
 </html>

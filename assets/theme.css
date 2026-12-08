@@ -140,6 +140,12 @@ html:lang(ko) :is(.abstract, .faq details p, .cfc-lead, .t2, h2) { word-break: k
 :root[data-theme="light"] .stages li.is-done .n { border-color: #ffc24a; background: #ffc24a; color: #1a1205; }
 :root[data-theme="light"] .stage-card.is-open { border-color: rgba(169, 105, 10, .38); }
 :root[data-theme="light"] .eoi-item { background: #fff; }
+:root[data-theme="light"] .tools select { background: #fff; }
+:root[data-theme="light"] .sub-more .stages .n { background: #e9eefa; }
+:root[data-theme="light"] .sub-more .stages li.is-done .n { background: #ffc24a; }
+:root[data-theme="light"] .sub-stage, :root[data-theme="light"] .sub-acts { border-top-color: rgba(24, 56, 130, .14); }
+:root[data-theme="light"] .notice { border-color: rgba(190, 60, 40, .4); background: rgba(215, 80, 55, .06); }
+:root[data-theme="light"] .link-btn.danger { color: #c0392b; }
 :root[data-theme="light"] :is(.me small, .stages small, .eoi-item small, .field .hint, .field > span i, .person-head span, .person .x, .table-note) { color: #6c7790; }
 :root[data-theme="light"] .stages li.is-open small { color: var(--gold); }
 

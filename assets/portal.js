@@ -306,6 +306,7 @@
       if (r.status !== 200) throw new Error('unavailable');
       eois = r.body.eois || []; stages = r.body.stages || []; profile = r.body.profile || {};
       $('stagesWait').hidden = true;
+      window.OXS_NOTICES($('notices'), r.body.notices, auth);
       // which submission: the one a link from the profile page names, otherwise a new one
       var want = /^#(?:edit=(\d+)|(new))$/.exec(window.location.hash || '');
       changing = (want && want[1] && eois.filter(function (x) { return x.id === +want[1]; })[0]) || null;

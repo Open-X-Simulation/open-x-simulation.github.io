@@ -6,6 +6,11 @@
        stages   what the sign-in service reports, in order: [{ key, state: 'upcoming' | 'open' | 'closed', opens, closes }]
        filed    true when this submission has passed the first stage (its expression of interest is in)
 
+     OXS_STAGE_NAME(key)        the name of a stage in the visitor's language
+     OXS_NOTICES(box, notices, auth)
+       shows the messages the organising team left this person (so far one kind: a submission of theirs was
+       removed), each with a button that puts it away for good
+
    A stage shows its sign in a circle, its name, and one line about when it is open. Which stages exist and when
    they open is the service's to say (backend/src/worker.js, STAGES and the STAGEn dates); a stage this file has no
    sign for still shows, with its number. */
@@ -48,6 +53,41 @@
     box.appendChild(svg);
     return box;
   }
+
+  window.OXS_STAGE_NAME = function (key) { return NAME[key] ? T(NAME[key][0], NAME[key][1]) : String(key || ''); };
+
+  window.OXS_NOTICES = function (box, notices, auth) {
+    if (!box) return;
+    box.textContent = '';
+    (notices || []).forEach(function (n) {
+      if (n.kind !== 'removed') return;
+      var item = document.createElement('div'), text = document.createElement('p'), ok = document.createElement('button');
+      item.className = 'notice'; item.setAttribute('role', 'status');
+      // the sentence is the page's, the name inside it is theirs and stays as they wrote it
+      var parts = T('nt.removed', 'The organising team removed your submission “{name}” on {date}.',
+        { name: '\u0001', date: day(new Date(n.created_at).toISOString().slice(0, 10)) }).split('\u0001');
+      var name = document.createElement('b');
+      name.textContent = n.dataset_name || ''; name.setAttribute('translate', 'no');
+      text.appendChild(document.createTextNode(parts[0])); text.appendChild(name); text.appendChild(document.createTextNode(parts[1] || ''));
+      item.appendChild(text);
+      if (n.reason) {
+        var why = document.createElement('p'), said = document.createElement('span'), lead = T('nt.reason', 'Reason: {reason}', { reason: '\u0001' }).split('\u0001');
+        why.className = 'notice-why'; said.textContent = n.reason; said.setAttribute('translate', 'no');
+        why.appendChild(document.createTextNode(lead[0])); why.appendChild(said); why.appendChild(document.createTextNode(lead[1] || ''));
+        item.appendChild(why);
+      }
+      ok.type = 'button'; ok.className = 'link-btn'; ok.textContent = T('nt.dismiss', 'Dismiss');
+      ok.addEventListener('click', function () {
+        ok.disabled = true;
+        auth.request('/notices/' + n.id + '/read', { method: 'POST', body: { read: true } }).then(function (r) {
+          if (r.status === 200 || r.status === 404) item.remove(); else ok.disabled = false;
+        }, function () { ok.disabled = false; });
+      });
+      item.appendChild(ok);
+      box.appendChild(item);
+    });
+    box.hidden = !box.children.length;
+  };
 
   window.OXS_STAGE_ROW = function (ol, stages, filed) {
     ol.textContent = '';

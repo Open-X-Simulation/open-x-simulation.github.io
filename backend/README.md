@@ -5,7 +5,7 @@ place that holds the OAuth client secrets. It lets contributors sign in with **G
 who registered, and keeps what they file in the contributor portal (stage 1: expressions of interest).
 
 - `src/worker.js`: the service
-- `schema.sql`: its tables (`users`, `sessions`, `grants`, `eois`, `roles`, `profiles`)
+- `schema.sql`: its tables (`users`, `sessions`, `grants`, `eois`, `roles`, `profiles`, `notices`)
 - `wrangler.toml`: deployment settings
 - `test/run.mjs`: tests, with stand-ins for both providers (`node backend/test/run.mjs`)
 - `test/dev-server.mjs`: site + service + stand-in providers on this machine (`node backend/test/dev-server.mjs`)
@@ -196,6 +196,13 @@ Contributing runs in five stages, shown as a progress row on the contribute page
    `portal.html`, its behaviour in `assets/portal.js`).
 2. **Pre-submission check**, 3. **Data submission**, 4. **Data verification** and 5. **Authorship confirmation**:
    names in the progress row for now (keys `precheck`, `submission`, `verification`, `authorship`); none has a page yet.
+
+On the site a dataset somebody brings is called a submission; the service and the database still say `eoi`.
+The team can remove one from the admin page (`DELETE /admin/eois/<id>`, admins and owners). The row is deleted
+and a row is written to `notices` for its owner: they see "the organising team removed your submission …" on
+their pages, with the reason if one was typed, until they dismiss it (`POST /notices/<id>/read`). The notice keeps
+the whole submission in its `data` (`eoi`), so one removed by mistake can be put back by hand. No email is sent:
+the service has no way to send mail.
 
 When each stage is open is set in `wrangler.toml` (`STAGE1_OPENS`, `STAGE1_CLOSES`, ... `STAGE5_CLOSES`): dates as
 `YYYY-MM-DD`, counted in UTC. A stage is open from the start of its OPENS day to the end of its CLOSES day; with no
