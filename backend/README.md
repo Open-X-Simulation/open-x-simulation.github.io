@@ -153,19 +153,28 @@ which uploads the last commit without `backend/`). No code runs for it, with two
 does not do by itself and Safari needs. Pages are served under their exact file names (`login.html`, no redirect to
 `/login`). Browsers re-check pages every time and keep everything under `assets/` for an hour.
 
-Both Workers are deployed in the project's account. Where the move stands:
+The site is served by the Worker `oxs-site` at `open-x-simulation.com` since 2026-12-08 (`www` and plain http are
+sent on to `https://open-x-simulation.com`). **Publishing is: push, then `./publish-site.sh`**, which uploads the
+last commit; a push alone no longer changes what visitors see. To check, compare a served file with the commit:
+`curl -s https://open-x-simulation.com/index.html | sha256sum` against `git show HEAD:index.html | sha256sum`.
 
-1. Done: the domain's DNS is at Cloudflare (same records as before; DNSSEC off).
-2. Done: the sign-in service answers at `auth.open-x-simulation.com` with its keys. GitHub has an OAuth app of its
+How the move went, for the record:
+
+1. The domain's DNS went to Cloudflare with the same records as before (DNSSEC off).
+2. The sign-in service got its address, `auth.open-x-simulation.com`, and its keys. GitHub has an OAuth app of its
    own for this address (an app has a single callback address; people are recognised by their GitHub account, not
    by the app). ModelScope keeps the app it had, with the new callback, since its account identifiers may be tied to
    the app.
-3. Done: `API` in `assets/auth.js` names the new address; the data was identical on both sides at that moment.
-4. Open: the site's own addresses. Cloudflare does not attach `open-x-simulation.com` and `www` to the Worker
-   while the old records exist (the four A records and the `www` CNAME that point at GitHub), and wrangler's login
-   may not edit DNS records: they are deleted by hand in the dashboard, after which `./publish-site.sh` attaches
-   both names. From then on publishing is "push, then `./publish-site.sh`", and GitHub Pages can be switched off.
-5. Open: delete the Workers `oxs-auth` and `oxs-site` and the database `oxs-auth` in the other account.
+3. `API` in `assets/auth.js` was pointed at the new address; the data was identical on both sides at that moment.
+4. The old records that pointed at GitHub (four A records, the `www` CNAME) were deleted by hand in the dashboard:
+   Cloudflare does not attach a name to a Worker while such records exist, and wrangler's login may not edit DNS
+   records. The names were attached seconds later.
+
+GitHub Pages is still switched on for the repository, for one purpose: the old address
+`open-x-simulation.github.io` forwards to `open-x-simulation.com`. Nobody is served pages from GitHub any more.
+
+Still open: delete the Workers `oxs-auth` and `oxs-site` and the database `oxs-auth` in the other account, and the
+first GitHub OAuth app (the one whose callback is the `*.workers.dev` address).
 
 Never run `wrangler pages …` inside `backend/`: with this version of wrangler it deploys the folder's Worker (the
 sign-in service) under the name given, which is how a stray copy once appeared and had to be deleted.
