@@ -84,37 +84,64 @@
 
   // ── Sign in ──
   var auth = window.OXS_AUTH, signin = $('signin');
+  var WHY = {
+    denied: 'Sign-in was cancelled.',
+    expired: 'That sign-in attempt ran out. Please try again.',
+    provider: 'The account provider did not confirm the sign-in. Please try again.',
+    unavailable: 'That sign-in option is not available at the moment.',
+    browser: 'This browser could not start the sign-in. Please try again.',
+    network: 'The sign-in service could not be reached. Check your connection and try again.',
+    server: 'Something went wrong on our side. Please try again.'
+  };
   if (signin && auth) {
-    if (auth.session()) { go('portal.html', true); return; }
-    var pw = signin.elements.password, tog = $('pwToggle'), serr = $('signinErr'), btn = signin.querySelector('[type=submit]');
-    // The page ships with the form disabled and the "unavailable" note showing; it only comes alive once sign-in is open.
-    if (!auth.open) { signin.addEventListener('submit', function (ev) { ev.preventDefault(); }); return; }
-    Array.prototype.forEach.call(signin.querySelectorAll('[disabled]'), function (el) { el.disabled = false; });
-    var off = $('signinOff'); if (off) off.hidden = true;
-    tog.addEventListener('click', function () {
-      var show = pw.type === 'password';
-      pw.type = show ? 'text' : 'password'; tog.textContent = show ? 'Hide' : 'Show';
-      tog.setAttribute('aria-pressed', show ? 'true' : 'false');
-    });
-    signin.addEventListener('submit', function (ev) {
-      ev.preventDefault();
-      serr.hidden = true; btn.disabled = true; btn.textContent = 'Signing in…';
-      auth.signIn(signin.elements.email.value.trim(), pw.value).then(function () {
-        go('portal.html');
-      }, function (e) {
-        serr.textContent = e.message; serr.hidden = false;
-        btn.disabled = false; btn.textContent = 'Sign in';
+    var serr = $('signinErr'), off = $('signinOff');
+    var say = function (msg) { serr.textContent = msg; serr.hidden = !msg; };
+    // The page ships with its buttons disabled and the "unavailable" note showing; it comes alive once sign-in is open.
+    if (auth.open) {
+      auth.ready.then(function () {
+        if (auth.session()) { go('portal.html', true); return; }
+        if (auth.error) say(WHY[auth.error] || WHY.server);
+        return auth.providers().then(function (list) {
+          var any = false;
+          Array.prototype.forEach.call(signin.querySelectorAll('[data-provider]'), function (b) {
+            var on = list.indexOf(b.getAttribute('data-provider')) >= 0;
+            b.disabled = !on; any = any || on;
+            b.addEventListener('click', function () {
+              say(''); b.disabled = true; b.classList.add('is-busy');
+              auth.start(b.getAttribute('data-provider')).catch(function (e) { say(e.message); b.disabled = false; b.classList.remove('is-busy'); });
+            });
+          });
+          if (any && off) off.hidden = true;
+        }, function () { say(WHY.network); });
       });
-    });
+      // back from the provider's page through the browser's Back button: the buttons must work again
+      window.addEventListener('pageshow', function (ev) {
+        if (!ev.persisted) return;
+        Array.prototype.forEach.call(signin.querySelectorAll('.is-busy'), function (b) { b.disabled = false; b.classList.remove('is-busy'); });
+      });
+    }
   }
 
   // ── Portal: for signed-in contributors only ──
   var portal = $('portal');
   if (portal && auth) {
-    var s = auth.session();
-    if (!s) { go('login.html', true); return; }
-    $('who').textContent = s.email;
-    portal.hidden = false;
-    $('signOut').addEventListener('click', function () { auth.signOut(); go('login.html'); });
+    var VIA = { github: 'GitHub', modelscope: 'ModelScope' };
+    var leave = function (why) { go('login.html' + (why ? '#error=' + why : ''), true); };
+    if (!auth.open) { leave(); return; }
+    auth.ready.then(function () {
+      if (auth.error) { leave(auth.error); return; }
+      return auth.refresh().then(function (u) {
+        if (!u) { leave(); return; }
+        $('who').textContent = u.name || u.login;
+        $('whoVia').textContent = (VIA[u.provider] || u.provider) + ' · ' + u.login;
+        var pic = $('whoPic');
+        if (u.avatar && /^https:\/\//.test(u.avatar)) {
+          pic.addEventListener('load', function () { pic.hidden = false; });
+          pic.referrerPolicy = 'no-referrer'; pic.src = u.avatar;
+        }
+        portal.hidden = false;
+        $('signOut').addEventListener('click', function () { auth.signOut().then(function () { go('login.html'); }); });
+      });
+    });
   }
 })();

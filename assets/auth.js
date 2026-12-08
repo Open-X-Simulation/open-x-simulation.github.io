@@ -1,58 +1,124 @@
 /* Contributor session, shared by every page.
 
-   SWITCHED OFF FOR NOW: there is no server behind it, so sign-in is unavailable (OPEN = false). The login page shows
-   its form disabled and nobody gets a session, which also keeps the portal closed.
-   To connect a real backend: make signIn() ask the server (see the comment inside), then set OPEN to true.
-   DEMO = true accepts any email and password, for looking at the interface locally only; never ship it.
-   The pages only use OXS_AUTH.session(), .signIn(), .signOut(), .open and .demo. */
+   Sign-in goes through GitHub or ModelScope, by way of the sign-in service in backend/ (it holds the client secrets;
+   nothing secret lives in this file). API below is that service's address.
+
+   SWITCHED OFF WHILE API IS EMPTY: the login page shows its buttons disabled with an "unavailable" note, nobody gets
+   a session and the portal stays closed. To switch it on, put the address of the deployed service in API.
+
+   How a sign-in runs:
+     1. start() makes a random verifier, keeps it in this tab, and sends the browser to API/login/<provider> with the
+        verifier's SHA-256.
+     2. After the provider's page the service sends the browser to portal.html#code=<one-time code>
+        (or to login.html#error=<reason>).
+     3. This file trades code + verifier for a session token and remembers it.
+   The pages use OXS_AUTH.open, .ready, .session(), .providers(), .start(), .refresh(), .signOut() and .error. */
 (function () {
   'use strict';
 
-  var OPEN = false;
-  var DEMO = false;
-  var KEY = 'oxs.session';
+  var API = '';                          // for example 'https://auth.open-x-simulation.com' (no slash at the end)
+  var OPEN = !!API;
+  var KEY = 'oxs.session', PENDING = 'oxs.pending';
   var mem = null;
 
-  function stored() {
-    try { var s = window.sessionStorage.getItem(KEY); if (s) return JSON.parse(s); } catch (e) {}
-    try { var n = JSON.parse(window.name); if (n && n[KEY]) return n[KEY]; } catch (e) {}
-    return mem;
-  }
+  // ── what is remembered: { token, user } ──
   function read() {
-    var s = stored();
-    // a session left over from the demo, or from before sign-in was switched off, does not count
-    if (s && ((!OPEN && !DEMO) || (s.demo && !DEMO))) { write(null); return null; }
-    return s;
+    if (!OPEN) return null;
+    try { var s = window.localStorage.getItem(KEY); if (s) return JSON.parse(s); } catch (e) {}
+    return mem;
   }
   function write(v) {
     mem = v;
-    try { if (v) window.sessionStorage.setItem(KEY, JSON.stringify(v)); else window.sessionStorage.removeItem(KEY); } catch (e) {}
-    // window.name survives page changes where storage is unavailable (sandboxed previews)
-    try { var o = {}; if (v) o[KEY] = v; window.name = v ? JSON.stringify(o) : ''; } catch (e) {}
+    try { if (v) window.localStorage.setItem(KEY, JSON.stringify(v)); else window.localStorage.removeItem(KEY); } catch (e) {}
   }
 
-  function signIn(email, password) {
-    return new Promise(function (resolve, reject) {
-      if (!OPEN && !DEMO) return reject(new Error('Sign-in is not available yet.'));
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return reject(new Error('Enter a valid email address.'));
-      if (!password) return reject(new Error('Enter your password.'));
-      if (DEMO) {
-        var s = { email: email, demo: true, at: Date.now() };
-        write(s);
-        return setTimeout(function () { resolve(s); }, 450);
-      }
-      // Real backend goes here, for example:
-      //   fetch('/api/login', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
-      //                         body: JSON.stringify({ email: email, password: password }) })
-      //     .then(function (r) { if (!r.ok) throw new Error('Wrong email or password.'); return r.json(); })
-      //     .then(function (s) { write(s); resolve(s); }, reject);
-      reject(new Error('Sign-in is not available yet.'));
+  function call(path, opt) {
+    opt = opt || {};
+    var headers = {};
+    if (opt.token) headers.Authorization = 'Bearer ' + opt.token;
+    if (opt.body) headers['Content-Type'] = 'application/json';
+    return window.fetch(API + path, { method: opt.body || opt.post ? 'POST' : 'GET', headers: headers, body: opt.body ? JSON.stringify(opt.body) : undefined, cache: 'no-store' });
+  }
+  function b64url(bytes) {
+    var s = '';
+    for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    return window.btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  // ── coming back from the provider ──
+  // The address carries #code=… or #error=…; take it out of the address bar straight away.
+  var error = null, code = null;
+  var m = /^#(code|error)=([\w-]{1,200})$/.exec(window.location.hash || '');
+  if (m) {
+    try { window.history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
+    if (m[1] === 'code') code = m[2]; else error = m[2];
+  }
+  var ready = Promise.resolve();
+  if (OPEN && code) {
+    var verifier = null;
+    try { verifier = window.sessionStorage.getItem(PENDING); window.sessionStorage.removeItem(PENDING); } catch (e) {}
+    // without the verifier this tab did not start the sign-in, so the code is not ours to use
+    if (!verifier) error = 'expired';
+    else {
+      ready = call('/session', { body: { code: code, verifier: verifier } }).then(function (r) {
+        if (!r.ok) { error = 'expired'; return; }
+        return r.json().then(function (j) { write({ token: j.token, user: j.user }); });
+      }, function () { error = 'network'; });
+    }
+  }
+
+  // ── for the pages ──
+  // Which providers the service has set up, e.g. ['github', 'modelscope'].
+  function providers() {
+    if (!OPEN) return Promise.resolve([]);
+    return call('/providers').then(function (r) { if (!r.ok) throw new Error('unreachable'); return r.json(); })
+      .then(function (j) { return j.providers || []; });
+  }
+  // Leave for the provider's page.
+  function start(provider) {
+    if (!OPEN) return Promise.reject(new Error('Sign-in is not available yet.'));
+    if (!window.crypto || !window.crypto.subtle) return Promise.reject(new Error('This browser cannot sign in here.'));
+    var v = b64url(window.crypto.getRandomValues(new Uint8Array(32)));
+    try { window.sessionStorage.setItem(PENDING, v); }
+    catch (e) { return Promise.reject(new Error('Sign-in needs this site to be allowed to store data in the browser.')); }
+    return window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)).then(function (d) {
+      window.location.href = API + '/login/' + provider + '?challenge=' + b64url(new Uint8Array(d)) +
+        '&from=' + encodeURIComponent(window.location.origin);
     });
   }
+  // Ask the service who we are. Answers the user, or null once the session is over.
+  // If the service cannot be reached, the last known user is answered so that a network hiccup does not sign anyone out.
+  function refresh() {
+    var s = read();
+    if (!s || !s.token) return Promise.resolve(null);
+    return call('/me', { token: s.token }).then(function (r) {
+      if (r.status === 401) { write(null); return null; }
+      if (!r.ok) return s.user || null;
+      return r.json().then(function (j) { write({ token: s.token, user: j.user }); return j.user; });
+    }, function () { return s.user || null; });
+  }
+  function signOut() {
+    var s = read();
+    write(null);
+    if (!s || !s.token) return Promise.resolve();
+    return call('/logout', { token: s.token, post: true }).then(function () {}, function () {});
+  }
 
-  window.OXS_AUTH = { demo: DEMO, open: OPEN || DEMO, session: read, signIn: signIn, signOut: function () { write(null); } };
+  window.OXS_AUTH = {
+    open: OPEN, ready: ready, providers: providers, start: start, refresh: refresh, signOut: signOut,
+    session: function () { var s = read(); return s && s.token ? s : null; },
+    get error() { return error; },
+  };
 
-  // The nav's Login link leads to the portal once signed in.
-  var link = document.querySelector('[data-auth-link]');
-  if (link && read()) { link.textContent = 'Portal'; link.setAttribute('href', 'portal.html'); }
+  // The nav shows "Login · currently unavailable" in the markup. Once sign-in is open it becomes a link:
+  // Login, or Portal for somebody who is signed in.
+  var off = document.querySelector('[data-auth-nav]');
+  if (off && OPEN) {
+    var a = document.createElement('a');
+    a.className = 'nav-cta';
+    var inside = read();
+    a.href = inside ? 'portal.html' : 'login.html';
+    a.textContent = inside ? 'Portal' : 'Login';
+    off.parentNode.replaceChild(a, off);
+  }
 })();

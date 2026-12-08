@@ -1,0 +1,33 @@
+-- OXS sign-in service: tables. Safe to run again (nothing is dropped or overwritten).
+
+-- One row per account at a provider. The same person signing in with GitHub and with ModelScope is two rows.
+CREATE TABLE IF NOT EXISTS users (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  provider      TEXT    NOT NULL,                       -- 'github' or 'modelscope'
+  provider_id   TEXT    NOT NULL,                       -- the provider's own id for the account; never changes
+  login         TEXT    NOT NULL,                       -- username at the provider
+  name          TEXT,                                   -- display name
+  email         TEXT,
+  avatar        TEXT,
+  status        TEXT    NOT NULL DEFAULT 'registered',  -- ours to set: registered, approved, blocked ...
+  created_at    INTEGER NOT NULL,                       -- milliseconds since 1970, like every time below
+  last_login_at INTEGER NOT NULL,
+  UNIQUE (provider, provider_id)
+);
+
+-- Signed-in browsers. Only the SHA-256 of the token is kept.
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT    PRIMARY KEY,
+  user_id    INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS sessions_user ON sessions (user_id);
+
+-- One-time codes handed to the site after the provider's page; traded for a session within two minutes.
+CREATE TABLE IF NOT EXISTS grants (
+  code_hash  TEXT    PRIMARY KEY,
+  user_id    INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  challenge  TEXT    NOT NULL,
+  expires_at INTEGER NOT NULL
+);

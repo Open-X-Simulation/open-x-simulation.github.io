@@ -1,2 +1,7 @@
 # Source footage kept next to the site; not part of it
 /*.mp4
+
+# Sign-in service: local settings and build output
+/backend/.dev.vars
+/backend/.wrangler/
+/backend/node_modules/

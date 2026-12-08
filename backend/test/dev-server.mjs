@@ -1,0 +1,70 @@
+/* The whole sign-in on this machine, for looking at the pages:   node backend/test/dev-server.mjs
+
+     http://localhost:8788   the site, with assets/auth.js pointed at the service below
+     http://localhost:8789   the sign-in service (the real worker, an in-memory database)
+     http://localhost:8798   the site exactly as it is in the files (sign-in switched off unless API is set)
+
+   GitHub and ModelScope are stand-ins: instead of their consent pages you get a plain page with a few choices.
+   Nothing here is deployed and nothing leaves the machine. */
+import http from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname, join, normalize, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import worker from '../src/worker.js';
+import { d1, freshDb, fakeFetch, makeEnv, people } from './run.mjs';
+
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+const SITE = 'http://localhost:8788', API = 'http://localhost:8789';
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+                '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.bin': 'application/octet-stream' };
+
+globalThis.fetch = fakeFetch;
+const env = makeEnv(freshDb(), { SITE_ORIGIN: SITE });
+
+function site(connected) {
+  return async (req, res) => {
+    try {
+      let path = decodeURIComponent(new URL(req.url, SITE).pathname);
+      if (path.endsWith('/')) path += 'index.html';
+      const file = normalize(join(ROOT, path));
+      if (!file.startsWith(ROOT) || file.includes(sep + 'backend' + sep) || file.includes(sep + '.git' + sep)) throw new Error('outside');
+      let body = await readFile(file);
+      if (connected && path === '/assets/auth.js') body = Buffer.from(body.toString().replace("var API = '';", "var API = '" + API + "';"));
+      res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
+      res.end(body);
+    } catch (e) { res.writeHead(404); res.end('not found'); }
+  };
+}
+
+// the provider's page: who to sign in as
+function consent(url) {
+  const provider = url.searchParams.get('provider'), back = url.searchParams.get('redirect_uri'), state = url.searchParams.get('state');
+  const pre = provider === 'github' ? 'gh-' : 'ms-';
+  const link = (label, id, q) => '<p><a id="' + id + '" href="' + back + '?' + new URLSearchParams(Object.assign({ state }, q)) + '">' + label + '</a></p>';
+  return '<!doctype html><meta charset="utf-8"><title>Stand-in for ' + provider + '</title><body style="font:16px system-ui;margin:40px">' +
+    '<h1>Stand-in for ' + provider + '</h1>' +
+    Object.keys(people).map((n) => link('Allow, as person ' + n, 'as' + n, { code: pre + n })).join('') +
+    link('Cancel', 'cancel', { error: 'access_denied' }) + link('Allow, but the code turns out invalid', 'bad', { code: 'invalid' }) + '</body>';
+}
+
+async function api(req, res) {
+  const url = new URL(req.url, API);
+  if (url.pathname === '/_consent') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(consent(url)); return; }
+  const chunks = []; for await (const c of req) chunks.push(c);
+  const init = { method: req.method, headers: req.headers };
+  if (chunks.length) init.body = Buffer.concat(chunks);
+  const r = await worker.fetch(new Request(API + req.url, init), env);
+  const headers = Object.fromEntries(r.headers);
+  const to = headers.location && new URL(headers.location);
+  if (to && /github\.com|modelscope\.cn/.test(to.hostname)) {
+    headers.location = API + '/_consent?' + new URLSearchParams({ provider: /github/.test(to.hostname) ? 'github' : 'modelscope',
+      redirect_uri: to.searchParams.get('redirect_uri'), state: to.searchParams.get('state') });
+  }
+  res.writeHead(r.status, headers);
+  res.end(Buffer.from(await r.arrayBuffer()));
+}
+
+http.createServer(site(true)).listen(8788, '127.0.0.1');
+http.createServer((req, res) => api(req, res).catch((e) => { res.writeHead(500); res.end(String(e)); })).listen(8789, '127.0.0.1');
+http.createServer(site(false)).listen(8798, '127.0.0.1');
+console.log('site ' + SITE + '/login.html   service ' + API + '   site as shipped http://localhost:8798/login.html');

@@ -143,20 +143,18 @@
 }
 .auth h1 { margin-top: 4px; font-size: 1.9rem; line-height: 1.2; letter-spacing: -.02em; }
 .auth-lead { margin-top: 8px; color: var(--muted); font-size: 15px; line-height: 1.65; }
-.auth form { margin-top: 26px; display: grid; gap: 16px; }
-.pw { position: relative; display: block; }
-.pw input { padding-right: 64px; }
-.pw button { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); padding: 5px 9px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font: 600 12.5px/1 var(--sans); cursor: pointer; }
-.pw button:hover { color: var(--ink); }
+.idp { margin-top: 26px; display: grid; gap: 12px; }
+.idp .btn { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 13px 20px; }
+.idp .btn svg, .idp .btn img { flex: none; width: auto; height: 19px; }
+.idp .btn img { height: 15px; }
+.idp .btn.is-busy { opacity: .7; cursor: progress; }
+.idp + .form-err { margin-top: 14px; text-align: center; }
 .btn-block { width: 100%; text-align: center; }
-.auth-alt { margin-top: 20px; text-align: center; color: var(--muted); font-size: 14.5px; }
+.auth-alt { margin-top: 20px; text-align: center; color: var(--muted); font-size: 13px; line-height: 1.6; }
 .auth-alt a { color: var(--ink); text-underline-offset: 4px; }
 .auth-note { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; line-height: 1.6; }
 .auth-note b { margin-right: 8px; color: var(--blue); font: 600 11px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; }
 .auth-note[hidden] { display: none; }
-.auth .field input:disabled { opacity: .5; cursor: not-allowed; }
-.pw button:disabled { opacity: .5; cursor: not-allowed; }
-.pw button:disabled:hover { color: var(--muted); }
 
 /* ── Contributor portal ── */
 .portal { padding: 124px 0 80px; }
@@ -164,6 +162,9 @@
 .portal-head h1 { font-size: clamp(1.8rem, 3vw, 2.4rem); line-height: 1.2; letter-spacing: -.02em; }
 .me { display: flex; align-items: center; gap: 14px; color: var(--muted); font-size: 14.5px; }
 .me b { color: var(--ink); font-family: var(--mono); font-weight: 600; }
+.me small { display: block; margin-top: 1px; color: #6f7a90; font: 500 11.5px/1.4 var(--mono); }
+.me img { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); object-fit: cover; }
+.me img[hidden] { display: none; }
 .me .pill { margin-left: 0; }
 .drop {
   position: relative; overflow: hidden; margin-top: 30px; padding: 62px 24px 58px; text-align: center;

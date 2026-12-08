@@ -1,0 +1,281 @@
+/* OXS sign-in service: a Cloudflare Worker with a D1 database behind it.
+
+   The site itself is static, so this is the one place that can hold the OAuth client secrets. It does four things:
+
+     GET  /login/<provider>     send the browser to GitHub or ModelScope
+     GET  /callback/<provider>  the provider sends the browser back here; we look up who it is and record them
+     POST /session              the site trades the one-time code it was handed for a session token
+     GET  /me, POST /logout     who a session token belongs to; end the session
+     GET  /providers            which providers are set up (the login page asks before it enables its buttons)
+
+   How a sign-in is tied to the browser that started it: the site makes a random verifier, keeps it, and sends only its
+   SHA-256 (the challenge) along to /login. The challenge travels inside the signed state, and the one-time code we hand
+   back can only be traded in together with the verifier. A link prepared by somebody else therefore cannot sign a
+   visitor in to somebody else's account, and the session token never appears in an address.
+
+   Settings (wrangler.toml [vars] and `wrangler secret put`):
+     SITE_ORIGIN                the site, e.g. https://open-x-simulation.com
+     DEV_ORIGINS                optional, comma separated extra origins for local work, e.g. http://localhost:8788
+     STATE_SECRET               any long random string
+     GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET
+     MODELSCOPE_CLIENT_ID / MODELSCOPE_CLIENT_SECRET
+   A provider with no client id and secret is simply reported as not available. */
+
+const SESSION_DAYS = 30;
+const STATE_MINUTES = 10;     // time allowed on the provider's page
+const GRANT_SECONDS = 120;    // time the one-time code stays valid
+const UA = 'oxs-auth';
+
+const PROVIDERS = {
+  github: {
+    authorize: 'https://github.com/login/oauth/authorize',
+    token: 'https://github.com/login/oauth/access_token',
+    scope: 'read:user user:email',
+    keys: (env) => [env.GITHUB_CLIENT_ID, env.GITHUB_CLIENT_SECRET],
+    profile: githubProfile,
+  },
+  // Endpoints as published at https://www.modelscope.cn/.well-known/openid-configuration
+  modelscope: {
+    authorize: 'https://www.modelscope.cn/oauth/authorize',
+    token: 'https://www.modelscope.cn/oauth/token',
+    scope: 'openid profile',
+    keys: (env) => [env.MODELSCOPE_CLIENT_ID, env.MODELSCOPE_CLIENT_SECRET],
+    profile: modelscopeProfile,
+  },
+};
+
+class Fail extends Error {
+  constructor(code, detail) { super(detail || code); this.code = code; }
+}
+
+// ── small helpers ──
+const enc = new TextEncoder();
+function b64url(bytes) {
+  let s = '';
+  for (const b of new Uint8Array(bytes)) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function unb64url(text) {
+  return atob(text.replace(/-/g, '+').replace(/_/g, '/'));
+}
+function random(n) {
+  return b64url(crypto.getRandomValues(new Uint8Array(n)));
+}
+async function sha256(text) {
+  return new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(text)));
+}
+async function sha256hex(text) {
+  return Array.from(await sha256(text), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+async function sign(secret, text) {
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return b64url(await crypto.subtle.sign('HMAC', key, enc.encode(text)));
+}
+function same(a, b) {
+  if (a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+function text(v, max) {
+  return typeof v === 'string' && v ? v.slice(0, max) : null;
+}
+
+function origins(env) {
+  const list = [env.SITE_ORIGIN].concat((env.DEV_ORIGINS || '').split(','));
+  return list.map((s) => (s || '').trim().replace(/\/+$/, '')).filter(Boolean);
+}
+function configured(name, env) {
+  const p = PROVIDERS[name];
+  if (!p || !env.STATE_SECRET) return false;
+  const [id, secret] = p.keys(env);
+  return !!(id && secret);
+}
+
+// ── answers ──
+function cors(request, env) {
+  const o = request.headers.get('Origin');
+  const h = { Vary: 'Origin' };
+  if (o && origins(env).includes(o)) {
+    h['Access-Control-Allow-Origin'] = o;
+    h['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS';
+    h['Access-Control-Allow-Headers'] = 'Authorization, Content-Type';
+    h['Access-Control-Max-Age'] = '86400';
+  }
+  return h;
+}
+function json(request, env, body, status) {
+  return new Response(JSON.stringify(body), {
+    status: status || 200,
+    headers: Object.assign({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, cors(request, env)),
+  });
+}
+function redirect(to) {
+  return new Response(null, { status: 302, headers: { Location: to, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });
+}
+
+// ── state: what we remember across the trip to the provider, signed so that it cannot be altered ──
+async function makeState(env, data) {
+  const body = b64url(enc.encode(JSON.stringify(data)));
+  return body + '.' + (await sign(env.STATE_SECRET, body));
+}
+async function readState(env, state) {
+  const [body, mac] = String(state || '').split('.');
+  if (!body || !mac || !same(mac, await sign(env.STATE_SECRET, body))) return null;
+  try { return JSON.parse(unb64url(body)); } catch (e) { return null; }
+}
+
+// ── providers ──
+async function exchange(p, env, code, redirectUri) {
+  const [id, secret] = p.keys(env);
+  const r = await fetch(p.token, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json', 'User-Agent': UA },
+    body: new URLSearchParams({ grant_type: 'authorization_code', code: code, redirect_uri: redirectUri, client_id: id, client_secret: secret }),
+  });
+  // both providers can answer 200 with an error inside
+  const j = await r.json().catch(() => null);
+  if (!r.ok || !j || j.error || !j.access_token) {
+    throw new Fail('provider', 'token exchange: ' + r.status + ' ' + ((j && (j.error_description || j.error)) || 'no token'));
+  }
+  return j.access_token;
+}
+async function ask(url, token) {
+  const r = await fetch(url, { headers: { Authorization: 'Bearer ' + token, Accept: 'application/json', 'User-Agent': UA } });
+  const j = await r.json().catch(() => null);
+  if (!r.ok || !j || j.error) throw new Fail('provider', url + ': ' + r.status);
+  return j;
+}
+async function githubProfile(token) {
+  const u = await ask('https://api.github.com/user', token);
+  let email = text(u.email, 254);
+  // the address on the profile is optional; the verified primary one is the reliable contact
+  const list = await ask('https://api.github.com/user/emails', token).catch(() => null);
+  if (Array.isArray(list)) {
+    const main = list.find((e) => e && e.primary && e.verified) || list.find((e) => e && e.verified);
+    if (main) email = text(main.email, 254);
+  }
+  return { id: u.id, login: u.login, name: u.name, email: email, avatar: u.avatar_url };
+}
+async function modelscopeProfile(token) {
+  const u = await ask('https://www.modelscope.cn/oauth/userinfo', token);
+  return { id: u.sub, login: u.preferred_username || u.name, name: u.name, email: u.email, avatar: u.picture };
+}
+
+// ── database ──
+const USER_COLUMNS = 'u.id, u.provider, u.login, u.name, u.email, u.avatar, u.status, u.created_at';
+
+async function saveUser(db, provider, u, now) {
+  const id = u.id === undefined || u.id === null ? '' : String(u.id).slice(0, 190);
+  const login = text(u.login, 190);
+  if (!id || !login) throw new Fail('provider', 'profile without id or name');
+  return db.prepare(
+    'INSERT INTO users (provider, provider_id, login, name, email, avatar, created_at, last_login_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ' +
+    'ON CONFLICT (provider, provider_id) DO UPDATE SET login = excluded.login, name = excluded.name, ' +
+    'email = COALESCE(excluded.email, users.email), avatar = excluded.avatar, last_login_at = excluded.last_login_at ' +
+    'RETURNING id'
+  ).bind(provider, id, login, text(u.name, 190), text(u.email, 254), text(u.avatar, 500), now, now).first();
+}
+async function userOf(request, env) {
+  const m = /^Bearer ([\w-]{20,200})$/.exec(request.headers.get('Authorization') || '');
+  if (!m) return null;
+  const hash = await sha256hex(m[1]);
+  const user = await env.DB.prepare(
+    'SELECT ' + USER_COLUMNS + ' FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?'
+  ).bind(hash, Date.now()).first();
+  return user ? { user: user, hash: hash } : null;
+}
+
+// ── routes ──
+async function login(request, env, url, name) {
+  const from = origins(env).includes(url.searchParams.get('from')) ? url.searchParams.get('from') : origins(env)[0];
+  if (!configured(name, env)) return redirect(from + '/login.html#error=unavailable');
+  const challenge = url.searchParams.get('challenge') || '';
+  if (!/^[\w-]{43}$/.test(challenge)) return redirect(from + '/login.html#error=browser');
+  const p = PROVIDERS[name];
+  const state = await makeState(env, { p: name, c: challenge, o: from, e: Date.now() + STATE_MINUTES * 60000 });
+  const to = new URL(p.authorize);
+  to.search = new URLSearchParams({
+    client_id: p.keys(env)[0], redirect_uri: url.origin + '/callback/' + name, response_type: 'code', scope: p.scope, state: state,
+  }).toString();
+  return redirect(to.toString());
+}
+
+async function callback(request, env, url, name) {
+  const home = origins(env)[0];
+  if (!configured(name, env)) return redirect(home + '/login.html#error=unavailable');
+  const st = await readState(env, url.searchParams.get('state'));
+  if (!st || st.p !== name || !origins(env).includes(st.o)) return redirect(home + '/login.html#error=expired');
+  const back = st.o + '/login.html#error=';
+  if (!(st.e > Date.now())) return redirect(back + 'expired');
+  if (url.searchParams.get('error')) return redirect(back + 'denied');
+  const code = url.searchParams.get('code');
+  if (!code) return redirect(back + 'expired');
+  try {
+    const p = PROVIDERS[name];
+    const token = await exchange(p, env, code, url.origin + '/callback/' + name);
+    const profile = await p.profile(token);
+    const now = Date.now();
+    const user = await saveUser(env.DB, name, profile, now);
+    const grant = random(32);
+    await env.DB.prepare('DELETE FROM grants WHERE expires_at < ?').bind(now).run();
+    await env.DB.prepare('INSERT INTO grants (code_hash, user_id, challenge, expires_at) VALUES (?, ?, ?, ?)')
+      .bind(await sha256hex(grant), user.id, st.c, now + GRANT_SECONDS * 1000).run();
+    return redirect(st.o + '/portal.html#code=' + grant);
+  } catch (e) {
+    console.error('sign-in with ' + name + ' failed: ' + (e && e.message));
+    return redirect(back + (e instanceof Fail ? e.code : 'server'));
+  }
+}
+
+async function session(request, env) {
+  const body = await request.json().catch(() => null);
+  const code = body && typeof body.code === 'string' ? body.code : '';
+  const verifier = body && typeof body.verifier === 'string' ? body.verifier : '';
+  if (!/^[\w-]{20,200}$/.test(code) || !/^[\w-]{20,200}$/.test(verifier)) return json(request, env, { error: 'invalid' }, 400);
+  const now = Date.now();
+  // a code works once: it is removed as it is read
+  const grant = await env.DB.prepare('DELETE FROM grants WHERE code_hash = ? RETURNING user_id, challenge, expires_at')
+    .bind(await sha256hex(code)).first();
+  if (!grant || !(grant.expires_at > now) || !same(grant.challenge, b64url(await sha256(verifier)))) {
+    return json(request, env, { error: 'invalid' }, 400);
+  }
+  const token = random(32), hash = await sha256hex(token), expires = now + SESSION_DAYS * 86400000;
+  await env.DB.prepare('DELETE FROM sessions WHERE expires_at < ?').bind(now).run();
+  await env.DB.prepare('INSERT INTO sessions (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)')
+    .bind(hash, grant.user_id, now, expires).run();
+  const user = await env.DB.prepare('SELECT ' + USER_COLUMNS + ' FROM users u WHERE u.id = ?').bind(grant.user_id).first();
+  return json(request, env, { token: token, expires_at: expires, user: user });
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const path = url.pathname.replace(/\/+$/, '') || '/';
+    const method = request.method;
+    try {
+      if (method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(request, env) });
+      let m;
+      if (method === 'GET' && (m = /^\/login\/([a-z]+)$/.exec(path))) return await login(request, env, url, m[1]);
+      if (method === 'GET' && (m = /^\/callback\/([a-z]+)$/.exec(path))) return await callback(request, env, url, m[1]);
+      if (method === 'GET' && path === '/providers') {
+        return json(request, env, { providers: Object.keys(PROVIDERS).filter((n) => configured(n, env)) });
+      }
+      if (method === 'POST' && path === '/session') return await session(request, env);
+      if (method === 'GET' && path === '/me') {
+        const s = await userOf(request, env);
+        return s ? json(request, env, { user: s.user }) : json(request, env, { error: 'signed_out' }, 401);
+      }
+      if (method === 'POST' && path === '/logout') {
+        const s = await userOf(request, env);
+        if (s) await env.DB.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(s.hash).run();
+        return json(request, env, { ok: true });
+      }
+      if (method === 'GET' && path === '/') return json(request, env, { service: 'oxs-auth' });
+      return json(request, env, { error: 'not_found' }, 404);
+    } catch (e) {
+      console.error(method + ' ' + path + ' failed: ' + (e && e.message));
+      return json(request, env, { error: 'server' }, 500);
+    }
+  },
+};
