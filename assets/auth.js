@@ -127,19 +127,36 @@
     get error() { return error; },
   };
 
-  // The nav shows "Login · currently unavailable" in the markup. Once sign-in is open it becomes a link:
-  // Login, or Portal for somebody who is signed in. On the sign-in page itself a Login link would lead to the page
+  // The nav shows "Login · currently unavailable" in the markup. Once sign-in is open it becomes a link: Login, or
+  // for somebody who is signed in their picture (the first letter of their name until it has loaded, or when the
+  // account has none), which leads to the portal. On the sign-in page itself a Login link would lead to the page
   // one is already on, so there it is the way back: Home.
   var off = document.querySelector('[data-auth-nav]');
   var inside = read();
   if (off && OPEN) {
     var a = document.createElement('a');
-    a.className = 'nav-cta';
-    var here = /(^|\/)login(\.html)?$/.test(window.location.pathname);
-    var key = inside ? 'nav.portal' : here ? 'nav.home' : 'nav.login';
-    a.href = inside ? 'portal.html' : here ? 'index.html' : 'login.html';
-    a.setAttribute('data-i18n', key);   // prefs.js keeps it in the visitor's language
-    a.textContent = T(key, inside ? 'Portal' : here ? 'Home' : 'Login');
+    if (inside && inside.token) {
+      var who = inside.user || {}, letter = document.createElement('i'), pic = document.createElement('img');
+      a.className = 'nav-me'; a.href = 'portal.html';
+      a.setAttribute('data-i18n-attr', 'aria-label:nav.portal; title:nav.portal');   // prefs.js keeps both in the visitor's language
+      a.setAttribute('aria-label', T('nav.portal', 'Portal')); a.title = T('nav.portal', 'Portal');
+      letter.textContent = String(who.name || who.login || '?').charAt(0).toUpperCase();
+      letter.setAttribute('aria-hidden', 'true');
+      a.appendChild(letter);
+      if (who.avatar && /^https:\/\//.test(who.avatar)) {
+        pic.alt = ''; pic.hidden = true; pic.referrerPolicy = 'no-referrer';
+        pic.addEventListener('load', function () { pic.hidden = false; letter.hidden = true; });
+        pic.src = who.avatar;
+        a.appendChild(pic);
+      }
+    } else {
+      var here = /(^|\/)login(\.html)?$/.test(window.location.pathname);
+      var key = here ? 'nav.home' : 'nav.login';
+      a.className = 'nav-cta';
+      a.href = here ? 'index.html' : 'login.html';
+      a.setAttribute('data-i18n', key);   // prefs.js keeps it in the visitor's language
+      a.textContent = T(key, here ? 'Home' : 'Login');
+    }
     off.parentNode.replaceChild(a, off);
   }
   // A button that invites signing in (the last card of the home page) takes a signed-in visitor straight to the portal.

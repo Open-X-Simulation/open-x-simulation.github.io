@@ -42,6 +42,12 @@ a { color: inherit; }
 .nav-links a[aria-current="page"] { color: var(--ink); }
 .nav-links .nav-cta { padding: 6px 16px; border: 1px solid rgba(156, 192, 255, .38); border-radius: 999px; color: var(--ink); transition: border-color .15s ease, color .15s ease; }
 .nav-links .nav-cta:hover { border-color: var(--gold); color: var(--gold); }
+/* signed in: the visitor's picture stands where Login was (assets/auth.js) */
+.nav-links .nav-me { display: block; flex: none; width: 34px; height: 34px; border-radius: 50%; overflow: hidden; border: 1px solid rgba(156, 192, 255, .38); background: rgba(150, 180, 255, .12); transition: border-color .15s ease, box-shadow .15s ease; }
+.nav-links .nav-me:hover, .nav-links .nav-me:focus-visible { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255, 200, 97, .16); }
+.nav-me img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.nav-me img[hidden], .nav-me i[hidden] { display: none; }
+.nav-me i { display: grid; place-items: center; width: 100%; height: 100%; color: var(--ink); font: 600 14px/1 var(--sans); font-style: normal; }
 /* sign-in is switched off: the button is a label that says so */
 .nav-links .nav-cta.is-off, .nav-links .nav-cta.is-off:hover { display: inline-flex; align-items: baseline; gap: 9px; border-color: var(--line); color: var(--muted); cursor: default; }
 .nav-links .nav-cta.is-off small { color: #6f7a90; font: 500 10.5px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; }

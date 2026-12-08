@@ -444,7 +444,7 @@
     themeBtn.addEventListener('click', function () { setTheme(theme === 'light' ? 'dark' : 'light'); });
     box.appendChild(themeBtn);
     // Last but one: the page's own links first, then these, then the sign-in / sign-out button.
-    var cta = links.querySelector('.nav-cta');
+    var cta = links.querySelector('.nav-cta, .nav-me');
     links.insertBefore(box, cta && cta.parentNode === links ? cta : null);
     label();
   }
