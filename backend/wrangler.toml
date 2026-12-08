@@ -2,18 +2,15 @@ name = "oxs-auth"
 main = "src/worker.js"
 compatibility_date = "2025-01-01"
 
-# TEMPORARY: on the *.workers.dev address, to try the sign-in before the domain's DNS has moved to Cloudflare.
-# *.workers.dev cannot be reached from mainland China, so once the DNS has moved (see README.md) replace the line
-# below with the two that follow it, deploy, and take the workers.dev callback out of the ModelScope application:
-#   workers_dev = false
-#   routes = [{ pattern = "auth.open-x-simulation.com", custom_domain = true }]
-workers_dev = true
+# Served at auth.open-x-simulation.com only: a name of our own, because *.workers.dev cannot be reached from
+# mainland China. The route needs the domain's DNS to be in the same Cloudflare account; until it is, the line
+# stays commented out and the service is deployed but has no address (README.md, "Where the site is served from").
+workers_dev = false
+preview_urls = false
+# routes = [{ pattern = "auth.open-x-simulation.com", custom_domain = true }]
 
 [vars]
 SITE_ORIGIN = "https://open-x-simulation.com"
-# TEMPORARY: the preview address of the site on Cloudflare (site-wrangler.toml), so that it can be tried before the
-# domain's DNS has moved. Take this line out once the site is served from open-x-simulation.com by Cloudflare.
-DEV_ORIGINS = "https://oxs-site.eva-site-prototype.workers.dev"
 # When each stage of contributing opens (and, optionally, closes). Dates are YYYY-MM-DD in UTC; a stage with no
 # OPENS date is "not open yet". Stage 1: expression of interest, 2: data verification, 3: data submission.
 STAGE1_OPENS = "2026-12-08"
@@ -26,8 +23,8 @@ STAGE3_CLOSES = ""
 [[d1_databases]]
 binding = "DB"
 database_name = "oxs-auth"
-# The database in the Cloudflare account (Asia-Pacific). An id, not a secret.
-database_id = "ba335545-919c-45bc-8894-668da4f78023"
+# The database in the project's Cloudflare account (Asia-Pacific). An id, not a secret.
+database_id = "c5a00367-a1bf-4a75-8116-1bf3852287b1"
 
 [observability]
 enabled = true

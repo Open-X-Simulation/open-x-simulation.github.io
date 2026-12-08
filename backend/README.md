@@ -132,28 +132,44 @@ All commands run in this folder. Node 22.5 or newer.
 
 Never commit a client secret, and never put one in `assets/`.
 
+## Which Cloudflare account
+
+Everything belongs in the project's own Cloudflare account. On the machine this is developed on, wrangler has two
+logins: the default one (another account, where the first deployment was made by mistake) and a profile named
+`george` for the project's account. The folder `backend/` is bound to that profile
+(`npx wrangler auth activate george backend`), so every wrangler command run inside `backend/` goes to the right
+account; `npx wrangler whoami` there says which. On another machine: `npx wrangler auth create <name>`, then bind
+the folder the same way.
+
+In that account: the Worker `oxs-auth` (this service) with the D1 database `oxs-auth`, and the Worker `oxs-site`
+(the site, see below).
+
 ## Where the site is served from
 
-Today: GitHub Pages, from the `main` branch (a push is live about a minute later).
+Today: GitHub Pages, from the `main` branch (a push is live about a minute later), with the sign-in service still
+answering at its first, temporary address in the other account.
 
-Being moved to Cloudflare, so that everything is in one place and off `github.io`: the Worker `oxs-site` serves the
-same files as static assets (settings: `site-wrangler.toml`; publish: `./publish-site.sh`, which uploads the last
-commit without `backend/`). No code runs for it, with two exceptions in `site-worker.js`: `/` is answered with
-`index.html`, and the video clips answer partial requests, which Cloudflare's static hosting does not do by itself
-and Safari needs. Pages are served under their exact file names (`login.html`, no redirect to `/login`). Browsers
-re-check pages every time and keep everything under `assets/` for an hour.
+Being moved to Cloudflare, so that everything is in one place, on our own domain and off `github.io`: the Worker
+`oxs-site` serves the same files as static assets (settings: `site-wrangler.toml`; publish: `./publish-site.sh`,
+which uploads the last commit without `backend/`). No code runs for it, with two exceptions in `site-worker.js`:
+`/` is answered with `index.html`, and the video clips answer partial requests, which Cloudflare's static hosting
+does not do by itself and Safari needs. Pages are served under their exact file names (`login.html`, no redirect to
+`/login`). Browsers re-check pages every time and keep everything under `assets/` for an hour.
 
-Until the domain's DNS is on Cloudflare the copy lives at a preview address,
-`https://oxs-site.eva-site-prototype.workers.dev`, and the sign-in service accepts that address too (`DEV_ORIGINS` in
-`wrangler.toml`). The cut-over, in order:
+Both Workers are deployed in the project's account but have no address yet: their routes need the domain's DNS to
+be in that account. The cut-over, in order:
 
-1. Add `open-x-simulation.com` to the Cloudflare account, check the eight records listed above against what is
-   live, switch the nameservers at Porkbun.
-2. `wrangler.toml`: the two lines for `auth.open-x-simulation.com` in place of `workers_dev = true`; deploy; set
-   `API` in `assets/auth.js` to `https://auth.open-x-simulation.com`.
-3. `site-wrangler.toml`: the two lines for `open-x-simulation.com` in place of `workers_dev = true`; delete the four
-   A records of the apex (the custom domain takes their place); `./publish-site.sh`.
-4. Take `DEV_ORIGINS` out of `wrangler.toml`, deploy; from then on publishing is "push, then `./publish-site.sh`".
+1. Add `open-x-simulation.com` to the project's Cloudflare account, check the eight records listed above against
+   what is live, switch the nameservers at Porkbun.
+2. Put the four provider keys into the new service (`npx wrangler secret put GITHUB_CLIENT_ID` and so on; they
+   cannot be copied from the old one).
+3. `wrangler.toml`: uncomment the `routes` line for `auth.open-x-simulation.com`; deploy; try it.
+4. Copy the data across one last time (export the old database, load it into the new one), set `API` in
+   `assets/auth.js` to `https://auth.open-x-simulation.com`, push.
+5. `site-wrangler.toml`: uncomment the `routes` line for `open-x-simulation.com`; delete the four A records of the
+   apex (the custom domain takes their place); `./publish-site.sh`. From then on publishing is "push, then
+   `./publish-site.sh`".
+6. Delete the Workers `oxs-auth` and `oxs-site` and the database `oxs-auth` in the other account.
 
 Never run `wrangler pages …` inside `backend/`: with this version of wrangler it deploys the folder's Worker (the
 sign-in service) under the name given, which is how a stray copy once appeared and had to be deleted.

@@ -6,11 +6,11 @@ name = "oxs-site"
 main = "site-worker.js"
 compatibility_date = "2025-01-01"
 
-# TEMPORARY: a preview address (https://oxs-site.<account>.workers.dev) until the domain's DNS has moved to
-# Cloudflare. Then replace the line below with the two that follow it and publish again:
-#   workers_dev = false
-#   routes = [{ pattern = "open-x-simulation.com", custom_domain = true }]
-workers_dev = true
+# Served at open-x-simulation.com only. The route needs the domain's DNS to be in the same Cloudflare account;
+# until it is, the line stays commented out and the site is uploaded but has no address there.
+workers_dev = false
+preview_urls = false
+# routes = [{ pattern = "open-x-simulation.com", custom_domain = true }]
 
 [assets]
 directory = "./site"

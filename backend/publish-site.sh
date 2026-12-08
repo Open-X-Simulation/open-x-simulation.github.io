@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Publishes the site to Cloudflare (Worker "oxs-site", static files only; settings in site-wrangler.toml): the last
 # commit of this repository, without backend/ and the repository's own housekeeping files. Run it after pushing.
-# It needs `npx wrangler login` done once on this machine.
+# It builds inside backend/.site-build so that wrangler uses the same Cloudflare login as the rest of backend/
+# (README.md, "Which Cloudflare account").
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"; root="$(dirname "$here")"
-work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
-mkdir "$work/site"
+work="$here/.site-build"; rm -rf "$work"; trap 'rm -rf "$work"' EXIT
+mkdir -p "$work/site"
 git -C "$root" archive HEAD | tar -x -C "$work/site"
 rm -rf "$work/site/backend" "$work/site/_config.yml" "$work/site/CNAME" "$work/site/.gitignore"
 cp "$here/site-wrangler.toml" "$work/wrangler.toml"
