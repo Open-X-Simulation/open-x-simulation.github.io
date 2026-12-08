@@ -3,8 +3,8 @@
    Sign-in goes through GitHub or ModelScope, by way of the sign-in service in backend/ (it holds the client secrets;
    nothing secret lives in this file). API below is that service's address.
 
-   SWITCHED OFF WHILE API IS EMPTY: the login page shows its buttons disabled with an "unavailable" note, nobody gets
-   a session and the portal stays closed. To switch it on, put the address of the deployed service in API.
+   WHILE API IS EMPTY sign-in is switched off: the login page shows its buttons disabled with an "unavailable" note,
+   nobody gets a session and the portal stays closed.
 
    How a sign-in runs:
      1. start() makes a random verifier, keeps it in this tab, and sends the browser to API/login/<provider> with the
@@ -16,7 +16,9 @@
 (function () {
   'use strict';
 
-  var API = '';                          // for example 'https://auth.open-x-simulation.com' (no slash at the end)
+  // TEMPORARY address (cannot be reached from mainland China). Once the domain's DNS is at Cloudflare and the service
+  // answers at https://auth.open-x-simulation.com, put that here instead. No slash at the end; '' switches sign-in off.
+  var API = 'https://oxs-auth.eva-site-prototype.workers.dev';
   var OPEN = !!API;
   var KEY = 'oxs.session', PENDING = 'oxs.pending';
   var mem = null;

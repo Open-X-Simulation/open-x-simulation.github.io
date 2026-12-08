@@ -16,19 +16,20 @@ This folder is kept out of the published site by `_config.yml` at the top of the
 
 Deployed on 2026-12-08 at a temporary address, `https://oxs-auth.eva-site-prototype.workers.dev`, with its database
 (`oxs-auth`, Asia-Pacific) and `STATE_SECRET` in place, to try the sign-in before the DNS has moved. Steps 1, 3 and 4
-below are therefore done, and so are the ModelScope application and its keys; what is left is the GitHub application
-and its keys (steps 5 and 6), the DNS move (step 2) followed by the
-switch to `auth.open-x-simulation.com` (see the note at the top of `wrangler.toml`), and step 7.
+below are therefore done; what is left is the DNS move (step 2) followed by the switch to
+`auth.open-x-simulation.com` (see the note at the top of `wrangler.toml`, and `API` in `assets/auth.js`).
 
-Until step 7, `API` in `assets/auth.js` stays empty and the login page shows its buttons disabled with
-"Currently unavailable".
+Both applications are registered and their keys are in the service, and the site is switched on against the
+temporary address (`API` in `assets/auth.js`). Visitors in mainland China cannot reach that address: for them the
+login page keeps its buttons disabled and says the sign-in service could not be reached, until the move to
+`auth.open-x-simulation.com`.
 
 ModelScope sign-in was tried against the real service on 2026-12-08 and works: ModelScope accepts a callback address
 on our own domain, and the account is recorded with username, display name and picture. With the `openid profile`
 scope ModelScope does not hand over an email address, so ModelScope accounts have none on record.
 
-The GitHub half follows GitHub's documented OAuth web flow and has not been run against GitHub yet (its application
-has not been registered).
+The GitHub half follows GitHub's documented OAuth web flow. GitHub recognises the application, but a complete
+GitHub sign-in has not been confirmed yet.
 
 ## Setting it up (once)
 
