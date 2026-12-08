@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  var SIMULATORS = ['Isaac Sim', 'Isaac Lab', 'MuJoCo', 'SAPIEN', 'ManiSkill', 'Genesis', 'PyBullet', 'robosuite', 'LIBERO', 'RLBench', 'CALVIN', 'RoboCasa'];
+  var SIMULATORS = ['Isaac Sim', 'Isaac Gym', 'Isaac Lab', 'MuJoCo', 'SAPIEN', 'Genesis', 'robosuite', 'PyBullet'];
   var EMBODIMENTS = ['Single arm', 'Bimanual', 'Mobile manipulator', 'Dexterous hand', 'Humanoid'];
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var WHY = { required: 'Required.', too_long: 'Too long.', invalid: 'Not valid.' };
