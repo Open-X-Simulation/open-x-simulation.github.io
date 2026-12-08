@@ -42,3 +42,12 @@ CREATE TABLE IF NOT EXISTS eois (
   updated_at   INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS eois_user ON eois (user_id);
+
+-- The organising team: who may open the admin pages. 'owner' is set by hand (README.md) and may let others in;
+-- 'admin' is given by an owner and may look. Everybody else has no row here.
+CREATE TABLE IF NOT EXISTS roles (
+  user_id    INTEGER PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+  role       TEXT    NOT NULL,                          -- 'owner' or 'admin'
+  granted_by INTEGER,                                   -- the owner who gave it; empty for owners
+  granted_at INTEGER NOT NULL
+);

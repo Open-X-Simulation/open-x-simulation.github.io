@@ -9,6 +9,11 @@
      GET  /providers            which providers are set up (the login page asks before it enables its buttons)
      GET  /stages               the three stages of contributing and which of them are open
      GET/POST /eois, PUT/DELETE /eois/<id>   a signed-in contributor's expressions of interest (stage 1)
+     GET  /admin/eois, /admin/users          everything that was filed and everybody who registered: organising team only
+     POST /admin/roles                       an owner lets a registered person into the admin pages, or takes that away
+
+   Who is on the organising team is the `roles` table: 'owner' (set by hand in the database, see README.md) or 'admin'
+   (given by an owner). It is checked here on every call; the admin page itself holds no data.
 
    How a sign-in is tied to the browser that started it: the site makes a random verifier, keeps it, and sends only its
    SHA-256 (the challenge) along to /login. The challenge travels inside the signed state, and the one-time code we hand
@@ -171,7 +176,7 @@ async function modelscopeProfile(token) {
 }
 
 // ── database ──
-const USER_COLUMNS = 'u.id, u.provider, u.login, u.name, u.email, u.avatar, u.status, u.created_at';
+const USER_COLUMNS = 'u.id, u.provider, u.login, u.name, u.email, u.avatar, u.status, u.created_at, (SELECT role FROM roles r WHERE r.user_id = u.id) AS role';
 
 async function saveUser(db, provider, u, now) {
   const id = u.id === undefined || u.id === null ? '' : String(u.id).slice(0, 190);
@@ -344,6 +349,44 @@ async function eois(request, env, method, id) {
   return json(request, env, { eoi: eoiOut(row) }, 201);
 }
 
+// ── the organising team ──
+async function admin(request, env, method, what) {
+  const s = await userOf(request, env);
+  if (!s) return json(request, env, { error: 'signed_out' }, 401);
+  const role = s.user.role, db = env.DB;
+  if (role !== 'owner' && role !== 'admin') return json(request, env, { error: 'forbidden' }, 403);
+
+  if (method === 'GET' && what === 'eois') {
+    const r = await db.prepare(
+      'SELECT e.id, e.data, e.created_at, e.updated_at, u.id AS user_id, u.provider, u.login, u.name FROM eois e JOIN users u ON u.id = e.user_id ORDER BY e.id DESC LIMIT 5000'
+    ).all();
+    return json(request, env, { eois: (r.results || []).map((row) => Object.assign(eoiOut(row), { account: { id: row.user_id, provider: row.provider, login: row.login, name: row.name } })) });
+  }
+  if (method === 'GET' && what === 'users') {
+    const r = await db.prepare(
+      'SELECT ' + USER_COLUMNS + ', u.last_login_at, (SELECT COUNT(*) FROM eois e WHERE e.user_id = u.id) AS eois FROM users u ORDER BY u.id DESC LIMIT 5000'
+    ).all();
+    return json(request, env, { users: r.results || [], me: { id: s.user.id, role: role } });
+  }
+  if (method === 'POST' && what === 'roles') {
+    if (role !== 'owner') return json(request, env, { error: 'forbidden' }, 403);
+    const body = await request.json().catch(() => null);
+    const id = body && Number.isInteger(body.user_id) ? body.user_id : 0;
+    if (!id || typeof body.admin !== 'boolean') return json(request, env, { error: 'invalid' }, 400);
+    const target = await db.prepare('SELECT u.id, (SELECT role FROM roles r WHERE r.user_id = u.id) AS role FROM users u WHERE u.id = ?').bind(id).first();
+    if (!target) return json(request, env, { error: 'not_found' }, 404);
+    // owners are only made and unmade in the database itself, so no click here can lock everybody out or hand the keys on
+    if (target.role === 'owner') return json(request, env, { error: 'owner' }, 400);
+    if (body.admin) {
+      await db.prepare("INSERT INTO roles (user_id, role, granted_by, granted_at) VALUES (?, 'admin', ?, ?) ON CONFLICT (user_id) DO NOTHING").bind(id, s.user.id, Date.now()).run();
+    } else {
+      await db.prepare("DELETE FROM roles WHERE user_id = ? AND role = 'admin'").bind(id).run();
+    }
+    return json(request, env, { ok: true, user_id: id, role: body.admin ? 'admin' : null });
+  }
+  return json(request, env, { error: 'not_found' }, 404);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -370,6 +413,7 @@ export default {
         if (s) await env.DB.prepare('DELETE FROM sessions WHERE token_hash = ?').bind(s.hash).run();
         return json(request, env, { ok: true });
       }
+      if ((method === 'GET' || method === 'POST') && (m = /^\/admin\/(eois|users|roles)$/.exec(path))) return await admin(request, env, method, m[1]);
       if (method === 'GET' && path === '/') return json(request, env, { service: 'oxs-auth' });
       return json(request, env, { error: 'not_found' }, 404);
     } catch (e) {

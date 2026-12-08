@@ -308,6 +308,57 @@ if (import.meta.url === new URL(process.argv[1], 'file://').href) {
     ok((pre.headers.get('Access-Control-Allow-Methods') || '').includes('PUT') && (pre.headers.get('Access-Control-Allow-Methods') || '').includes('DELETE'), 'the site is allowed to change and withdraw');
   }
 
+  console.log('the organising team');
+  {
+    const open = makeEnv(db, { STAGE1_OPENS: '2020-01-01' });
+    const tok = async (p, c) => { const x = await signIn(open, p, c); return { t: x.body.token, id: x.body.user.id, role: x.body.user.role }; };
+    const owner = await tok('github', 'gh-1'), helper = await tok('github', 'gh-2'), visitor = await tok('modelscope', 'ms-1');
+    const get = (path, t) => call(open, path, { headers: t ? { Authorization: 'Bearer ' + t } : {} });
+    const grant = (t, body) => post(open, '/admin/roles', body, { Authorization: 'Bearer ' + t });
+    eq(owner.role, null, 'nobody is on the team to begin with');
+    for (const path of ['/admin/eois', '/admin/users']) {
+      eq((await get(path)).status, 401, path + ' needs a session');
+      eq((await get(path, owner.t)).status, 403, path + ' is closed to an ordinary account');
+    }
+    eq((await grant(owner.t, { user_id: helper.id, admin: true })).status, 403, 'an ordinary account cannot let anybody in');
+
+    db.prepare("INSERT INTO roles (user_id, role, granted_at) VALUES (?, 'owner', 0)").run(owner.id);
+    eq((await (await get('/me', owner.t)).json()).user.role, 'owner', '/me tells an owner so');
+    eq((await (await get('/me', visitor.t)).json()).user.role, null, 'and nobody else');
+
+    await post(open, '/eois', { dataset_name: 'Visible to the team', lead: 'V', email: 'v@lab.example', institutions: 'Lab', simulators: ['Genesis'], embodiments: ['Humanoid'], description: 'd', completion: '2027-05-01' }, { Authorization: 'Bearer ' + visitor.t });
+    let r = await get('/admin/eois', owner.t), j = await r.json();
+    eq(r.status, 200, 'an owner can read what was filed');
+    const mine = j.eois.find((e) => e.dataset_name === 'Visible to the team');
+    ok(mine && mine.account.login === 'octo_ms' && mine.account.provider === 'modelscope' && mine.email === 'v@lab.example', 'each form comes with the account that filed it');
+    j = await (await get('/admin/users', owner.t)).json();
+    ok(j.users.length >= 3 && j.users.every((u) => 'eois' in u && 'last_login_at' in u && 'role' in u), 'and the list of people, with roles and counts');
+    eq(j.users.find((u) => u.id === visitor.id).eois, 1, 'the count is per person');
+    eq(j.me.role, 'owner', 'the page is told who is asking');
+    ok(!JSON.stringify(j).includes('token'), 'no session material in the list');
+
+    eq((await get('/admin/eois', helper.t)).status, 403, 'not on the team yet');
+    eq((await grant(owner.t, { user_id: helper.id, admin: true })).status, 200, 'an owner lets somebody in');
+    eq((await get('/admin/eois', helper.t)).status, 200, 'who can then read');
+    eq((await get('/admin/users', helper.t)).status, 200, 'both lists');
+    eq((await (await get('/me', helper.t)).json()).user.role, 'admin', 'as an admin');
+    eq((await grant(helper.t, { user_id: visitor.id, admin: true })).status, 403, 'an admin cannot let others in');
+    eq((await grant(helper.t, { user_id: helper.id, admin: false })).status, 403, 'or change roles at all');
+    eq((await get('/admin/eois', visitor.t)).status, 403, 'so the third account stays out');
+    eq((await grant(owner.t, { user_id: owner.id, admin: false })).status, 400, 'an owner cannot be demoted from the page');
+    eq((await grant(owner.t, { user_id: owner.id, admin: true })).status, 400, 'or turned into a plain admin');
+    eq(db.prepare('SELECT role FROM roles WHERE user_id = ?').get(owner.id).role, 'owner', 'the owner is still the owner');
+    eq((await grant(owner.t, { user_id: 987654, admin: true })).status, 404, 'somebody who never registered');
+    eq((await grant(owner.t, { user_id: String(helper.id), admin: true })).status, 400, 'malformed requests');
+    eq((await grant(owner.t, { user_id: helper.id, admin: 'yes' })).status, 400, '...of either kind');
+    eq((await grant(owner.t, { user_id: helper.id, admin: true })).status, 200, 'letting somebody in twice is harmless');
+    eq(db.prepare('SELECT COUNT(*) AS n FROM roles WHERE user_id = ?').get(helper.id).n, 1, 'and leaves one entry');
+    eq((await grant(owner.t, { user_id: helper.id, admin: false })).status, 200, 'an owner takes it away again');
+    eq((await get('/admin/eois', helper.t)).status, 403, 'and the door is shut at once, same session');
+    eq((await call(open, '/admin/roles', { headers: { Authorization: 'Bearer ' + owner.t } })).status, 404, 'roles cannot be read with GET');
+    eq((await get('/admin/secrets', owner.t)).status, 404, 'unknown admin paths');
+  }
+
   console.log('what went to the providers');
   ok(calls.filter((c) => c.url.includes('access_token') || c.url.includes('/oauth/token')).every((c) => c.body.includes('client_secret=') && c.body.includes('redirect_uri=')), 'token requests carry secret and callback address in the body');
   ok(calls.every((c) => !c.url.includes('secret')), 'no secret in any address');

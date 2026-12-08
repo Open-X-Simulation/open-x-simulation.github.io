@@ -19,7 +19,8 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
                 '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.bin': 'application/octet-stream' };
 
 globalThis.fetch = fakeFetch;
-const env = makeEnv(freshDb(), { SITE_ORIGIN: SITE, STAGE1_OPENS: '2020-01-01', STAGE2_OPENS: process.env.STAGE2_OPENS || '' });
+const db = freshDb();
+const env = makeEnv(db, { SITE_ORIGIN: SITE, STAGE1_OPENS: '2020-01-01', STAGE2_OPENS: process.env.STAGE2_OPENS || '' });
 
 function site(connected) {
   return async (req, res) => {
@@ -49,6 +50,11 @@ function consent(url) {
 
 async function api(req, res) {
   const url = new URL(req.url, API);
+  // test help only: /_owner?login=octocat puts that account on the team as an owner
+  if (url.pathname === '/_owner') {
+    const r = db.prepare("INSERT OR REPLACE INTO roles (user_id, role, granted_at) SELECT id, 'owner', 0 FROM users WHERE login = ?").run(url.searchParams.get('login'));
+    res.writeHead(200, { 'Content-Type': 'text/plain' }); res.end('owners made: ' + r.changes); return;
+  }
   if (url.pathname === '/_consent') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(consent(url)); return; }
   const chunks = []; for await (const c of req) chunks.push(c);
   const init = { method: req.method, headers: req.headers };

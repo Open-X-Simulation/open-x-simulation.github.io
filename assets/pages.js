@@ -139,6 +139,7 @@
           pic.addEventListener('load', function () { pic.hidden = false; });
           pic.referrerPolicy = 'no-referrer'; pic.src = u.avatar;
         }
+        if (u.role) $('adminLink').hidden = false;        // the organising team gets a way into admin.html
         portal.hidden = false;
         if (window.OXS_PORTAL) window.OXS_PORTAL(u);      // assets/portal.js: stages and the expression of interest
         $('signOut').addEventListener('click', function () { auth.signOut().then(function () { go('login.html'); }); });

@@ -5,7 +5,7 @@ place that holds the OAuth client secrets. It lets contributors sign in with **G
 who registered, and keeps what they file in the contributor portal (stage 1: expressions of interest).
 
 - `src/worker.js`: the service
-- `schema.sql`: its tables (`users`, `sessions`, `grants`, `eois`)
+- `schema.sql`: its tables (`users`, `sessions`, `grants`, `eois`, `roles`)
 - `wrangler.toml`: deployment settings
 - `test/run.mjs`: tests, with stand-ins for both providers (`node backend/test/run.mjs`)
 - `test/dev-server.mjs`: site + service + stand-in providers on this machine (`node backend/test/dev-server.mjs`)
@@ -158,7 +158,38 @@ npx wrangler deploy
 
 Expressions of interest can be filed, changed and withdrawn only while stage 1 is open.
 
+## The admin page and who may open it
+
+`admin.html` shows every expression of interest (with search and a CSV download) and everybody who registered. The
+page itself holds nothing; the service checks on every call that the signed-in account is on the organising team,
+which is the `roles` table:
+
+- **owner**: can read everything and, on the People tab, let a registered person in as admin or take that away.
+  Owners are made and unmade only here, by hand, so that no click on the page can hand the keys on or lock everybody
+  out.
+- **admin**: can read everything; cannot change who is on the team.
+
+A person has to sign in to the site once before they can be given a role. To make somebody an owner (here the GitHub
+account `some-login`):
+
+```bash
+npx wrangler d1 execute oxs-auth --remote --command "INSERT OR REPLACE INTO roles (user_id, role, granted_at) SELECT id, 'owner', strftime('%s','now') * 1000 FROM users WHERE provider = 'github' AND login = 'some-login'"
+```
+
+To see the team, and to take somebody off it:
+
+```bash
+npx wrangler d1 execute oxs-auth --remote --command "SELECT u.id, u.provider, u.login, r.role FROM roles r JOIN users u ON u.id = r.user_id"
+```
+
+```bash
+npx wrangler d1 execute oxs-auth --remote --command "DELETE FROM roles WHERE user_id = 3"
+```
+
 ## Looking at the expressions of interest
+
+The admin page is the usual way. The same from the command line:
+
 
 ```bash
 npx wrangler d1 execute oxs-auth --remote --command "SELECT e.id, u.provider, u.login, e.dataset_name, json_extract(e.data, '$.lead') AS lead, json_extract(e.data, '$.email') AS email, json_extract(e.data, '$.institutions') AS institutions, json_extract(e.data, '$.completion') AS ready_by, datetime(e.created_at / 1000, 'unixepoch') AS filed FROM eois e JOIN users u ON u.id = e.user_id ORDER BY e.id"
