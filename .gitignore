@@ -6,4 +6,5 @@
 /backend/.wrangler/
 /backend/node_modules/
 /.wrangler/
-/backend/.site-build/
+/backend/site/public/
+/backend/site/.wrangler/

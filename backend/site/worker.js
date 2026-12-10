@@ -1,4 +1,4 @@
-/* The only code in front of the site. backend/site-wrangler.toml sends just three kinds of request through it;
+/* The only code in front of the site. wrangler.toml next to it sends just three kinds of request through it;
    every other file is served by Cloudflare directly.
 
    1. The address of the site itself, "/": answered with index.html. (Files are served under exactly their own names,

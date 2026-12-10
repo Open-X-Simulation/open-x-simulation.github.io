@@ -1,12 +1,13 @@
 # The site itself, served by Cloudflare as static files: everything in the repository except backend/ and the
 # repository's housekeeping files. No code runs, except for the home address, the pages and the video clips
-# (site-worker.js says why). backend/publish-site.sh copies the last commit into ./site next
-# to a copy of this file and deploys it.
+# (worker.js says why). build.sh, next to this file, copies the site's files into ./public; `wrangler deploy` run in
+# this folder then publishes them. Two things do that: Cloudflare itself on every commit to main (Workers Builds,
+# with this folder as its root directory), and backend/publish-site.sh by hand.
 name = "oxs-site"
-main = "site-worker.js"
+main = "worker.js"
 compatibility_date = "2025-01-01"
 
-# Served at open-x-simulation.com; www.open-x-simulation.com is attached too, only so that site-worker.js can send
+# Served at open-x-simulation.com; www.open-x-simulation.com is attached too, only so that worker.js can send
 # its visitors on to the address without www. Both need the domain's DNS to be in the same Cloudflare account.
 workers_dev = false
 preview_urls = false
@@ -16,9 +17,9 @@ routes = [
 ]
 
 [assets]
-directory = "./site"
+directory = "./public"
 binding = "ASSETS"
 # Addresses are served exactly as the files are named (login.html stays login.html, no redirect to /login).
 html_handling = "none"
-# Only these go through site-worker.js; every other file is served directly and does not count as a Worker request.
+# Only these go through worker.js; every other file is served directly and does not count as a Worker request.
 run_worker_first = ["/", "/*.html", "/assets/gallery/*.mp4"]

@@ -147,15 +147,28 @@ Today: GitHub Pages, from the `main` branch (a push is live about a minute later
 answering at its first, temporary address in the other account.
 
 Being moved to Cloudflare, so that everything is in one place, on our own domain and off `github.io`: the Worker
-`oxs-site` serves the same files as static assets (settings: `site-wrangler.toml`; publish: `./publish-site.sh`,
-which uploads the last commit without `backend/`). No code runs for it, with two exceptions in `site-worker.js`:
+`oxs-site` serves the same files as static assets (settings: `site/wrangler.toml`; its files are gathered by `site/build.sh`, which takes the last commit without
+`backend/`). No code runs for it, with two exceptions in `site/worker.js`:
 `/` is answered with `index.html`, and the video clips answer partial requests, which Cloudflare's static hosting
 does not do by itself and Safari needs. Pages are served under their exact file names (`login.html`, no redirect to
 `/login`). Browsers re-check pages every time and keep everything under `assets/` for an hour.
 
 The site is served by the Worker `oxs-site` at `open-x-simulation.com` since 2026-12-08 (`www` and plain http are
-sent on to `https://open-x-simulation.com`). **Publishing is: push, then `./publish-site.sh`**, which uploads the
-last commit; a push alone no longer changes what visitors see. To check, compare a served file with the commit:
+sent on to `https://open-x-simulation.com`). 
+
+### Publishing the site
+
+Two ways, both doing the same thing (`site/build.sh`, then `wrangler deploy` in `site/`):
+
+- **By itself**, once the Worker is connected to this repository in Cloudflare (Workers & Pages → `oxs-site` →
+  Settings → Builds): root directory `backend/site`, build command `bash build.sh`, deploy command
+  `npx wrangler deploy`, branch `main`, builds for other branches off. Every commit that reaches `main` is then live
+  a minute or two later, so whoever can push to `main` can change the site: keep `main` behind pull requests.
+- **By hand**: push, then `./publish-site.sh`. Needed while the connection is off, and harmless when it is on.
+
+The sign-in service is not published this way: it is deployed by hand (`npx wrangler deploy` in `backend/`).
+
+To check, compare a served file with the commit:
 `curl -s https://open-x-simulation.com/index.html | sha256sum` against `git show HEAD:index.html | sha256sum`.
 
 How the move went, for the record:
