@@ -160,7 +160,7 @@ sent on to `https://open-x-simulation.com`).
 
 Two ways, both doing the same thing (`site/build.sh`, then `wrangler deploy` in `site/`):
 
-- **By itself**, once the Worker is connected to this repository in Cloudflare (Workers & Pages → `oxs-site` →
+- **By itself** (connected on 2026-12-11): the Worker is connected to this repository in Cloudflare (Workers & Pages → `oxs-site` →
   Settings → Builds): root directory `backend/site`, build command `bash build.sh`, deploy command
   `npx wrangler deploy`, branch `main`, builds for other branches off. Every commit that reaches `main` is then live
   a minute or two later, so whoever can push to `main` can change the site: keep `main` behind pull requests.
