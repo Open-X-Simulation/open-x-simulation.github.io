@@ -289,7 +289,12 @@ if (import.meta.url === new URL(process.argv[1], 'file://').href) {
     await bad({ authors: [ada, { name: 'C', email: '' }] }, 'authors.1.email', 'required', 'every person needs an email');
     await bad({ authors: [{ ...ada, name: '' }] }, 'authors.0.name', 'required', 'and a name');
     await bad({ authors: [{ ...ada, openreview: 'x'.repeat(121) }] }, 'authors.0.openreview', 'too_long', 'an over-long OpenReview ID is refused');
-    await bad({ authors: Array.from({ length: 31 }, (_, i) => ({ name: 'P' + i, email: 'p' + i + '@lab.example' })) }, 'authors', 'too_many', 'there is a ceiling on people per form');
+    await bad({ authors: Array.from({ length: 6 }, (_, i) => ({ name: 'P' + i, email: 'p' + i + '@lab.example' })) }, 'authors', 'too_many', 'there is a ceiling of 5 people per form');
+    {
+      const five = await send(open, 'POST', '/eois', a, { ...good, dataset_name: 'Five Authors', authors: Array.from({ length: 5 }, (_, i) => ({ name: 'P' + i, email: 'p' + i + '@lab.example' })) });
+      eq(five.status, 201, '5 authors per form are accepted');
+      await send(open, 'DELETE', '/eois/' + (await five.json()).eoi.id, a);
+    }
     {
       const res = await send(open, 'POST', '/eois', a, { ...good, dataset_name: 'No OpenReview yet', authors: [{ name: 'Solo', email: 'solo@lab.example' }] });
       eq(res.status, 201, 'the OpenReview ID can be left for later');
