@@ -26,13 +26,13 @@
   var PERSON = [['name', 'Full name', 120, 'text', 'Name', 'ph.fullname', 'f.name'], ['email', 'name@lab.edu', 254, 'email', 'Email', null, 'f.email'],
                 ['openreview', '~First_Last1', 120, 'text', 'OpenReview ID', null, null]];
   var TEXT = ['dataset_name', 'affiliation', 'contact', 'description'];
-  var AUTHORS_MAX = 30;
+  var AUTHORS_MAX = 5;
   var EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   // what is wrong with an answer: [key, English]
   var WHY = { required: ['err.required', 'Required.'], too_long: ['err.too_long', 'Too long.'], invalid: ['err.invalid', 'Not valid.'] };
   var WHY_FIELD = { contact: { invalid: ['err.email', 'Enter a valid email address.'] },
                     sim_type: { required: ['err.sims', 'Choose at least one, or name yours.'] },
-                    authors: { required: ['err.noauthors', 'Add at least one author.'], too_many: ['err.manyauthors', 'That is more authors than one form takes.'],
+                    authors: { required: ['err.noauthors', 'Add at least one author.'], too_many: ['err.manyauthors', 'Up to 5 authors per dataset.'],
                                rows: ['err.authorrows', 'Each author needs a name and a valid email address.'] } };
 
   // The visitor's language (assets/prefs.js with assets/text-portal.js). The English written here is what shows
@@ -176,7 +176,7 @@
       renumber();
       return row;
     }
-    personAdd.addEventListener('click', function () { addPerson(null).querySelector('input').focus(); });
+    personAdd.addEventListener('click', function () { if (rows().length >= AUTHORS_MAX) return; addPerson(null).querySelector('input').focus(); });
 
     // ── the form ──
     function mark(name, why) {
@@ -252,6 +252,7 @@
         if (!data[n] || !data[n].length) { mark(n, 'required'); bad = bad || n; }
       });
       if (data.contact && !EMAIL.test(data.contact)) { mark('contact', 'invalid'); bad = bad || 'contact'; }
+      if (data.authors.length > AUTHORS_MAX) { mark('authors', 'too_many'); bad = bad || 'authors'; }
       data.authors.forEach(function (p, i) {
         if (!p.name) { markPerson(i, 'name'); bad = bad || 'authors'; }
         if (!EMAIL.test(p.email)) { markPerson(i, 'email'); bad = bad || 'authors'; }

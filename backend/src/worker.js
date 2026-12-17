@@ -296,7 +296,7 @@ const EOI_FIELDS = {
   authors: { people: true },                                  // one entry per person: name, email, OpenReview ID
 };
 const PERSON_FIELDS = { name: { max: 120, required: true }, email: { max: 254, required: true, email: true }, openreview: { max: 120 } };
-const AUTHORS_MAX = 30;
+const AUTHORS_MAX = 5;
 // One piece of text against its rule: [the tidied value, what is wrong with it or null].
 function readText(v, rule) {
   v = typeof v === 'string' ? v.trim() : '';

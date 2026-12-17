@@ -20,7 +20,14 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 
 globalThis.fetch = fakeFetch;
 const db = freshDb();
-const env = makeEnv(db, { SITE_ORIGIN: SITE, STAGE1_OPENS: '2020-01-01', STAGE2_OPENS: process.env.STAGE2_OPENS || '' });
+const env = makeEnv(db, {
+  SITE_ORIGIN: SITE,
+  STAGE1_OPENS: '2026-12-08', STAGE1_CLOSES: '2027-02-15',
+  STAGE2_OPENS: process.env.STAGE2_OPENS || '2027-01-01', STAGE2_CLOSES: '2027-02-15',
+  STAGE3_OPENS: '2027-01-01', STAGE3_CLOSES: '2027-02-15',
+  STAGE4_OPENS: '2027-02-16', STAGE4_CLOSES: '2027-02-28',
+  STAGE5_OPENS: '2027-03-01', STAGE5_CLOSES: '2027-03-10',
+});
 
 function site(connected) {
   return async (req, res) => {

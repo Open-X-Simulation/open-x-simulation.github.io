@@ -12,8 +12,8 @@
 <link rel="stylesheet" href="assets/style.css?v=20261208z6">
 <link rel="stylesheet" href="assets/pages.css?v=20261208zi">
 <link rel="stylesheet" href="assets/theme.css?v=20261208zi">
-<script src="assets/prefs.js?v=20261208zg"></script>
-<script src="assets/text-portal.js?v=20261208zi"></script>
+<script src="assets/prefs.js?v=20261211a"></script>
+<script src="assets/text-portal.js?v=20261211a"></script>
 </head>
 <body class="sub">
 
@@ -65,7 +65,7 @@
     <section class="stage-card" id="stage1" data-stage="eoi" aria-labelledby="stage1Title">
       <span class="tag" data-i18n="st.1">Stage 1</span>
       <h2 id="stage1Title" data-i18n="st.eoi">Expression of interest</h2>
-      <p class="stage-lead" data-i18n="pt.s1lead">Tell us which dataset you plan to bring. One submission per dataset; while this stage is open you can change or withdraw it.</p>
+      <p class="stage-lead" data-i18n="pt.s1lead">Tell us which dataset you plan to bring. One submission per dataset (minimum 2 hours of data, up to 5 authors); while this stage is open you can change or withdraw it.</p>
       <p class="stage-note" id="eoiNote" hidden></p>
 
       <p class="stage-others" id="eoiOthers" hidden><span id="eoiOthersN"></span> <a href="portal.html" data-i18n="pt.seeall">See your submissions →</a></p>
@@ -86,10 +86,11 @@
           <input name="sim_type_other" maxlength="200" autocomplete="off" placeholder="Others, separated by commas" aria-label="Other simulators" data-i18n-attr="placeholder:ph.others; aria-label:ph.othersaria"><small class="err" hidden></small></div>
 
         <label class="field full" data-field="description"><span data-i18n="f.description">Dataset description</span>
-          <textarea name="description" maxlength="2000" rows="4" placeholder="Tasks, robots, what is recorded, roughly how much" data-i18n-attr="placeholder:ph.description" required></textarea><small class="err" hidden></small></label>
+          <small class="hint" data-i18n="pt.deschint">Minimum 2 hours of simulated data per dataset.</small>
+          <textarea name="description" maxlength="2000" rows="4" placeholder="Tasks, robots, what is recorded, roughly how much (min. 2 hr)" data-i18n-attr="placeholder:ph.description" required></textarea><small class="err" hidden></small></label>
 
         <div class="field full" data-field="authors" role="group" aria-labelledby="authorsLabel"><span id="authorsLabel" data-i18n="f.authors">Authors</span>
-          <small class="hint" data-i18n="pt.hint">One row per person. An OpenReview ID can be added later.</small>
+          <small class="hint" data-i18n="pt.hint">Up to 5 authors per dataset, one row per person. An OpenReview ID can be added later.</small>
           <div class="people">
             <div class="person person-head" aria-hidden="true"><span></span><span data-i18n="f.name">Name</span><span data-i18n="f.email">Email</span><span>OpenReview ID</span><span></span></div>
             <div id="people"></div>
@@ -107,9 +108,9 @@
   </div>
 </main>
 
-<script src="assets/auth.js?v=20261208zg"></script>
-<script src="assets/stages.js?v=20261208zi"></script>
-<script src="assets/portal.js?v=20261208zi"></script>
+<script src="assets/auth.js?v=20261211a"></script>
+<script src="assets/stages.js?v=20261211a"></script>
+<script src="assets/portal.js?v=20261211a"></script>
 <script src="assets/pages.js?v=20261208y"></script>
 </body>
 </html>

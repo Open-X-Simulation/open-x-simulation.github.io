@@ -90,19 +90,23 @@
   };
 
   window.OXS_STAGE_ROW = function (ol, stages, filed) {
+    var P = window.OXS_PREFS || {}, fbAll = P.stageDates || {};
     ol.textContent = '';
     ol.style.gridTemplateColumns = 'repeat(' + Math.max(1, stages.length) + ', 1fr)';
     stages.forEach(function (st, i) {
       var li = document.createElement('li'), name = document.createElement('b'), when = document.createElement('small');
-      var done = filed && i === 0, known = NAME[st.key];
+      var done = filed && i === 0, known = NAME[st.key], fb = fbAll[st.key] || {};
+      var opensIso = st.opens || fb.opens || '', closesIso = st.closes || fb.closes || '';
+      var closesShort = P.dayMonth && closesIso ? P.dayMonth(closesIso) : day(closesIso);
       li.className = (done ? 'is-done ' : '') + 'is-' + st.state;
       li.setAttribute('data-stage', st.key);
       if (st.state === 'open') li.setAttribute('aria-current', 'step');
       name.textContent = known ? T(known[0], known[1]) : st.key;
       when.textContent = done ? T('st.submitted', 'Submitted')
-        : st.state === 'open' ? (st.closes ? T('st.openuntil', 'Open until {date}', { date: day(st.closes) }) : T('st.opennow', 'Open now'))
+        : st.state === 'open' ? (closesShort ? T('st.openuntil', 'Open now – {date}', { date: closesShort }) : T('st.opennow', 'Open now'))
         : st.state === 'closed' ? T('st.closed', 'Closed')
-        : st.opens ? T('st.opens', 'Opens {date}', { date: day(st.opens) }) : T('st.notyet', 'Not open yet');
+        : opensIso && closesIso && P.range ? P.range(opensIso, closesIso)
+        : opensIso ? T('st.opens', 'Opens {date}', { date: day(opensIso) }) : T('st.notyet', 'Not open yet');
       li.appendChild(sign(st.key, i + 1)); li.appendChild(name); li.appendChild(when);
       ol.appendChild(li);
     });
