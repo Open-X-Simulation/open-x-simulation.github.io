@@ -99,22 +99,114 @@
       sheet.style.setProperty('--c0', (W / 2 * EDGE).toFixed(1) + 'px'); sheet.style.setProperty('--c1', (W / 2 * (EDGE + FEATHER)).toFixed(1) + 'px');
     };
 
+    // The clean cards are drawn by WebGL, all of them on one canvas: each card is a quad with its clip as a texture
+    // (mapped in perspective, corners rounded in the shader), and the clips play out of sight in .fan-v. They used
+    // to be twenty-odd <video> elements under matrix3d transforms and rounded clips: more layers than the compositor
+    // manages (a few frames a second on a desktop GPU), and it drew some cards without their picture, blank in the
+    // card's colour, for a frame at a time: the flashing. One canvas is one layer. Without WebGL: the <video> cards.
+    var GL = (function () {
+      var cv = document.createElement('canvas'), gl = null;
+      try { gl = cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true }); } catch (e) {}
+      if (!gl) return null;
+      var sh = function (type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+      var pr = gl.createProgram();
+      gl.attachShader(pr, sh(gl.VERTEX_SHADER, '#version 300 es\n' +
+        'in vec2 aP; in vec3 aT; uniform vec2 uView; out vec3 vT;\n' +
+        'void main() { vT = aT; gl_Position = vec4(aP.x / uView.x * 2.0 - 1.0, 1.0 - aP.y / uView.y * 2.0, 0.0, 1.0); }'));
+      gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, '#version 300 es\nprecision highp float;\n' +
+        'in vec3 vT; uniform sampler2D uTex; uniform vec4 uCrop; uniform vec2 uSize; uniform float uRad, uHas; uniform vec3 uBg; out vec4 o;\n' +
+        'void main() {\n' +
+        '  vec2 st = vT.xy / vT.z;                                     // where in the card, 0..1, in perspective\n' +
+        '  vec2 q = abs((st - 0.5) * uSize) - (uSize * 0.5 - uRad);   // rounded rectangle, in device pixels\n' +
+        '  float a = clamp(0.5 - (length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uRad), 0.0, 1.0);\n' +
+        '  vec3 c = uHas > 0.5 ? texture(uTex, mix(uCrop.xy, uCrop.zw, st)).rgb : uBg;\n' +
+        '  o = vec4(c * a, a);\n' +
+        '}'));
+      gl.linkProgram(pr);
+      if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
+      gl.useProgram(pr);
+      var U = {}; ['uView', 'uTex', 'uCrop', 'uSize', 'uRad', 'uHas', 'uBg'].forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
+      var buf = gl.createBuffer(), aP = gl.getAttribLocation(pr, 'aP'), aT = gl.getAttribLocation(pr, 'aT');
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, 4 * 5 * 4, gl.DYNAMIC_DRAW);
+      gl.enableVertexAttribArray(aP); gl.vertexAttribPointer(aP, 2, gl.FLOAT, false, 20, 0);
+      gl.enableVertexAttribArray(aT); gl.vertexAttribPointer(aT, 3, gl.FLOAT, false, 20, 8);
+      gl.uniform1i(U.uTex, 0);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      cv.className = 'fan-gl';
+      return { cv: cv, gl: gl, U: U, vtx: new Float32Array(20), W: 0, H: 0, dpr: 1, bg: null, theme: null };
+    })();
+    var store = null;
+    if (GL) { store = document.createElement('div'); store.className = 'fan-v'; fan.appendChild(store); sheet.appendChild(GL.cv); }
+    // a clip (or its still) onto its card's texture, with mipmaps so the small cards stay calm
+    var upload = function (c, src, w, h) {
+      var gl = GL.gl;
+      if (!c.tex) { c.tex = gl.createTexture(); }
+      gl.bindTexture(gl.TEXTURE_2D, c.tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      c.tw = w; c.th = h;
+    };
+
     // Each wing is clipped at the seam, so a new card slides out from behind it. One spare card per wing.
     var cards = [];
     [-1, 1].forEach(function (side) {
-      var wing = document.createElement('div');
-      wing.className = 'fan-w ' + (side > 0 ? 'fan-wr' : 'fan-wl');
-      sheet.appendChild(wing);
+      var wing = null;
+      if (!GL) { wing = document.createElement('div'); wing.className = 'fan-w ' + (side > 0 ? 'fan-wr' : 'fan-wl'); sheet.appendChild(wing); }
       for (var i = 0; i <= N; i++) {
-        var it = clips[(i * 3 + (side > 0 ? 7 : 0)) % clips.length], fig = document.createElement('figure'), v = document.createElement('video');
-        fig.className = 'fan-c';
+        var it = clips[(i * 3 + (side > 0 ? 7 : 0)) % clips.length], fig = null, v = document.createElement('video');
         v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'none';
-        if (it.poster) v.poster = it.poster;
         v.dataset.src = it.src;
-        fig.appendChild(v); wing.appendChild(fig);
-        cards.push({ el: fig, v: v, side: side, i: i + (side > 0 ? 0.5 : 0), on: true, a: 0, h: 0, id: cards.length, nc: 0, nr: 0, gk: '', pc: null });   // the two wings are half a step out of phase
+        var card = { el: null, v: v, side: side, i: i + (side > 0 ? 0.5 : 0), on: true, a: 0, h: 0, id: cards.length, nc: 0, nr: 0, gk: '', pc: null, tex: null, tw: 0, th: 0, vt: -1 };   // the two wings are half a step out of phase
+        if (GL) {
+          store.appendChild(v);
+          if (it.poster) {                                            // the still, until the clip has a frame
+            var im = new Image();
+            im.onload = (function (c, im) { return function () { if (c.vt < 0) upload(c, im, im.naturalWidth, im.naturalHeight); }; })(card, im);
+            im.src = it.poster;
+          }
+        } else {
+          fig = document.createElement('figure'); fig.className = 'fan-c';
+          if (it.poster) v.poster = it.poster;
+          fig.appendChild(v); wing.appendChild(fig); card.el = fig;
+        }
+        cards.push(card);
       }
     });
+    // The card's colour where it has no picture yet (the stylesheet's .fan-c background, per theme).
+    var probe = document.createElement('figure'); probe.className = 'fan-c'; probe.style.display = 'none'; fan.appendChild(probe);
+    var cardColour = function () {
+      var m = getComputedStyle(probe).backgroundColor.match(/[\d.]+/g) || [10, 14, 24];
+      return [m[0] / 255, m[1] / 255, m[2] / 255];
+    };
+    // One card: corners p0 (top left), p1 (top right), p2 (bottom right), p3 (bottom left) in stage px. Each corner
+    // carries its texture position times q, so the picture is mapped in perspective, as matrix3d did.
+    var drawCard = function (c, x0, y0, x1, y1, x2, y2, x3, y3, wp, hp, asp) {
+      var gl = GL.gl, U = GL.U, d = GL.dpr, V = GL.vtx;
+      var ax = x2 - x0, ay = y2 - y0, bx = x3 - x1, by = y3 - y1, den = ax * by - ay * bx;
+      var s = den ? ((x1 - x0) * by - (y1 - y0) * bx) / den : 0.5;            // the diagonals cross at p0 + s (p2 - p0)
+      var ix = x0 + s * ax, iy = y0 + s * ay;
+      var D = [Math.hypot(x0 - ix, y0 - iy), Math.hypot(x1 - ix, y1 - iy), Math.hypot(x2 - ix, y2 - iy), Math.hypot(x3 - ix, y3 - iy)];
+      var Q = [0, 1, 2, 3].map(function (k) { var o = D[(k + 2) % 4]; return o > 1e-6 ? (D[k] + o) / o : 1; });
+      // strip order: p0, p1, p3, p2
+      var P = [[x0, y0, 0, 0, Q[0]], [x1, y1, 1, 0, Q[1]], [x3, y3, 0, 1, Q[3]], [x2, y2, 1, 1, Q[2]]];
+      for (var k = 0; k < 4; k++) { var p = P[k]; V[k * 5] = p[0]; V[k * 5 + 1] = p[1]; V[k * 5 + 2] = p[2] * p[4]; V[k * 5 + 3] = p[3] * p[4]; V[k * 5 + 4] = p[4]; }
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, V);
+      var has = c.tex && c.tw ? 1 : 0;
+      if (has) {                                                              // the centred square of the clip, cropped for tall cards
+        var sq = Math.min(c.tw, c.th), hw = 0.5 / Math.pow(Math.max(1, asp), CROP);
+        var u0 = ((c.tw - sq) / 2 + sq * (0.5 - hw)) / c.tw, u1 = ((c.tw - sq) / 2 + sq * (0.5 + hw)) / c.tw;
+        var v0 = (c.th - sq) / 2 / c.th, v1 = v0 + sq / c.th;
+        gl.bindTexture(gl.TEXTURE_2D, c.tex);
+        gl.uniform4f(U.uCrop, u0, v0, u1, v1);
+      }
+      gl.uniform1f(U.uHas, has);
+      gl.uniform2f(U.uSize, wp * d, hp * d);
+      gl.uniform1f(U.uRad, Math.min(RAD * wp, wp / 2, hp / 2) * d);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    };
 
     // CSS matrix that maps the CW × CH card onto the quad p0 (top left), p1 (top right), p2 (bottom right), p3 (bottom left).
     var quad = function (x0, y0, x1, y1, x2, y2, x3, y3) {
@@ -149,21 +241,40 @@
       if (!shown) { fan.style.visibility = ''; shown = true; }
       var pole = cy - R, xe = EDGE * cx / R;                                   // the cut, in globe radii
       smear[0].list.length = 0; smear[1].list.length = 0;
+      var gl = GL && GL.gl;
+      if (gl) {                                                               // the canvas follows the stage and the screen's pixel ratio
+        var SW = stageEl.clientWidth, SH = stageEl.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
+        if (SW !== GL.W || SH !== GL.H || dpr !== GL.dpr) {
+          GL.W = SW; GL.H = SH; GL.dpr = dpr;
+          GL.cv.width = Math.round(SW * dpr); GL.cv.height = Math.round(SH * dpr);
+          GL.cv.style.width = SW + 'px'; GL.cv.style.height = SH + 'px';
+          gl.viewport(0, 0, GL.cv.width, GL.cv.height); gl.uniform2f(GL.U.uView, SW, SH);
+        }
+        var theme = document.documentElement.getAttribute('data-theme');
+        if (theme !== GL.theme) { GL.theme = theme; GL.bg = cardColour(); gl.uniform3f(GL.U.uBg, GL.bg[0], GL.bg[1], GL.bg[2]); }
+        gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST);
+      }
       for (k = 0; k < cards.length; k++) {
         var c = cards[k], s = ((c.i + t / STEP) % (N + 1) + N + 1) % (N + 1) - 1 + q;   // -1 .. N at rest; past N it has left
         var xa = s < N ? xAt(s) : 1, xb = xAt(s + 1);                         // inner and outer edge, in globe radii
-        if (R * xa > cx + 2) { c.nc = 0; if (c.on) { c.el.style.visibility = 'hidden'; c.on = false; } continue; }   // off the side of the screen
-        if (!c.on) { c.el.style.visibility = ''; c.on = true; }
+        if (R * xa > cx + 2) { c.nc = 0; if (c.on) { if (c.el) c.el.style.visibility = 'hidden'; c.on = false; } continue; }   // off the side of the screen
+        if (!c.on) { if (c.el) c.el.style.visibility = ''; c.on = true; }
         var ta = pole - R * topAt(xa), ba = pole + R * low(xa);               // inner edge: from one envelope to the other
         var tb = ta + TAPER * (pole - R * topAt(xb) - ta), bb = ba + TAPER * (pole + R * low(xb) - ba);   // outer edge: only a little taller
         var pa = cx + c.side * R * xa, pb = cx + c.side * (R * xb + 0.5);
-        c.el.style.transform = c.side > 0 ? quad(pa, ta, pb, tb, pb, bb, pa, ba) : quad(pb, tb, pa, ta, pa, ba, pb, bb);
         var hp = ba - ta, wp = Math.max(1, R * (xb - xa)), asp = hp / wp;     // size and height / width on screen
+        if (gl) {
+          if (c.v.readyState >= 2 && c.v.videoWidth && c.v.currentTime !== c.vt) { c.vt = c.v.currentTime; upload(c, c.v, c.v.videoWidth, c.v.videoHeight); }   // the clip has moved on
+          var sx = Math.round(cx * GL.dpr);                                   // each wing ends at the seam in the middle
+          if (c.side > 0) gl.scissor(sx, 0, GL.cv.width - sx, GL.cv.height); else gl.scissor(0, 0, sx, GL.cv.height);
+          var hm = (hp + (bb - tb)) / 2;                                      // its height on screen, halfway across
+          if (c.side > 0) drawCard(c, pa, ta, pb, tb, pb, bb, pa, ba, wp, hm, asp); else drawCard(c, pb, tb, pa, ta, pa, ba, pb, bb, wp, hm, asp);
+        } else c.el.style.transform = c.side > 0 ? quad(pa, ta, pb, tb, pb, bb, pa, ba) : quad(pb, tb, pa, ta, pa, ba, pb, bb);
         if (xb > xe) {                                                        // reaches into the zone that comes apart
           if (!c.nc || c.gk !== sizeKey) { c.nc = Math.max(4, Math.min(96, Math.round(wp / CELL))); c.nr = Math.max(8, Math.min(256, Math.round(hp / CELL))); c.gk = sizeKey; }   // its grid of cells, kept for as long as it is there
           smear[c.side > 0 ? 1 : 0].list.push({ c: c, xa: xa, xb: xb, ta: ta, tb: tb, ba: ba, bb: bb, asp: asp });
         } else c.nc = 0;
-        if (Math.abs(asp - c.a) > 0.015 * asp) {
+        if (!gl && Math.abs(asp - c.a) > 0.015 * asp) {
           c.a = asp;
           c.el.style.borderRadius = (RAD * CW).toFixed(1) + 'px / ' + (RAD * CH / asp).toFixed(1) + 'px';   // round on screen, not in the card's own space
           c.v.style.transform = 'scaleX(' + (CW / CH * Math.pow(Math.max(1, asp), CROP)).toFixed(3) + ')';  // crop tall cards rather than only squeezing them

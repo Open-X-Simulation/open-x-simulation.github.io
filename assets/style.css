@@ -112,6 +112,11 @@ html .nav .nav-links .me-list a[aria-current="page"] { color: var(--ink); text-d
 .fan-c { position: absolute; left: 0; top: 0; width: 360px; height: 960px; margin: 0; overflow: hidden; transform-origin: 0 0; will-change: transform; backface-visibility: hidden; background: #0a0e18; }
 /* the clip: a centred square crop, narrowed by main.js to fit */
 .fan-c video { position: absolute; left: -300px; top: 0; width: 960px; height: 960px; object-fit: cover; display: block; }
+/* where WebGL is there (nearly everywhere), the cards are drawn on one canvas instead (assets/main.js), and their clips
+   play out of sight */
+.fan-gl { position: absolute; left: 0; top: 0; display: block; }
+.fan-v { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
+.fan-v video { width: 1px; height: 1px; }
 /* Both ends of the fan dissolve into pixels: each .fan-s canvas holds the cards of that end redrawn as a fine
    mosaic that coarsens gently and thins out towards the side of the screen (main.js draws it every frame).
    The clean cards (.fan-k) lie on top and fade out between --c0 and --c1, so the picture softens gradually.
