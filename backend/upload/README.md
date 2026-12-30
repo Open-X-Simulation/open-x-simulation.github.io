@@ -29,6 +29,13 @@ registers keys. The service relies on what it reads itself, and `publish.py` run
 A new release of the verifier: replace the zip and its `.sha256`, the checksum and version in `precheck.html`, add the release to
 `CHECKERS`, and update the rules in `assets/format/*.md`.
 
+## The invitation
+
+Contributors invite one of the team's ModelScope accounts (`INVITE` in `wrangler.toml`) as a collaborator of their dataset, so
+that the team can bring it into the organisation, and say on the data page which one. ModelScope does not show collaborators to
+others: the service only notes the answer, and `publish.py` lists it. That account sees whether the invitation came.
+A collaborator may be able to change files, so keep those accounts' access tokens private.
+
 ## After it is handed in
 
 The contributor still owns the repository and can change or delete it. `publish.py --check` shows who did; `publish.py <id>`

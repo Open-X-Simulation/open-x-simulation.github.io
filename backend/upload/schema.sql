@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS submissions (
   bytes      INTEGER NOT NULL,
   token      TEXT    NOT NULL,
   card       TEXT    NOT NULL,                             -- meta/dataset_card.json as handed in
+  invited    TEXT    NOT NULL DEFAULT '',                  -- the team's ModelScope account they invited, as they said
   state      TEXT    NOT NULL DEFAULT 'submitted',         -- submitted; then the team's: accepted
   created_at INTEGER NOT NULL,                             -- milliseconds since 1970
   updated_at INTEGER NOT NULL

@@ -12,7 +12,9 @@
 
      signed-in contributors (the site's session token)
        GET    /submissions               my datasets, and the codes my checks need (eoi_id: code)
-       POST   /submissions               { eoi_id, repo, token }: hand one in, or again after a change
+       POST   /submissions               { eoi_id, repo, token, invited }: hand one in, or again after a change.
+                                         invited: which account of the team (INVITE) they made a collaborator of the
+                                         repository. ModelScope does not show that to others, so it is taken as said
        DELETE /submissions/<id>          withdraw it, until it is accepted
      the organising team (TEAM_KEY, or an admin's session token)
        GET  /team/submissions            all of them, with their token
@@ -105,6 +107,8 @@ function readRepo(text) {
   return m[1];
 }
 
+const accounts = (env) => String(env.INVITE || '').split(/\s+/).filter(Boolean);
+
 // ── the repository, read without signing in ──
 async function hub(env, path, query) {
   let r;
@@ -179,12 +183,13 @@ function checkCard(raw, token, env) {
 }
 
 // ── datasets ──
-const FIELDS = 'id, eoi_id, dataset_id, repo, revision, files, bytes, state, created_at, updated_at';
+const FIELDS = 'id, eoi_id, dataset_id, repo, revision, files, bytes, invited, state, created_at, updated_at';
 
 async function submit(user, body, env) {
   whileOpen(env, user.role);
   const db = env.DB, token = readToken(body.token, env), repo = readRepo(body.repo);
   if (!Number.isInteger(body.eoi_id) || !await db.prepare('SELECT id FROM eois WHERE id = ? AND user_id = ?').bind(body.eoi_id, user.id).first()) throw new Refuse(404, 'not_found');
+  if (!accounts(env).includes(body.invited)) throw new Refuse(400, 'not_invited');
   if (token.code !== await codeOf(body.eoi_id)) throw new Refuse(409, 'other_submission');
   const had = await db.prepare('SELECT state FROM submissions WHERE eoi_id = ?').bind(body.eoi_id).first();
   if (had && had.state === 'accepted') throw new Refuse(409, 'accepted');
@@ -208,10 +213,10 @@ async function submit(user, body, env) {
   let row;
   try {
     row = await db.prepare(
-      'INSERT INTO submissions (eoi_id, user_id, dataset_id, repo, revision, digest, files, bytes, token, card, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?11) ' +
+      'INSERT INTO submissions (eoi_id, user_id, dataset_id, repo, revision, digest, files, bytes, token, card, created_at, updated_at, invited) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?11, ?12) ' +
       'ON CONFLICT (eoi_id) DO UPDATE SET dataset_id = excluded.dataset_id, repo = excluded.repo, revision = excluded.revision, digest = excluded.digest, files = excluded.files, bytes = excluded.bytes, ' +
-      "token = excluded.token, card = excluded.card, updated_at = excluded.updated_at WHERE state = 'submitted' RETURNING " + FIELDS
-    ).bind(body.eoi_id, user.id, token.dataset_id, repo, revision, token.digest, set.length, bytes, token.raw, card, now).first();
+      "invited = excluded.invited, token = excluded.token, card = excluded.card, updated_at = excluded.updated_at WHERE state = 'submitted' RETURNING " + FIELDS
+    ).bind(body.eoi_id, user.id, token.dataset_id, repo, revision, token.digest, set.length, bytes, token.raw, card, now, body.invited).first();
   } catch (e) {
     if (/UNIQUE/i.test(e.message)) throw new Refuse(409, 'taken');      // the ID, repository or files belong to another submission
     throw e;
@@ -253,7 +258,7 @@ async function route(request, env, method, path) {
   if (method === 'GET' && path === '/submissions') {
     const user = await person(request, env);
     const mine = (await env.DB.prepare('SELECT id FROM eois WHERE user_id = ?').bind(user.id).all()).results;
-    return { opens: env.UPLOAD_OPENS, closes: env.UPLOAD_CLOSES, codes: Object.fromEntries(await Promise.all(mine.map(async (e) => [e.id, await codeOf(e.id)]))),
+    return { opens: env.UPLOAD_OPENS, closes: env.UPLOAD_CLOSES, invite: accounts(env), codes: Object.fromEntries(await Promise.all(mine.map(async (e) => [e.id, await codeOf(e.id)]))),
       submissions: (await env.DB.prepare('SELECT ' + FIELDS + ' FROM submissions WHERE user_id = ? ORDER BY id').bind(user.id).all()).results };
   }
   if (method === 'POST' && path === '/submissions') return submit(await person(request, env), await readBody(request), env);

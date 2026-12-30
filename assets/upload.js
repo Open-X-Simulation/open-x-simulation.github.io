@@ -47,6 +47,7 @@
       case 'closed': return T('ul.e.closed', 'Data submission is open from {from} to {to}.', { from: day(m.opens), to: day(m.closes) });
       case 'bad_token': return T('ul.e.bad_token', 'This is not a complete token. Copy the whole content of token.txt.');
       case 'bad_repo': return T('ul.e.bad_repo', 'Enter the address of a dataset on modelscope.cn, such as https://www.modelscope.cn/datasets/owner/name.');
+      case 'not_invited': return T('ul.e.not_invited', 'Choose the OXS account you invited to your dataset.');
       case 'old_checker': return T('ul.e.old_checker', 'This token comes from another version of the Skill. Download the current one and run the check again.');
       case 'not_passed': return T('ul.e.not_passed', 'This token is not from a passed submission check. Correct what the report lists and run it again.');
       case 'expired': return T('ul.e.expired', 'This token is older than seven days. Run the check again; if the files are unchanged, only the token has to be uploaded again.');
@@ -95,14 +96,21 @@
     return way;
   }
   function handIn(eoi, sub) {
-    var draft = drafts[eoi.id] = drafts[eoi.id] || { repo: sub ? 'https://www.modelscope.cn/datasets/' + sub.repo : '', token: '' };
-    var way = step(T('ul.3', '3. Submit'), T('ul.3t', 'We compare the token with the files on ModelScope; they must match exactly. Keep the dataset public and unchanged while we review it.')), form = el('form', 'hand-in'), err = errLine();
+    var draft = drafts[eoi.id] = drafts[eoi.id] || { repo: sub ? 'https://www.modelscope.cn/datasets/' + sub.repo : '', token: '', invited: sub ? sub.invited : '' };
+    var way = step(T('ul.4', '4. Submit'), T('ul.3t', 'We compare the token with the files on ModelScope; they must match exactly. Keep the dataset public and unchanged while we review it.')), form = el('form', 'hand-in'), err = errLine();
     function field(key, name, input, hint) {
       var l = el('label', 'field'); l.appendChild(el('span', null, name)); l.appendChild(input);
       input.name = key; input.value = draft[key]; input.placeholder = hint; input.spellcheck = false; input.autocomplete = 'off';
       input.addEventListener('input', function () { draft[key] = input.value; }); form.appendChild(l);
     }
     field('repo', T('ul.repo', 'ModelScope address'), raw('input'), 'https://www.modelscope.cn/datasets/owner/name');
+    var who = el('fieldset', 'field invited'); who.appendChild(el('legend', null, T('ul.invited', 'Account you invited')));
+    data.invite.forEach(function (name) {
+      var l = el('label'), box = el('input'); box.type = 'radio'; box.name = 'invited'; box.value = name; box.checked = draft.invited === name;
+      box.addEventListener('change', function () { draft.invited = name; });
+      l.appendChild(box); l.appendChild(raw('span', null, name)); who.appendChild(l);
+    });
+    form.appendChild(who);
     var area = raw('textarea'); area.rows = 3; field('token', T('ul.token', 'Token'), area, 'eyJhbGciOi…');
     var acts = el('div', 'eoi-acts'), go = el('button', 'btn btn-gold', T('ul.send', 'Submit dataset'));
     go.type = 'submit'; acts.appendChild(go); form.noValidate = true; form.appendChild(err); form.appendChild(acts);
@@ -111,7 +119,7 @@
       if (go.disabled) return;
       go.textContent = T('ul.sending', 'Comparing with ModelScope…');
       act(go, err, function () {
-        return ask('/submissions', { method: 'POST', body: { eoi_id: eoi.id, repo: draft.repo, token: draft.token } })
+        return ask('/submissions', { method: 'POST', body: { eoi_id: eoi.id, repo: draft.repo, token: draft.token, invited: draft.invited } })
           .then(function () { delete drafts[eoi.id]; return refresh(); }, function (e) { go.textContent = T('ul.send', 'Submit dataset'); throw e; });
       });
     });
@@ -128,6 +136,13 @@
     ways.appendChild(step(T('ul.2', '2. Upload to ModelScope'), T('ul.2t', 'Create a public dataset in your own account. Upload the folder first, then the token. Replace OWNER/NAME and the two paths.'), [
       { text: 'uvx --from modelscope-hub ms login\nuvx --from modelscope-hub ms upload OWNER/NAME /path/to/dataset --repo-type dataset --sync\nuvx --from modelscope-hub ms upload OWNER/NAME /path/to/result/token.txt oxs_token.txt --repo-type dataset' }
     ], [link('link-btn', T('ul.create', 'Create a dataset on ModelScope'), 'https://modelscope.cn/datasets/create', true)]));
+    var invite = step(T('ul.3', '3. Invite us'), T('ul.invite', 'In the settings of your dataset on ModelScope, invite one of these accounts as a collaborator. We need this to bring your dataset into the OXS organisation.')), names = el('ul', 'accounts');
+    data.invite.forEach(function (name) {
+      var li = el('li'), at = raw('a', null, name); at.href = 'https://www.modelscope.cn/profile/' + name; at.target = '_blank'; at.rel = 'noopener'; li.appendChild(at);
+      if (navigator.clipboard) li.appendChild(button('link-btn', T('ul.copy', 'Copy'), function (b) { navigator.clipboard.writeText(name).then(function () { b.textContent = T('ul.copied', 'Copied'); }, function () {}); }));
+      names.appendChild(li);
+    });
+    invite.appendChild(names); ways.appendChild(invite);
     ways.appendChild(handIn(eoi, sub));
     return ways;
   }
@@ -141,7 +156,7 @@
     if (sub) {
       var dl = el('dl', 'facts'), where = raw('dd'), at = link(null, sub.repo, 'https://www.modelscope.cn/datasets/' + sub.repo, true);
       where.appendChild(at);
-      [[T('ul.id', 'Dataset ID'), raw('dd', null, sub.dataset_id)], [T('ul.where', 'Repository'), where], [T('ul.version', 'Version'), raw('dd', null, sub.revision)], [T('ul.files', 'Files'), el('dd', null, count(sub))]]
+      [[T('ul.id', 'Dataset ID'), raw('dd', null, sub.dataset_id)], [T('ul.where', 'Repository'), where], [T('ul.invited', 'Account you invited'), raw('dd', null, sub.invited)], [T('ul.version', 'Version'), raw('dd', null, sub.revision)], [T('ul.files', 'Files'), el('dd', null, count(sub))]]
         .forEach(function (f) { dl.appendChild(el('dt', null, f[0])); dl.appendChild(f[1]); });
       box.appendChild(dl);
     }

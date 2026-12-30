@@ -153,7 +153,7 @@ def main():
             if args.check:
                 now = ask("POST", f"/team/submissions/{s['id']}/check")
                 note = "  unchanged" if now["same"] else f"  CHANGED {now.get('problem', '')}"
-            print(f"{s['id']:>5}  {s['state']:<9} {s['bytes'] / 1e9:>9.2f} GB  {s['files']:>6} files  {s['dataset_id']}  https://modelscope.cn/datasets/{s['repo']}{note}")
+            print(f"{s['id']:>5}  {s['state']:<9} {s['bytes'] / 1e9:>9.2f} GB  {s['files']:>6} files  {s['dataset_id']}  https://modelscope.cn/datasets/{s['repo']}  invited {s['invited'] or '-'}{note}")
         return
     sub = next((s for s in subs if s["id"] == args.id), None)
     if not sub:

@@ -39,7 +39,7 @@ const DB = {
 };
 const hub = await standIn();
 const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
-const env = { DB, SITE_ORIGIN: 'https://open-x-simulation.com', TEAM_KEY: 'team-key-0123456789abcdef', UPLOAD_OPENS: day(-1), UPLOAD_CLOSES: day(1), MIN_HOURS: '2', ...hub.settings };
+const env = { DB, SITE_ORIGIN: 'https://open-x-simulation.com', TEAM_KEY: 'team-key-0123456789abcdef', UPLOAD_OPENS: day(-1), UPLOAD_CLOSES: day(1), MIN_HOURS: '2', INVITE: 'team-one team-two', ...hub.settings };
 console.error = () => {};   // the worker logs the failures we provoke on purpose
 
 // ── people and calls ──
@@ -69,7 +69,7 @@ function dataset(id, submission, extra = {}, change = {}) {
 }
 const ann = person('ann'), bob = person('bob'), boss = person('boss', 'admin');
 const a1 = eoi(ann, 'one'), a2 = eoi(ann, 'two'), b1 = eoi(bob, 'bob');
-const url = 'https://www.modelscope.cn/datasets/', send = (who, eoi_id, repo, token, e) => post('/submissions', who.session, { eoi_id, repo, token }, e);
+const url = 'https://www.modelscope.cn/datasets/', send = (who, eoi_id, repo, token, e) => post('/submissions', who.session, { eoi_id, repo, token, invited: 'team-one' }, e);
 const error = (r) => [r.status, r.body.error];
 
 console.log('handing in');
@@ -86,7 +86,11 @@ for (const [what, own] of [['README.md', { 'README.md': 'my own' }], ['.gitattri
 await send(ann, a1, 'ann/one', one.token);
 eq(hub.credentials, 0, 'ModelScope is asked without any credential');
 
+r = await post('/submissions', ann.session, { eoi_id: a1, repo: 'ann/one', token: one.token, invited: 'team-two' }); eq([r.status, r.body.invited], [200, 'team-two'], 'which account was invited is noted, and can change');
+eq((await call('GET', '/submissions', ann.session)).body.invite, ['team-one', 'team-two'], 'the page is told whom to invite');
+
 console.log('refusing');
+for (const invited of [undefined, '', 'someone', 'team-one team-two', ['team-one']]) eq(error(await post('/submissions', ann.session, { eoi_id: a1, repo: 'ann/one', token: one.token, invited })), [400, 'not_invited'], 'nobody of the team invited: ' + JSON.stringify(invited));
 eq(error(await send(ann, a1, 'ann/one', 'hello')), [400, 'bad_token'], 'not a token');
 for (const bad of [one.token.slice(0, 200), one.token.split('.').slice(0, 2).join('.'), sign([]), sign({ version: CHECKER[1] }), 'a.b.c']) eq(error(await send(ann, a1, 'ann/one', bad)), [400, 'bad_token'], 'half a token');
 for (const [change, wanted] of [[{ version: 'OXS-DVC-1.2.0' }, 'old_checker'], [{ version: 'constructor' }, 'old_checker'], [{ bundle_sha256: 'f'.repeat(64) }, 'old_checker'], [{ mode: 'preflight' }, 'not_passed'], [{ status: 'REVIEW' }, 'not_passed'], [{ eligibility: { status: 'ELIGIBLE', measured_seconds: 7199 } }, 'not_passed'], [{ eligibility: null }, 'not_passed'], [{ exp: 1 }, 'expired'], [{ nonce: null }, 'other_submission']]) eq(error(await send(ann, a1, 'ann/one', dataset('LabA/one', a1, {}, change).token)), [409, wanted], JSON.stringify(change));
