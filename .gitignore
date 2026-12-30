@@ -9,3 +9,4 @@
 /backend/site/public/
 /backend/site/.wrangler/
 __pycache__/
+/backend/upload/.wrangler/
