@@ -7,7 +7,6 @@
   window.OXS_PREFS.add({
     en: {
       "ul.title": "Submit data · Open X-Simulation (OXS)",
-      "ul.nav": "Data",
       "ul.h": "Submit your dataset",
       "ul.lead": "The files stay in your own ModelScope account. Check them, upload them there, then give us the address and the token.",
       "ul.no": "Submission no. {n}",
@@ -62,7 +61,6 @@
     },
     zh: {
       "ul.title": "提交数据 · Open X-Simulation (OXS)",
-      "ul.nav": "数据",
       "ul.h": "提交数据集",
       "ul.lead": "文件保存在你自己的 ModelScope 账号里。先检查，再上传到那里，最后把仓库地址和 token 交给我们。",
       "ul.no": "提交编号 {n}",
@@ -117,7 +115,6 @@
     },
     fr: {
       "ul.title": "Dépôt des données · Open X-Simulation (OXS)",
-      "ul.nav": "Données",
       "ul.h": "Déposer votre jeu de données",
       "ul.lead": "Les fichiers restent dans votre propre compte ModelScope. Vérifiez-les, envoyez-les là-bas, puis donnez-nous l’adresse et le jeton.",
       "ul.no": "Soumission n° {n}",
@@ -172,7 +169,6 @@
     },
     ja: {
       "ul.title": "データ提出 · Open X-Simulation (OXS)",
-      "ul.nav": "データ",
       "ul.h": "データセットを提出",
       "ul.lead": "ファイルはご自身の ModelScope アカウントに置いたままです。チェックしてそこへアップロードし、アドレスとトークンをお知らせください。",
       "ul.no": "提出番号 {n}",
@@ -227,7 +223,6 @@
     },
     es: {
       "ul.title": "Entrega de datos · Open X-Simulation (OXS)",
-      "ul.nav": "Datos",
       "ul.h": "Entregar tu conjunto de datos",
       "ul.lead": "Los archivos se quedan en tu propia cuenta de ModelScope. Compruébalos, súbelos allí y danos la dirección y el token.",
       "ul.no": "Propuesta n.º {n}",
@@ -282,7 +277,6 @@
     },
     ko: {
       "ul.title": "데이터 제출 · Open X-Simulation (OXS)",
-      "ul.nav": "데이터",
       "ul.h": "데이터셋 제출",
       "ul.lead": "파일은 본인의 ModelScope 계정에 그대로 있습니다. 검사하고 그곳에 업로드한 뒤 주소와 토큰을 알려 주세요.",
       "ul.no": "제출 번호 {n}",

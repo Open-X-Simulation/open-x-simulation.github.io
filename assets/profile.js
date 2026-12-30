@@ -148,7 +148,7 @@
       // where this submission stands: its own row of stages
       var row = el('ol', 'stages');
       row.setAttribute('aria-label', T('st.aria', 'Stages of contributing'));
-      window.OXS_STAGE_ROW(row, stages, true);
+      window.OXS_STAGE_ROW(row, stages, true, { id: e.id, team: !!user.role });
       card.appendChild(row);
       [[T('f.affiliation', 'Affiliation'), e.affiliation], [T('f.contact', 'Contact email'), e.contact], [T('f.simulator', 'Simulator'), (e.sim_type || []).join(', ')],
        [T('f.description', 'Dataset description'), e.description]].forEach(function (a) {

@@ -8,6 +8,8 @@
 
   var auth = window.OXS_AUTH, page = document.getElementById('upload');
   if (!page || !auth) return;
+  var only = +(/[?&]s=(\d{1,12})\b/.exec(window.location.search) || [])[1] || 0, row = document.getElementById('stages');     // ?s=<id>: this submission alone, with its row of stages
+  var stages = [];
   var body = document.getElementById('upBody'), wait = document.getElementById('upWait');
 
   function T(key, fallback, values) {
@@ -24,7 +26,7 @@
   }
   function day(iso) { return window.OXS_PREFS && window.OXS_PREFS.date ? window.OXS_PREFS.date(iso) : iso; }
   function leave() {
-    try { window.sessionStorage.setItem('oxs.next', JSON.stringify({ to: 'upload.html', at: Date.now() })); } catch (e) {}
+    try { window.sessionStorage.setItem('oxs.next', JSON.stringify({ to: 'upload.html' + (only ? '?s=' + only : ''), at: Date.now() })); } catch (e) {}
     window.location.replace('login.html');
   }
 
@@ -122,7 +124,7 @@
       { name: T('ul.agent', 'For your AI agent'), text: T('v.prompt', '').replace('YOUR_CODE', code), prose: true },
       { name: T('ul.self', 'In the terminal'), text: 'python -m pip install -r scripts/requirements.txt\n[ -e "$HOME/.oxs-supplier-key" ] || python scripts/oxs.py keygen "$HOME/.oxs-supplier-key"\n' +
         'python scripts/oxs.py run "/path/to/dataset" \\\n  --key "$HOME/.oxs-supplier-key/private.pem" \\\n  --nonce ' + code + ' \\\n  --out "$HOME/oxs-v1-$(date +%s)"' }
-    ], [link('btn btn-line', T('v.download', 'Download Skill'), 'assets/precheck/oxs-validate-supplier-v1.zip'), link('link-btn', T('ul.guide', 'Guide to the check'), 'precheck.html#submission')]));
+    ], [link('btn btn-line', T('v.download', 'Download Skill'), 'assets/precheck/oxs-validate-supplier-v1.zip'), link('link-btn', T('ul.guide', 'Guide to the check'), 'precheck.html?s=' + eoi.id + '#submission')]));
     ways.appendChild(step(T('ul.2', '2. Upload to ModelScope'), T('ul.2t', 'Create a public dataset in your own account. Upload the folder first, then the token. Replace OWNER/NAME and the two paths.'), [
       { text: 'uvx --from modelscope-hub ms login\nuvx --from modelscope-hub ms upload OWNER/NAME /path/to/dataset --repo-type dataset --sync\nuvx --from modelscope-hub ms upload OWNER/NAME /path/to/result/token.txt oxs_token.txt --repo-type dataset' }
     ], [link('link-btn', T('ul.create', 'Create a dataset on ModelScope'), 'https://modelscope.cn/datasets/create', true)]));
@@ -165,6 +167,8 @@
   function draw() {
     if (!data) return;
     body.textContent = '';
+    row.hidden = !only || !eois.length;
+    if (!row.hidden) window.OXS_STAGE_ROW(row, stages, true, { id: only, team: !!user.role, here: 'submission' });
     if (!isOpen()) body.appendChild(note(T('ul.e.closed', 'Data submission is open from {from} to {to}.', { from: day(data.opens), to: day(data.closes) })));
     eois.forEach(function (e) { body.appendChild(card(e)); });
     if (!eois.length) body.appendChild(note(T('ul.none', 'First tell us which dataset you plan to bring. Then you can submit it here.'), 'portal.html#new', T('pf.first', 'Start a submission')));
@@ -173,7 +177,9 @@
   function refresh() {
     return Promise.all([ask('/submissions'), auth.request('/eois')]).then(function (r) {
       if (r[1].status !== 200) throw new Trouble('server');
-      data = r[0]; eois = r[1].body.eois || []; show();
+      data = r[0]; eois = r[1].body.eois || []; stages = r[1].body.stages || [];
+      if (only) eois = eois.filter(function (e) { return e.id === only; });
+      show();
     }).catch(function (e) {
       if (e.error === 'signed_out' || e.message === 'signed_out') { leave(); return; }
       if (data) draw(); else show(e instanceof Trouble ? e : new Trouble('server'));

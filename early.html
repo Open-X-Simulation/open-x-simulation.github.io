@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#03050b">
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261208d">
 <link rel="stylesheet" href="assets/style.css?v=20261208z6">
-<link rel="stylesheet" href="assets/pages.css?v=20261208d">
+<link rel="stylesheet" href="assets/pages.css?v=20261231b">
 <link rel="stylesheet" href="assets/theme.css?v=20261208z6">
 <script src="assets/prefs.js?v=20261211a"></script>
 </head>
@@ -27,17 +27,17 @@
     <p class="stage-lead"><a class="btn btn-line" href="index.html" data-i18n="nav.home">Home</a></p>
   </div>
 </main>
-<script src="assets/auth.js?v=20261231a"></script>
+<script src="assets/auth.js?v=20261231b"></script>
 <script src="assets/pages.js?v=20261208y"></script>
 <script>
 (function () {
   'use strict';
-  var h = document.getElementById('when'), auth = window.OXS_AUTH, page = (/([a-z]+\.html)$/.exec(window.location.pathname) || [])[1];
+  var h = document.getElementById('when'), auth = window.OXS_AUTH, page = (/([a-z]+\.html)$/.exec(window.location.pathname) || [])[1], one = (/[?&](s=\d{1,12})\b/.exec(window.location.search) || [])[1];
   function say() { h.textContent = window.OXS_T('hero.opens', 'Opens {date}', { date: window.OXS_PREFS.date('2027-01-01') }); }
   say(); document.addEventListener('oxs:lang', say);
   var s = auth && auth.session(), tried = 'oxs.early.' + page;
   // signing in from here leads back here
-  try { if (!s) window.sessionStorage.setItem('oxs.next', JSON.stringify({ to: page, at: Date.now() })); } catch (e) { return; }
+  try { if (!s) window.sessionStorage.setItem('oxs.next', JSON.stringify({ to: page + (one ? '?' + one : ''), at: Date.now() })); } catch (e) { return; }
   if (!s || page === 'early.html' || Date.now() - window.sessionStorage.getItem(tried) < 10000) return;      // no endless reloading without cookies
   window.fetch('/early', { method: 'POST', headers: { Authorization: 'Bearer ' + s.token } }).then(function (r) {
     if (r.status !== 204) return;

@@ -8,7 +8,7 @@
 
    assets/pages.js opens the page for a signed-in visitor and then calls OXS_PORTAL(user).
    Which stages are open is decided by the sign-in service (backend/wrangler.toml, STAGEn_OPENS / STAGEn_CLOSES);
-   this file only shows it. Stages 2 to 5 have no content yet. (The service still calls a submission an "eoi".)
+   this file only shows it. Stages 2 and 3 have pages of their own (precheck.html, upload.html), reached from the row. (The service still calls a submission an "eoi".)
 
    Somebody who was sent to sign in from profile.html or admin.html lands here first (the sign-in service always
    returns to this page) and is passed on to where they were going.
@@ -68,7 +68,7 @@
     try {
       var next = JSON.parse(window.sessionStorage.getItem('oxs.next') || 'null');
       window.sessionStorage.removeItem('oxs.next');
-      if (next && Date.now() - next.at < 15 * 60 * 1000 && /^(admin|profile|upload|precheck|format)\.html$/.test(next.to)) {
+      if (next && Date.now() - next.at < 15 * 60 * 1000 && /^(admin|profile|upload|precheck|format)\.html(\?s=\d+)?$/.test(next.to)) {
         $('portal').hidden = true; window.location.replace(next.to); return;
       }
     } catch (e) {}
@@ -92,7 +92,7 @@
     // ── the row of stages of this submission, and the card of the first one ──
     function drawStages() {
       var st = stages[0], open1 = st && st.state === 'open', card = $('stage1');
-      window.OXS_STAGE_ROW(row, stages, !!changing);
+      window.OXS_STAGE_ROW(row, stages, !!changing, changing && { id: changing.id, team: !!user.role, here: 'eoi' });
       if (st) {
         var tag = card.querySelector('.tag');
         card.classList.toggle('is-open', open1);

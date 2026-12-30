@@ -1,10 +1,15 @@
 /* The row of stages one submission goes through, drawn the same way wherever it shows: on the contribute page
    (portal.html, the submission being written or changed) and on the profile page (one row per submission).
 
-     OXS_STAGE_ROW(ol, stages, filed)
+     OXS_STAGE_ROW(ol, stages, filed, one)
        ol       an <ol class="stages">, emptied and filled
        stages   what the sign-in service reports, in order: [{ key, state: 'upcoming' | 'open' | 'closed', opens, closes }]
        filed    true when this submission has passed the first stage (its expression of interest is in)
+
+       one      { id, team, here } when the row is that of a submission somebody can carry on with: the stages that
+                can be done now become links. The check follows the expression of interest; handing in data follows
+                once the page of the check was opened for this submission (OXS_STAGE_SEEN(id) notes that, in this
+                browser). team: of the organising team, who get there before the day. here: the stage of this page
 
      OXS_STAGE_NAME(key)        the name of a stage in the visitor's language
      OXS_NOTICES(box, notices, auth)
@@ -89,7 +94,18 @@
     box.hidden = !box.children.length;
   };
 
-  window.OXS_STAGE_ROW = function (ol, stages, filed) {
+  function seen(id) { try { return window.localStorage.getItem('oxs.seen.' + id) === '1'; } catch (e) { return true; } }
+  window.OXS_STAGE_SEEN = function (id) { try { window.localStorage.setItem('oxs.seen.' + id, '1'); } catch (e) {} };
+  // where a stage of a submission is done, or '' while it is not its turn
+  function place(key, one, opens) {
+    var begun = one.team || (!!opens && new Date().toISOString().slice(0, 10) >= opens);
+    if (key === 'eoi') return 'portal.html#edit=' + one.id;
+    if (key === 'precheck' && begun) return 'precheck.html?s=' + one.id + '#submission';
+    if (key === 'submission' && begun && seen(one.id)) return 'upload.html?s=' + one.id;
+    return '';
+  }
+
+  window.OXS_STAGE_ROW = function (ol, stages, filed, one) {
     var P = window.OXS_PREFS || {}, fbAll = P.stageDates || {};
     ol.textContent = '';
     ol.style.gridTemplateColumns = 'repeat(' + Math.max(1, stages.length) + ', 1fr)';
@@ -98,16 +114,19 @@
       var done = filed && i === 0, known = NAME[st.key], fb = fbAll[st.key] || {};
       var opensIso = st.opens || fb.opens || '', closesIso = st.closes || fb.closes || '';
       var closesShort = P.dayMonth && closesIso ? P.dayMonth(closesIso) : day(closesIso);
-      li.className = (done ? 'is-done ' : '') + 'is-' + st.state;
+      var to = one ? place(st.key, one, opensIso) : '', passed = done || (!!to && st.key === 'precheck' && seen(one.id));
+      li.className = (passed ? 'is-done ' : '') + 'is-' + (!one || i > 2 || st.key === 'eoi' ? st.state : to ? 'open' : 'upcoming') + (one && one.here === st.key ? ' is-here' : '');
       li.setAttribute('data-stage', st.key);
-      if (st.state === 'open') li.setAttribute('aria-current', 'step');
+      if (one && one.here ? one.here === st.key : st.state === 'open') li.setAttribute('aria-current', 'step');
       name.textContent = known ? T(known[0], known[1]) : st.key;
       when.textContent = done ? T('st.submitted', 'Submitted')
         : st.state === 'open' ? (closesShort ? T('st.openuntil', 'Open now – {date}', { date: closesShort }) : T('st.opennow', 'Open now'))
         : st.state === 'closed' ? T('st.closed', 'Closed')
         : opensIso && closesIso && P.range ? P.range(opensIso, closesIso)
         : opensIso ? T('st.opens', 'Opens {date}', { date: day(opensIso) }) : T('st.notyet', 'Not open yet');
-      li.appendChild(sign(st.key, i + 1)); li.appendChild(name); li.appendChild(when);
+      var box = li;
+      if (to && one.here !== st.key) { box = document.createElement('a'); box.href = to; li.appendChild(box); }
+      box.appendChild(sign(st.key, i + 1)); box.appendChild(name); box.appendChild(when);
       ol.appendChild(li);
     });
   };

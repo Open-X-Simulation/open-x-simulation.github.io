@@ -237,6 +237,8 @@
     Array.prototype.forEach.call(document.querySelectorAll('[data-from]'), function (e) { e.hidden = !team && today < e.getAttribute('data-from'); });
   }
   early(); ready.then(early);
+  // Pages for everybody (precheck.html, format.html): what only visitors, or only people who are signed in, find in the nav.
+  Array.prototype.forEach.call(document.querySelectorAll(inside ? '[data-guest]' : '[data-member]'), function (e) { e.parentNode.removeChild(e); });
 
   // A button that invites signing in (the last card of the home page) takes a signed-in visitor straight to the portal.
   var cta = document.querySelector('[data-auth-cta]');

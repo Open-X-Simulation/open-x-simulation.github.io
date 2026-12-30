@@ -421,3 +421,10 @@ a.me:focus-visible { outline: 2px solid var(--gold); outline-offset: 6px; }
 @media (prefers-reduced-motion: reduce) {
   .subhero > .col > *, .auth { animation: none; }
 }
+
+/* a stage that can be done now is a link (assets/stages.js) */
+.stages li a { display: block; color: inherit; text-decoration: none; }
+.stages li a:hover b { text-decoration: underline; text-underline-offset: 4px; }
+.stages li a:hover .n { box-shadow: 0 0 0 5px rgba(255, 200, 97, .22), 0 0 26px rgba(255, 200, 97, .5); }
+.stages li a:focus-visible { outline: 2px solid var(--gold); outline-offset: 6px; border-radius: 10px; }
+.stages li.is-here b { text-decoration: underline; text-decoration-color: var(--gold); text-decoration-thickness: 2px; text-underline-offset: 6px; }
