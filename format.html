@@ -1,0 +1,3444 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OXS-Format v1.0 · Open X-Simulation</title>
+<meta name="description" content="The OXS data standard in full, and every rule of the pre-submission check.">
+<meta name="theme-color" content="#03050b">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/style.css?v=20261221">
+<link rel="stylesheet" href="assets/pages.css?v=20261208zi">
+<link rel="stylesheet" href="assets/theme.css?v=20261208zm">
+<link rel="stylesheet" href="assets/precheck/page.css?v=20261231a">
+<link rel="stylesheet" href="assets/format/page.css?v=20261231a">
+<script src="assets/prefs.js?v=20261211a"></script>
+<script src="assets/precheck/text.js?v=20261231a"></script>
+</head>
+<body class="sub pre format">
+<header class="nav is-solid" id="nav">
+  <a class="brand" href="index.html" aria-label="OXS"><svg class="mark" viewBox="-2 -3 416.5 107" aria-hidden="true"><path fill="#ffffff" d="M142,50C142,79.25 112.53,100 71,100C29.47,100 0,79.25 0,50C0,20.75 29.47,0 71,0C112.53,0 142,20.75 142,50ZM114.5,50C114.5,31.4 97.1,19 71,19C44.9,19 27.5,31.4 27.5,50C27.5,68.6 44.9,81 71,81C97.1,81 114.5,68.6 114.5,50Z"/><path fill="#ffffff" stroke="#ffffff" stroke-width="2.6" stroke-linejoin="round" d="M138.39,4.3L174.5,4.3L277.11,96.7L241,96.7Z"/><path fill="#ffffff" stroke="#ffffff" stroke-width="2.6" stroke-linejoin="round" d="M138.39,96.7L174.5,96.7L215.81,59.5L197.75,43.24Z"/><path fill="#ffffff" stroke="#ffffff" stroke-width="2.6" stroke-linejoin="round" d="M231.64,45.25L277.11,4.3L241,4.3L213.58,28.99Z"/><g transform="translate(285 0)"><path fill="#ffffff" opacity="0.17" d="M217.75,7.53h0.94v0.94h-0.94z"/><path fill="#ffffff" opacity="0.5" d="M184.91,10.76h1.16v1.16h-1.16z"/><path fill="#ffffff" opacity="0.67" d="M124.48,-7h1.33v1.33h-1.33z"/><path fill="#ffffff" opacity="0.83" d="M175.44,-19.81h1.17v1.17h-1.17zM144.55,2.63h1.49v1.49h-1.49zM161.33,-10.43h1.44v1.44h-1.44zM173.79,-2.26h1.37v1.37h-1.37zM153.86,7.55h1.45v1.45h-1.45z"/><path fill="#ffffff" d="M24.84,0.81h2.24v2.24h-2.24zM28.52,0.81h2.68v2.68h-2.68zM32.55,0.28h3.02v3.02h-3.02zM36.65,0.6h2.86v2.86h-2.86zM40.49,0.87h2.92v2.92h-2.92zM44.41,0.72h2.94v2.94h-2.94zM49.01,0.15h2.87v2.87h-2.87zM52.33,0.14h2.64v2.64h-2.64zM56.5,0.57h2.9v2.9h-2.9zM60.05,0.86h2.62v2.62h-2.62zM77.54,0.35h2.35v2.35h-2.35zM69.25,0.84h2.69v2.69h-2.69zM72.32,0.23h2.48v2.48h-2.48zM76.06,1.48h2.61v2.61h-2.61zM81.21,0.13h2.56v2.56h-2.56zM84.23,1.35h2.59v2.59h-2.59zM92.65,0.01h2.28v2.28h-2.28zM96,-0.18h2.16v2.16h-2.16zM99.79,-1.38h2.17v2.17h-2.17zM107.61,-1.72h1.99v1.99h-1.99zM124.51,2.82h1.6v1.6h-1.6zM119.02,-6.96h1.59v1.59h-1.59zM16.53,4.63h2.95v2.95h-2.95zM20.5,4.55h3.08v3.08h-3.08zM24.56,4.38h2.92v2.92h-2.92zM28.57,4.58h3.07v3.07h-3.07zM32.75,4.69h2.87v2.87h-2.87zM36.39,4.76h2.94v2.94h-2.94zM40.4,4.74h3.02v3.02h-3.02zM44.15,4.33h2.91v2.91h-2.91zM48.69,4.34h2.78v2.78h-2.78zM53.23,4.2h2.85v2.85h-2.85zM57.06,4.81h2.85v2.85h-2.85zM60.66,5.18h2.68v2.68h-2.68zM65.12,4.84h2.79v2.79h-2.79zM71.34,3.94h2.47v2.47h-2.47zM73.49,4.47h2.62v2.62h-2.62zM76.12,4.12h2.7v2.7h-2.7zM85.42,3.45h2.3v2.3h-2.3zM87.08,4.48h2.55v2.55h-2.55zM88.02,3.77h2.44v2.44h-2.44zM97.74,0.67h2.02v2.02h-2.02zM107.79,1.96h1.98v1.98h-1.98zM109.82,5.57h1.93v1.93h-1.93zM135.95,6.4h1.76v1.76h-1.76zM144.4,-11.13h1.57v1.57h-1.57zM8.82,8.76h2.45v2.45h-2.45zM12.48,8.36h3.16v3.16h-3.16zM16.4,8.31h3.38v3.38h-3.38zM20.39,8.39h3v3h-3zM24.52,8.26h3.2v3.2h-3.2zM28.26,8.36h3.18v3.18h-3.18zM32.53,8.41h3.12v3.12h-3.12zM36.48,8.49h3.17v3.17h-3.17zM40.82,8.65h2.98v2.98h-2.98zM44.63,8.51h3.03v3.03h-3.03zM48.92,8.79h2.77v2.77h-2.77zM52.76,8.97h2.8v2.8h-2.8zM56.36,8.25h2.76v2.76h-2.76zM60.8,8.54h2.64v2.64h-2.64zM65.12,8.45h2.68v2.68h-2.68zM72,7.87h2.47v2.47h-2.47zM72.01,8.89h2.48v2.48h-2.48zM76.1,9.29h2.49v2.49h-2.49zM81.21,9.46h2.62v2.62h-2.62zM84.24,9.15h2.44v2.44h-2.44zM100.1,9.32h2.16v2.16h-2.16zM95.53,8.64h2.28v2.28h-2.28zM103.9,2.74h1.96v1.96h-1.96zM129.12,4.93h1.71v1.71h-1.71zM120.22,12.84h1.69v1.69h-1.69zM132.35,2.01h1.96v1.96h-1.96zM4.91,12.91h2.2v2.2h-2.2zM8.36,12.36h3.24v3.24h-3.24zM12.3,12.27h3.4v3.4h-3.4zM16.34,12.27h3.42v3.42h-3.42zM20.5,12.37h3.08v3.08h-3.08zM24.35,12.34h3.31v3.31h-3.31zM28.65,12.36h3.03v3.03h-3.03zM32.38,12.56h3.13v3.13h-3.13zM36.56,12.26h3.01v3.01h-3.01zM40.65,12.39h2.91v2.91h-2.91zM44.92,12.41h2.77v2.77h-2.77zM48.6,12.74h3.03v3.03h-3.03zM52.69,12.76h2.71v2.71h-2.71zM56.06,12.25h2.94v2.94h-2.94zM60.58,13.13h2.85v2.85h-2.85zM64.02,12.46h2.77v2.77h-2.77zM68.46,12.14h2.74v2.74h-2.74zM77,9.82h2.43v2.43h-2.43zM77.03,12.08h2.75v2.75h-2.75zM81.2,12.22h2.56v2.56h-2.56zM85.04,13.12h2.46v2.46h-2.46zM101.63,7.65h2.13v2.13h-2.13zM91.64,11.62h2.33v2.33h-2.33zM98.14,11.77h2.3v2.3h-2.3zM140.23,9.59h1.72v1.72h-1.72zM116.62,0.72h1.68v1.68h-1.68zM122.22,3.48h1.83v1.83h-1.83zM131.26,13.37h1.77v1.77h-1.77zM129.82,8.17h1.04v1.04h-1.04zM4.36,16.38h3.26v3.26h-3.26zM8.26,16.27h3.44v3.44h-3.44zM12.34,16.31h3.42v3.42h-3.42zM16.39,16.39h3.36v3.36h-3.36zM20.45,16.46h3.14v3.14h-3.14zM24.33,16.34h3.2v3.2h-3.2zM28.21,16.22h3.3v3.3h-3.3zM32.38,16.67h3.02v3.02h-3.02zM36.45,16.3h3.1v3.1h-3.1zM40.39,16.72h2.98v2.98h-2.98zM44.51,16.5h2.89v2.89h-2.89zM48.81,16.84h2.97v2.97h-2.97zM52.97,16.79h2.71v2.71h-2.71zM56.91,16.65h2.93v2.93h-2.93zM61.04,16.18h2.64v2.64h-2.64zM69.48,15.71h2.56v2.56h-2.56zM70.89,16.12h2.56v2.56h-2.56zM76.17,15.34h2.46v2.46h-2.46zM77.01,17.02h2.49v2.49h-2.49zM81.39,16.75h2.67v2.67h-2.67zM87.32,15.74h2.54v2.54h-2.54zM89.5,15.76h2.54v2.54h-2.54zM91.85,16.34h2.51v2.51h-2.51zM98.68,14.59h2.21v2.21h-2.21zM102.51,16.99h2.41v2.41h-2.41zM123.23,14.49h1.91v1.91h-1.91zM118.69,13.78h1.73v1.73h-1.73zM0.72,20.71h2.57v2.57h-2.57zM4.2,20.2h3.58v3.58h-3.58zM8.37,20.36h3.29v3.29h-3.29zM12.35,20.33h3.36v3.36h-3.36zM16.4,20.38h3.24v3.24h-3.24zM20.42,20.29h3.3v3.3h-3.3zM24.54,20.57h3.03v3.03h-3.03zM28.42,20.33h3.14v3.14h-3.14zM32.38,20.49h3.07v3.07h-3.07zM36.37,20.36h3.04v3.04h-3.04zM40.55,20.23h3.21v3.21h-3.21zM44.71,20.7h3.1v3.1h-3.1zM48.42,20.67h2.8v2.8h-2.8zM52.69,20.37h2.98v2.98h-2.98zM56.45,20.62h2.88v2.88h-2.88zM60.77,20.52h2.84v2.84h-2.84zM64.37,20.12h2.95v2.95h-2.95zM68.4,20.89h2.77v2.77h-2.77zM74.74,20.13h2.54v2.54h-2.54zM76.89,20.96h2.62v2.62h-2.62zM80.8,21.32h2.68v2.68h-2.68zM87.12,19.44h2.35v2.35h-2.35zM95.42,18.39h2.2v2.2h-2.2zM92.04,20.77h2.61v2.61h-2.61zM97.65,20.14h2.44v2.44h-2.44zM121.17,15.89h1.99v1.99h-1.99zM121.73,17.24h1.92v1.92h-1.92zM109.45,20.59h2.31v2.31h-2.31zM0.41,24.41h3.19v3.19h-3.19zM4.31,24.3h3.39v3.39h-3.39zM8.27,24.26h3.48v3.48h-3.48zM12.27,24.3h3.43v3.43h-3.43zM16.38,24.39h3.18v3.18h-3.18zM20.36,24.4h3.23v3.23h-3.23zM24.35,24.48h3.11v3.11h-3.11zM28.44,24.46h3.31v3.31h-3.31zM32.47,24.62h3.02v3.02h-3.02zM36.69,24.62h2.77v2.77h-2.77zM40.86,24.55h2.58v2.58h-2.58zM45.01,24.71h2.24v2.24h-2.24zM48.9,24.72h2.3v2.3h-2.3zM52.81,25.22h2.21v2.21h-2.21zM57.2,25.14h2.23v2.23h-2.23zM61.31,24.72h2.22v2.22h-2.22zM65.38,24.49h2.2v2.2h-2.2zM69.38,24.65h2.17v2.17h-2.17zM72.88,24.4h2.18v2.18h-2.18zM76.79,25.13h2.02v2.02h-2.02zM88.13,23.92h1.66v1.66h-1.66zM84.31,25.14h2.05v2.05h-2.05zM89.47,26.33h1.83v1.83h-1.83zM92.02,24.72h2.09v2.09h-2.09zM96.82,24.13h2.06v2.06h-2.06zM103.89,22.96h1.86v1.86h-1.86zM110.48,20.76h1.91v1.91h-1.91zM0.2,28.2h3.6v3.6h-3.6zM4.26,28.26h3.49v3.49h-3.49zM8.23,28.23h3.56v3.56h-3.56zM12.31,28.32h3.4v3.4h-3.4zM16.27,28.26h3.47v3.47h-3.47zM20.24,28.3h3.46v3.46h-3.46zM24.55,28.52h3.06v3.06h-3.06zM28.43,28.48h2.99v2.99h-2.99zM32.57,28.68h2.63v2.63h-2.63zM37.07,28.8h2.1v2.1h-2.1zM0.39,32.39h3.21v3.21h-3.21zM4.28,32.28h3.44v3.44h-3.44zM8.38,32.39h3.22v3.22h-3.22zM12.33,32.34h3.32v3.32h-3.32zM16.43,32.38h3.19v3.19h-3.19zM20.36,32.31h3.32v3.32h-3.32zM24.5,32.41h3.1v3.1h-3.1zM28.4,32.51h3.08v3.08h-3.08zM32.37,32.28h3.26v3.26h-3.26zM36.54,32.51h3.01v3.01h-3.01zM40.63,32.61h3.08v3.08h-3.08zM44.53,32.5h3v3h-3zM48.65,32.65h2.55v2.55h-2.55zM53.22,33.11h1.93v1.93h-1.93zM0.73,36.73h2.53v2.53h-2.53zM4.21,36.21h3.58v3.58h-3.58zM8.31,36.3h3.39v3.39h-3.39zM12.35,36.34h3.32v3.32h-3.32zM16.27,36.3h3.42v3.42h-3.42zM20.21,36.25h3.52v3.52h-3.52zM24.26,36.3h3.46v3.46h-3.46zM28.3,36.21h3.43v3.43h-3.43zM32.28,36.35h3.27v3.27h-3.27zM36.37,36.47h3.04v3.04h-3.04zM40.32,36.55h3.21v3.21h-3.21zM44.36,36.2h3.2v3.2h-3.2zM48.52,36.42h3.08v3.08h-3.08zM52.67,36.26h2.97v2.97h-2.97zM56.76,36.25h2.99v2.99h-2.99zM60.78,36.76h2.92v2.92h-2.92zM65.22,37.33h2.18v2.18h-2.18zM4.24,40.24h3.52v3.52h-3.52zM8.28,40.27h3.45v3.45h-3.45zM12.32,40.33h3.35v3.35h-3.35zM16.25,40.26h3.49v3.49h-3.49zM20.36,40.4h3.23v3.23h-3.23zM24.37,40.32h3.31v3.31h-3.31zM28.32,40.35h3.41v3.41h-3.41zM32.32,40.31h3.4v3.4h-3.4zM36.52,40.37h3.13v3.13h-3.13zM40.56,40.39h3.03v3.03h-3.03zM44.45,40.32h3.28v3.28h-3.28zM48.5,40.18h3.24v3.24h-3.24zM52.4,40.67h2.86v2.86h-2.86zM56.24,40.51h2.99v2.99h-2.99zM60.36,40.86h2.94v2.94h-2.94zM64.2,40.95h2.89v2.89h-2.89zM68.09,40.14h2.86v2.86h-2.86zM72.71,40.56h2.63v2.63h-2.63zM76.29,40.65h2.44v2.44h-2.44zM80.97,40.89h2.12v2.12h-2.12zM8.36,44.36h3.28v3.28h-3.28zM12.32,44.32h3.34v3.34h-3.34zM16.35,44.34h3.32v3.32h-3.32zM20.26,44.23h3.52v3.52h-3.52zM24.41,44.38h3.17v3.17h-3.17zM28.41,44.43h3.18v3.18h-3.18zM32.37,44.35h3.14v3.14h-3.14zM36.23,44.42h3.34v3.34h-3.34zM40.31,44.35h3.28v3.28h-3.28zM44.65,44.6h2.92v2.92h-2.92zM48.34,44.62h3.1v3.1h-3.1zM52.73,44.35h2.97v2.97h-2.97zM56.32,44.62h3.06v3.06h-3.06zM60.22,44.23h3.1v3.1h-3.1zM64.45,44.7h2.88v2.88h-2.88zM68.2,44.69h2.84v2.84h-2.84zM72.21,44.84h2.91v2.91h-2.91zM77.22,44.52h2.69v2.69h-2.69zM80.94,44.34h2.59v2.59h-2.59zM84.24,44.38h2.62v2.62h-2.62zM89.02,45.17h2.59v2.59h-2.59zM94.76,43.98h2.27v2.27h-2.27zM97.06,44.27h1.79v1.79h-1.79zM12.72,48.72h2.57v2.57h-2.57zM16.2,48.19h3.6v3.6h-3.6zM20.35,48.33h3.31v3.31h-3.31zM24.34,48.33h3.36v3.36h-3.36zM28.37,48.38h3.31v3.31h-3.31zM32.3,48.28h3.32v3.32h-3.32zM36.31,48.28h3.29v3.29h-3.29zM40.31,48.39h3.29v3.29h-3.29zM44.4,48.3h3.18v3.18h-3.18zM48.46,48.41h3.29v3.29h-3.29zM52.34,48.78h2.86v2.86h-2.86zM56.62,48.65h2.97v2.97h-2.97zM60.33,48.71h2.79v2.79h-2.79zM64.66,48.82h2.78v2.78h-2.78zM68.89,48.78h3.04v3.04h-3.04zM72.46,48.8h2.9v2.9h-2.9zM76.86,48.9h2.86v2.86h-2.86zM81.2,48.4h2.75v2.75h-2.75zM84.32,49.19h2.66v2.66h-2.66zM88.07,48.95h2.72v2.72h-2.72zM92.81,48.94h2.52v2.52h-2.52zM97.24,48.43h2.48v2.48h-2.48zM100.7,48.91h2.5v2.5h-2.5zM105.87,48.99h2.28v2.28h-2.28zM109.41,49.29h1.88v1.88h-1.88zM24.78,52.76h2.47v2.47h-2.47zM28.35,52.38h3.23v3.23h-3.23zM32.34,52.4h3.21v3.21h-3.21zM36.47,52.39h3.12v3.12h-3.12zM40.55,52.43h3.08v3.08h-3.08zM44.37,52.46h3.17v3.17h-3.17zM48.64,52.57h3.05v3.05h-3.05zM52.39,52.48h3.02v3.02h-3.02zM56.69,52.29h2.99v2.99h-2.99zM60.28,52.79h2.9v2.9h-2.9zM64.85,52.4h2.8v2.8h-2.8zM68.38,52.52h2.89v2.89h-2.89zM72.62,52.21h2.79v2.79h-2.79zM76.6,52.53h2.9v2.9h-2.9zM80.13,52.97h2.94v2.94h-2.94zM84.86,53.05h2.85v2.85h-2.85zM88.93,52.62h2.8v2.8h-2.8zM92.6,52.45h2.59v2.59h-2.59zM96.28,53.07h2.71v2.71h-2.71zM99.9,52.94h2.48v2.48h-2.48zM105.58,52.68h2.64v2.64h-2.64zM109.07,53.12h2.36v2.36h-2.36zM112.08,51.96h2.41v2.41h-2.41zM116.12,54.08h1.75v1.75h-1.75zM36.98,56.94h2.04v2.04h-2.04zM40.71,56.79h2.6v2.6h-2.6zM44.4,56.29h3.21v3.21h-3.21zM48.65,56.38h2.96v2.96h-2.96zM52.54,56.3h3.26v3.26h-3.26zM56.74,56.78h2.86v2.86h-2.86zM60.37,56.37h3.09v3.09h-3.09zM64.78,56.8h2.99v2.99h-2.99zM68.36,56.64h3.06v3.06h-3.06zM72.9,56.49h2.94v2.94h-2.94zM76.14,56.58h2.78v2.78h-2.78zM80.54,57.2h2.64v2.64h-2.64zM84.81,56.85h2.75v2.75h-2.75zM88.27,56.08h2.56v2.56h-2.56zM93.24,56.87h2.71v2.71h-2.71zM97.11,56.82h2.75v2.75h-2.75zM100.04,56.69h2.46v2.46h-2.46zM105.14,55.96h2.68v2.68h-2.68zM109,56.29h2.49v2.49h-2.49zM113.62,56.66h2.51v2.51h-2.51zM116.5,56.29h2.33v2.33h-2.33zM120.91,55.82h1.86v1.86h-1.86zM53.08,61.12h2.01v2.01h-2.01zM56.62,60.68h2.84v2.84h-2.84zM60.5,60.18h3.22v3.22h-3.22zM64.64,60.7h3v3h-3zM68.25,60.46h2.87v2.87h-2.87zM72.77,60.87h2.8v2.8h-2.8zM76.09,60.35h2.99v2.99h-2.99zM80.4,60.87h2.87v2.87h-2.87zM84.26,60.42h2.89v2.89h-2.89zM87.99,60.55h2.87v2.87h-2.87zM92.03,60.67h2.75v2.75h-2.75zM97.47,60.73h2.57v2.57h-2.57zM100.37,61.04h2.56v2.56h-2.56zM105.48,60.67h2.75v2.75h-2.75zM108.17,61.38h2.59v2.59h-2.59zM112.03,59.65h2.56v2.56h-2.56zM117.43,60h2.41v2.41h-2.41zM119.56,61.46h2.39v2.39h-2.39zM68.88,64.8h2.11v2.11h-2.11zM72.41,64.91h2.75v2.75h-2.75zM76.71,64.51h2.77v2.77h-2.77zM80.81,64.12h2.81v2.81h-2.81zM85.13,64.34h2.79v2.79h-2.79zM89.15,64.01h2.88v2.88h-2.88zM92.47,65.05h2.62v2.62h-2.62zM97.2,64.53h2.67v2.67h-2.67zM100.53,64.01h2.73v2.73h-2.73zM105.49,64.32h2.72v2.72h-2.72zM109.19,65.65h2.58v2.58h-2.58zM112.06,65.23h2.49v2.49h-2.49zM117.07,64.96h2.53v2.53h-2.53zM121.48,65.88h2.31v2.31h-2.31zM125.6,66.35h1.77v1.77h-1.77zM85.37,69.21h2.26v2.26h-2.26zM88.98,69.01h2.53v2.53h-2.53zM92.08,68.67h2.79v2.79h-2.79zM96.96,68.96h2.6v2.6h-2.6zM101.01,69.27h2.58v2.58h-2.58zM104.2,68.73h2.48v2.48h-2.48zM109.41,67.77h2.58v2.58h-2.58zM112.43,68.94h2.56v2.56h-2.56zM117.67,68.56h2.59v2.59h-2.59zM121.53,67.9h2.35v2.35h-2.35zM125.2,68.21h2.09v2.09h-2.09zM20.84,72.84h2.33v2.33h-2.33zM92.69,72.37h2.08v2.08h-2.08zM96.05,73.16h2.85v2.85h-2.85zM101.04,72.92h2.71v2.71h-2.71zM104.17,73.19h2.78v2.78h-2.78zM108.36,72.69h2.72v2.72h-2.72zM111.91,71.72h2.74v2.74h-2.74zM116.38,72.47h2.43v2.43h-2.43zM120.13,73.68h2.61v2.61h-2.61zM123.85,71.78h2.16v2.16h-2.16zM16.48,76.48h3.04v3.04h-3.04zM20.16,76.16h3.68v3.68h-3.68zM24.29,76.29h3.42v3.42h-3.42zM28.33,76.33h3.34v3.34h-3.34zM32.39,76.38h3.23v3.23h-3.23zM36.24,76.27h3.48v3.48h-3.48zM40.4,76.39h3.14v3.14h-3.14zM44.37,76.4h3.22v3.22h-3.22zM48.49,76.52h3.06v3.06h-3.06zM52.57,76.49h3.03v3.03h-3.03zM56.52,76.42h3.22v3.22h-3.22zM60.62,76.5h3.06v3.06h-3.06zM64.56,76.73h2.96v2.96h-2.96zM68.45,76.41h3.14v3.14h-3.14zM72.73,76.5h3.1v3.1h-3.1zM76.75,76.89h2.89v2.89h-2.89zM80.56,76.7h2.83v2.83h-2.83zM84.26,76.45h2.82v2.82h-2.82zM88.85,76.93h2.78v2.78h-2.78zM92.81,76.94h2.96v2.96h-2.96zM96.89,75.98h2.85v2.85h-2.85zM100.03,77.11h2.56v2.56h-2.56zM104.52,75.97h2.71v2.71h-2.71zM108.66,76.57h2.56v2.56h-2.56zM113.05,76.81h2.69v2.69h-2.69zM117.71,76.99h2.55v2.55h-2.55zM121.25,75.95h2.48v2.48h-2.48zM126.14,77.73h1.81v1.81h-1.81zM12.6,80.6h2.8v2.8h-2.8zM16.25,80.25h3.5v3.5h-3.5zM20.19,80.19h3.62v3.62h-3.62zM24.31,80.31h3.38v3.38h-3.38zM28.19,80.19h3.62v3.62h-3.62zM32.28,80.28h3.43v3.43h-3.43zM36.31,80.3h3.36v3.36h-3.36zM40.25,80.23h3.52v3.52h-3.52zM44.32,80.27h3.44v3.44h-3.44zM48.26,80.29h3.37v3.37h-3.37zM52.5,80.53h3.01v3.01h-3.01zM56.5,80.29h3.23v3.23h-3.23zM60.34,80.28h3.23v3.23h-3.23zM64.44,80.46h3.14v3.14h-3.14zM68.52,80.46h3.17v3.17h-3.17zM72.5,80.29h3.16v3.16h-3.16zM76.56,80.59h2.95v2.95h-2.95zM80.9,80.63h2.81v2.81h-2.81zM84.2,80.77h3.06v3.06h-3.06zM88.73,80.63h2.96v2.96h-2.96zM92.76,80.64h2.83v2.83h-2.83zM96.59,80.05h2.79v2.79h-2.79zM101.01,80.2h2.78v2.78h-2.78zM105.23,79.93h2.84v2.84h-2.84zM109.47,80.51h2.49v2.49h-2.49zM113.47,80.96h2.68v2.68h-2.68zM116.37,79.85h2.61v2.61h-2.61zM121.66,81.11h2.59v2.59h-2.59zM8.95,84.95h2.11v2.11h-2.11zM12.3,84.3h3.41v3.41h-3.41zM16.18,84.18h3.63v3.63h-3.63zM20.34,84.34h3.32v3.32h-3.32zM24.25,84.25h3.5v3.5h-3.5zM28.3,84.3h3.39v3.39h-3.39zM32.19,84.18h3.63v3.63h-3.63zM36.26,84.26h3.45v3.45h-3.45zM40.41,84.41h3.16v3.16h-3.16zM44.42,84.43h3.2v3.2h-3.2zM48.27,84.26h3.47v3.47h-3.47zM52.46,84.42h3.18v3.18h-3.18zM56.47,84.3h3.2v3.2h-3.2zM60.38,84.53h3.17v3.17h-3.17zM64.5,84.44h3.08v3.08h-3.08zM68.52,84.51h3v3h-3zM72.5,84.67h3.13v3.13h-3.13zM76.26,84.17h3.15v3.15h-3.15zM80.82,84.26h3.03v3.03h-3.03zM84.23,84.32h2.94v2.94h-2.94zM88.79,84.7h2.89v2.89h-2.89zM92.5,84.88h2.79v2.79h-2.79zM97,84.84h2.91v2.91h-2.91zM100.55,85h2.8v2.8h-2.8zM104.95,84.24h2.66v2.66h-2.66zM108.72,84.54h2.53v2.53h-2.53zM112.83,84.26h2.77v2.77h-2.77zM116.3,85.55h2.66v2.66h-2.66zM120.06,85.54h2.08v2.08h-2.08zM8.26,88.26h3.47v3.47h-3.47zM12.14,88.14h3.72v3.72h-3.72zM16.36,88.36h3.28v3.28h-3.28zM20.31,88.31h3.37v3.37h-3.37zM24.31,88.31h3.38v3.38h-3.38zM28.17,88.17h3.66v3.66h-3.66zM32.28,88.27h3.45v3.45h-3.45zM36.31,88.31h3.38v3.38h-3.38zM40.28,88.29h3.41v3.41h-3.41zM44.35,88.34h3.33v3.33h-3.33zM48.36,88.41h3.21v3.21h-3.21zM52.41,88.38h3.27v3.27h-3.27zM56.42,88.54h3.08v3.08h-3.08zM60.38,88.43h3.19v3.19h-3.19zM64.48,88.55h3.08v3.08h-3.08zM68.6,88.41h2.92v2.92h-2.92zM72.48,88.61h2.99v2.99h-2.99zM76.81,88.34h2.89v2.89h-2.89zM80.7,88.69h2.84v2.84h-2.84zM84.3,88.93h2.84v2.84h-2.84zM88.49,88.82h2.98v2.98h-2.98zM92.15,88.21h2.9v2.9h-2.9zM96.17,88.88h2.67v2.67h-2.67zM100.14,88.23h2.81v2.81h-2.81zM104.42,88.92h2.63v2.63h-2.63zM108.11,88.45h2.83v2.83h-2.83zM113.05,89.04h2.63v2.63h-2.63zM116.72,88.01h2.41v2.41h-2.41zM4.25,92.25h3.49v3.49h-3.49zM8.28,92.28h3.44v3.44h-3.44zM12.17,92.17h3.66v3.66h-3.66zM16.18,92.18h3.65v3.65h-3.65zM20.29,92.29h3.43v3.43h-3.43zM24.16,92.16h3.69v3.69h-3.69zM28.26,92.26h3.49v3.49h-3.49zM32.19,92.19h3.63v3.63h-3.63zM36.27,92.28h3.45v3.45h-3.45zM40.4,92.39h3.21v3.21h-3.21zM44.34,92.32h3.35v3.35h-3.35zM48.41,92.41h3.23v3.23h-3.23zM52.38,92.48h3.15v3.15h-3.15zM56.31,92.42h3.23v3.23h-3.23zM60.37,92.36h3.31v3.31h-3.31zM64.52,92.56h3.05v3.05h-3.05zM68.49,92.35h3.29v3.29h-3.29zM72.26,92.46h3.14v3.14h-3.14zM76.54,92.51h3.04v3.04h-3.04zM80.4,92.57h3.1v3.1h-3.1zM84.3,92.56h3.12v3.12h-3.12zM88.63,92.28h2.95v2.95h-2.95zM92.81,92.82h2.7v2.7h-2.7zM96.75,92.98h2.68v2.68h-2.68zM100.17,92.63h2.82v2.82h-2.82zM105.15,92.16h2.92v2.92h-2.92zM109.09,92.9h2.71v2.71h-2.71zM112.82,93.22h1.89v1.89h-1.89zM0.58,96.58h2.84v2.84h-2.84zM4.19,96.19h3.63v3.63h-3.63zM8.25,96.25h3.51v3.51h-3.51zM12.27,96.27h3.47v3.47h-3.47zM16.36,96.36h3.27v3.27h-3.27zM20.32,96.32h3.35v3.35h-3.35zM24.27,96.27h3.47v3.47h-3.47zM28.33,96.33h3.33v3.33h-3.33zM32.16,96.16h3.68v3.68h-3.68zM36.35,96.35h3.29v3.29h-3.29zM40.29,96.3h3.41v3.41h-3.41zM44.36,96.37h3.25v3.25h-3.25zM48.37,96.34h3.28v3.28h-3.28zM52.25,96.26h3.44v3.44h-3.44zM56.4,96.38h3.15v3.15h-3.15zM60.32,96.29h3.35v3.35h-3.35zM64.49,96.35h3.08v3.08h-3.08zM68.43,96.56h2.97v2.97h-2.97zM72.3,96.27h3.22v3.22h-3.22zM76.71,96.32h3.01v3.01h-3.01zM80.65,96.51h2.97v2.97h-2.97zM84.59,96.89h2.86v2.86h-2.86zM88.69,96.29h2.87v2.87h-2.87zM92.29,96.78h3.03v3.03h-3.03zM96.44,96.85h2.77v2.77h-2.77zM100.08,96.78h2.82v2.82h-2.82zM104.51,96.56h1.93v1.93h-1.93zM36.9,100.9h2.2v2.2h-2.2zM40.87,100.86h2.27v2.27h-2.27zM44.84,100.85h2.31v2.31h-2.31zM48.9,100.89h2.23v2.23h-2.23zM52.95,100.89h2.17v2.17h-2.17zM56.95,100.93h2.13v2.13h-2.13zM60.89,100.9h2.22v2.22h-2.22zM65,100.92h2.1v2.1h-2.1zM68.97,100.86h2.15v2.15h-2.15zM72.88,101.1h1.94v1.94h-1.94zM76.99,101.22h1.94v1.94h-1.94zM81.37,101.24h1.75v1.75h-1.75z"/></g></svg></a>
+  <nav class="nav-links" aria-label="Open X-Simulation">
+    <a href="index.html#contribute" class="v-home" data-i18n="nav.home">Home</a>
+    <a href="portal.html" class="nav-cta"><span data-i18n="nav.portal">Submission</span> ↗</a>
+  </nav>
+</header>
+<!-- Made by backend/format/build.py: change assets/format/*.md or backend/format/page.html, not format.html. -->
+<main>
+  <div class="pre-width">
+    <a class="guide" href="precheck.html" data-i18n="hero.s2">Pre-submission check</a>
+<div class="doc" lang="en" data-doc="en">
+  <nav aria-label="Contents"><strong>Contents</strong><ol><li><a href="#en-levels">Levels</a></li><li><a href="#en-storage">Folders and storage</a></li><li><a href="#en-card">dataset_card.json: about the dataset</a></li><li><a href="#en-robot">episode_metadata.json: robot and control mapping</a></li><li><a href="#en-data">data/: one row per frame</a></li><li><a href="#en-episodes">meta/episodes/: the episode index</a></li><li><a href="#en-camera">Cameras</a></li><li><a href="#en-tactile">Touch and force</a></li><li><a href="#en-templates">Complete templates</a></li><li><a href="#en-check">How the check decides</a></li><li><a href="#en-rules">All rules</a></li></ol><a href="assets/format/oxs-format-v1.0.en.md" download>Markdown ↓</a></nav>
+  <article>
+<h1 id="en-oxs-format-v10-full-standard-and-checks">OXS-Format v1.0: full standard and checks</h1>
+<p>This page has two parts: first the data standard, then every rule of the pre-submission check. For a quick start, the <a href="precheck.html#format">short version</a> is enough.</p>
+<h2 id="en-levels">Levels</h2>
+<p>OXS-Format v1.0 has three levels, each including the one before: Level 0 ⊂ Level 1 ⊂ Level 2. <strong>Every dataset starts at Level 1.</strong></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Level</th>
+<th>For</th>
+<th>Required</th>
+<th>Optional (Level 2)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Level 0: metadata only</strong> <em>(reserved)</em><br>(<code>closed_metadata_only</code>)</td>
+<td>Reserved for a few closed datasets that are only listed; not worked out further</td>
+<td><code>meta/dataset_card.json</code><br><code>meta/episode_metadata.json</code><br><code>meta/tasks.parquet</code> (or <code>.jsonl</code>)</td>
+<td>—</td>
+</tr>
+<tr>
+<td><strong>Level 1: core episodes</strong> <em>(default)</em><br>(<code>core_compliant</code>)</td>
+<td>The <strong>minimum for every dataset</strong> in OXS</td>
+<td>Everything in Level 0 and<br><code>meta/episodes/</code> (episode index)<br><code>data/</code> (sharded Parquet: observations and actions)<br><code>videos/</code> (sharded MP4, if there are images)</td>
+<td>—</td>
+</tr>
+<tr>
+<td><strong>Level 2: full simulation</strong><br>(<code>full_sim_compliant</code>)</td>
+<td>Datasets for replay in other engines, tactile or multimodal pre-training, real-to-sim-to-real (R2S2R) and detailed evaluation</td>
+<td>Everything in Level 1 and at least one extension from the right</td>
+<td>Touch and force (<code>tactile_spec</code>), privileged simulation state (<code>observation.privileged.*</code>), lineage (<code>lineage</code>), annotations (<code>annotations/</code>), external assets for replay and R2S2R (<code>meta/assets/</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p><strong>Terms</strong></p>
+<ul>
+<li><strong>Lineage (<code>lineage</code>)</strong> records which episodes are related: the same motion rendered with another background, a counterfactual instruction, a failure and its correction. It prevents leaks between training and test splits. <strong>Optional, Level 2.</strong></li>
+<li><strong>Annotations (<code>annotations/</code>)</strong> go beyond the one instruction per episode: subtasks over time, boxes or grasp points in the image, dialogues. <strong>Optional, Level 2.</strong></li>
+<li><strong>Privileged state (<code>observation.privileged.*</code>)</strong> is what only the simulator knows and real sensors cannot measure, such as exact object poses and contact pairs. It is kept apart so that policies do not cheat with it. <strong>Optional, Level 2.</strong></li>
+</ul>
+</blockquote>
+<h2 id="en-storage">Folders and storage</h2>
+<p>With one file per episode, hundreds of thousands of episodes become slow to read. OXS-Format v1.0 therefore follows the <strong>sharded storage of LeRobot v3.0 (sharded Parquet and sharded MP4)</strong>: many episodes share a large file, and <code>meta/episodes/</code> says where each one is.</p>
+<pre><code class="language-text">dataset_root/
+├── meta/
+│   ├── dataset_card.json             # [L0 required] who, what, engines and totals
+│   ├── episode_metadata.json         # [L0 required] robot parts, control mapping, cameras and tactile sensors
+│   ├── tasks.parquet                 # [L0 required] tasks and instructions (or tasks.jsonl)
+│   ├── episodes/                     # [L1 required] episode index (lineage, replay and R2S2R fields are L2)
+│   │   └── chunk-000/
+│   │       └── file-000.parquet
+│   ├── annotations/                  # [L2 optional]
+│   │   ├── subtasks.parquet          # subtasks with first and last frame
+│   │   ├── visual_prompts.parquet    # 2D/3D boxes, interaction points, projected paths
+│   │   └── dialogues.parquet         # dialogues and reasoning
+│   └── assets/                       # [L2 optional] links to external assets, never the assets themselves
+│       ├── asset_manifest.json       # URIs and hashes of robot (URDF/USD), scene, 3DGS/mesh
+│       └── sim_physics_params.json   # [R2S2R optional] identified friction, mass, PD gains, delay
+├── data/
+│   └── chunk-000/
+│       ├── file-000.parquet          # [L1 required] states and actions of many episodes (L2: privileged state, touch)
+│       └── ...
+├── videos/
+│   └── observation.images.exterior_front/
+│       └── chunk-000/
+│           └── file-000.mp4          # [L1 required with images] video of many episodes
+└── arrays/                           # [L2 optional] only for fast tactile streams, 16-bit depth, large point clouds
+    └── observation.pointcloud.scene/
+        └── chunk-000/
+            └── file-000.zarr
+</code></pre>
+<h3 id="en-where-each-modality-goes">Where each modality goes</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Modality</th>
+<th>Container</th>
+<th>Encoding</th>
+<th>Aligned by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Robot state and action</strong></td>
+<td>Sharded Parquet</td>
+<td>Snappy / ZSTD</td>
+<td><code>timestamp</code> (seconds) and <code>frame_index</code></td>
+</tr>
+<tr>
+<td><strong>Privileged state (L2)</strong></td>
+<td>Sharded Parquet</td>
+<td>Snappy / ZSTD</td>
+<td>Same rows as the state</td>
+</tr>
+<tr>
+<td><strong>RGB video</strong></td>
+<td>Sharded MP4</td>
+<td>H.264 / H.265 / AV1 (CRF 18–23)</td>
+<td>Time in the shard / <code>frame_index</code></td>
+</tr>
+<tr>
+<td><strong>Optical tactile</strong></td>
+<td>Sharded MP4</td>
+<td>H.264 (lossless or nearly)</td>
+<td>Time in the shard / <code>frame_index</code></td>
+</tr>
+<tr>
+<td><strong>Tactile arrays</strong></td>
+<td>Nested Parquet column / Zarr</td>
+<td>Fixed-size list / Blosc</td>
+<td>Same rows, or a faster clock of its own</td>
+</tr>
+<tr>
+<td><strong>External force and torque</strong></td>
+<td>Sharded Parquet / Zarr</td>
+<td>Snappy (<code>float32</code>) / Blosc</td>
+<td>Same rows, or a faster clock of its own</td>
+</tr>
+<tr>
+<td><strong>Depth, point clouds (L2)</strong></td>
+<td>Zarr / 16-bit video</td>
+<td>Blosc (LZ4 / ZSTD)</td>
+<td>RGB frames of the same camera</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p><strong>About Zarr</strong>: an open, chunked format for large arrays (point clouds, 16-bit depth, 1000 Hz signals), used by <strong>Diffusion Policy, UMI and 3D Diffusion Policy (DP3)</strong>. <strong>Most datasets do not need it</strong>: Parquet and MP4 are enough.</p>
+</blockquote>
+<h2 id="en-card">dataset_card.json: about the dataset</h2>
+<p>This file carries the same information as the forms on <code>open-x-simulation.com</code>. <strong>Physics engine and renderer are listed separately.</strong></p>
+<h3 id="en-fields">Fields</h3>
+<p><a href="#en-stage"><code>stage</code></a> · <a href="#en-access_tier"><code>access_tier</code></a> · <a href="#en-domain_categories"><code>domain_categories</code></a> · <a href="#en-embodiment_types"><code>embodiment_types</code></a> · <a href="#en-generation_sources"><code>generation_sources</code></a> · <a href="#en-modalities_present"><code>modalities_present</code></a></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>schema_version</code></td>
+<td>String</td>
+<td>yes</td>
+<td>Always <code>"OXS-Format-v1.0"</code></td>
+</tr>
+<tr>
+<td><code>dataset_id</code></td>
+<td>String</td>
+<td>yes</td>
+<td>Unique ID: <code>{affiliation_slug}/{dataset_slug}</code></td>
+</tr>
+<tr>
+<td><code>submission_id</code></td>
+<td>String</td>
+<td>no</td>
+<td>Submission number on the OXS site</td>
+</tr>
+<tr>
+<td><code>display_name</code></td>
+<td>String</td>
+<td>yes</td>
+<td>Name of the dataset</td>
+</tr>
+<tr>
+<td><code>affiliation</code></td>
+<td>String</td>
+<td>yes</td>
+<td>Institution, lab or company</td>
+</tr>
+<tr>
+<td><code>contact_email</code></td>
+<td>String</td>
+<td>yes</td>
+<td>Maintainer's e-mail</td>
+</tr>
+<tr>
+<td><code>submitter_account</code></td>
+<td>String</td>
+<td>no</td>
+<td>Submitting account, such as <code>"GitHub · lishanyqy"</code></td>
+</tr>
+<tr>
+<td><code>authors</code></td>
+<td>Array[Object]</td>
+<td>yes</td>
+<td>1 to 5 authors, each <code>{name, email, openreview_id}</code></td>
+</tr>
+<tr>
+<td><code>filed_at</code> / <code>updated_at</code></td>
+<td>String</td>
+<td>yes</td>
+<td>First submission and last update (ISO 8601)</td>
+</tr>
+<tr>
+<td><code>license</code></td>
+<td>String</td>
+<td>yes</td>
+<td>SPDX identifier, such as <code>"Apache-2.0"</code>, <code>"CC-BY-4.0"</code>, or <code>"Proprietary"</code></td>
+</tr>
+<tr>
+<td><code>physics_simulators</code></td>
+<td>Array[Object]</td>
+<td>yes</td>
+<td>Physics engines, such as <code>[{"name": "MuJoCo", "version": "3.2.0"}]</code></td>
+</tr>
+<tr>
+<td><code>render_engines</code></td>
+<td>Array[Object]</td>
+<td>yes</td>
+<td>Renderers, such as <code>[{"name": "Isaac Sim", "version": "5.1"}]</code></td>
+</tr>
+<tr>
+<td><code>compliance_level</code></td>
+<td>String</td>
+<td>yes</td>
+<td><code>"level_1"</code> (default) or <code>"level_2"</code> (<code>"level_0"</code> is reserved)</td>
+</tr>
+<tr>
+<td><code>statistics</code></td>
+<td>Object</td>
+<td>yes</td>
+<td><code>{total_episodes, total_frames, total_duration_hours, success_rate, modalities_present}</code></td>
+</tr>
+<tr>
+<td><code>sim2real_benchmark</code></td>
+<td>Object</td>
+<td>no</td>
+<td><strong>[R2S2R]</strong> summary of a test on real robots (hardware, zero-shot and fine-tuned success rate, notes)</td>
+</tr>
+<tr>
+<td><code>extensions</code></td>
+<td>Object</td>
+<td>no</td>
+<td>Your own additional fields</td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="en-stage">stage</h4>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>stage</code></td>
+<td>String</td>
+<td>yes</td>
+<td><code>"1_eoi"</code>, <code>"2_schema_check"</code>, <code>"3_verified"</code>, <code>"deprecated"</code></td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="en-access_tier">access_tier</h4>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>access_tier</code></td>
+<td>String</td>
+<td>yes</td>
+<td><code>"open"</code>, <code>"gated"</code>, <code>"closed_metadata_only"</code>, <code>"commercial_api"</code></td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="en-domain_categories">domain_categories</h4>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>domain_categories</code></td>
+<td>Array[String]</td>
+<td>yes</td>
+<td><code>"manipulation"</code>, <code>"locomanipulation"</code>, <code>"humanoid"</code>, <code>"dexterous"</code>, <code>"tactile"</code>, <code>"locomotion"</code>, <code>"navigation"</code>, <code>"real2sim"</code>, <code>"ego2sim"</code></td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="en-embodiment_types">embodiment_types</h4>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>embodiment_types</code></td>
+<td>Array[String]</td>
+<td>yes</td>
+<td><code>"single_arm"</code>, <code>"bimanual_arm"</code>, <code>"humanoid"</code>, <code>"mobile_manipulator"</code>, <code>"dexterous_hand"</code>, <code>"quadruped"</code></td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="en-generation_sources">generation_sources</h4>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>generation_sources</code></td>
+<td>Array[String]</td>
+<td>yes</td>
+<td><code>"teleop"</code>, <code>"rl_policy"</code>, <code>"motion_planning"</code>, <code>"agent"</code>, <code>"real2sim"</code>, <code>"ego2sim"</code>, <code>"retargeted_human"</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="en-modalities_present">modalities_present</h3>
+<p>The field is <code>statistics.modalities_present</code>.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Value</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Vision</strong></td>
+<td><code>rgb</code> / <code>depth</code> / <code>pointcloud</code> / <code>segmentation</code></td>
+<td>Colour video / depth images / 3D point clouds / segmentation masks</td>
+</tr>
+<tr>
+<td><strong>Robot state</strong></td>
+<td><code>joint_pos</code> / <code>joint_vel</code> / <code>joint_torque</code></td>
+<td>Joint position / velocity / internal torque</td>
+</tr>
+<tr>
+<td></td>
+<td><code>ee_pose</code> / <code>ee_vel</code></td>
+<td>End-effector 6D pose / velocity</td>
+</tr>
+<tr>
+<td></td>
+<td><code>base_vel</code> / <code>root_pose</code></td>
+<td>Velocity of the mobile base / world pose of the floating base</td>
+</tr>
+<tr>
+<td></td>
+<td><code>imu</code> / <code>foot_contact</code></td>
+<td>Inertial unit (quaternion, angular velocity, acceleration) / foot contact</td>
+</tr>
+<tr>
+<td><strong>Touch and force</strong></td>
+<td><code>optical_tactile</code></td>
+<td>Optical tactile images (GelSight, DIGIT, TacTip)</td>
+</tr>
+<tr>
+<td></td>
+<td><code>array_tactile</code></td>
+<td>Pressure arrays (uSkin, Paxini, Sharpa)</td>
+</tr>
+<tr>
+<td></td>
+<td><code>force_torque</code></td>
+<td>External contact force or wrench (wrist F/T, 3-axis fingertip force, simulated contact force)</td>
+</tr>
+<tr>
+<td><strong>Simulation and labels</strong></td>
+<td><code>privileged_objects</code> / <code>privileged_contacts</code></td>
+<td>Exact object poses and velocities / exact contact pairs</td>
+</tr>
+<tr>
+<td></td>
+<td><code>subtasks</code> / <code>visual_prompts</code> / <code>dialogues</code></td>
+<td>Subtasks / 2D and 3D visual prompts / dialogues</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="en-robot">episode_metadata.json: robot and control mapping</h2>
+<p>Compatible with RoboSandbox_API v2.0. <code>robot_spec</code> describes the hardware, <code>control_mapping</code> the recorded columns.</p>
+<h3 id="en-standard-part-names-part">Standard part names (<code>part</code>)</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Kind</th>
+<th><code>part</code></th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Arm</strong></td>
+<td><code>arm</code>, <code>left_arm</code>, <code>right_arm</code></td>
+<td>Serial arm with 6 or 7 DoF</td>
+</tr>
+<tr>
+<td><strong>Gripper</strong></td>
+<td><code>gripper</code>, <code>left_gripper</code>, <code>right_gripper</code></td>
+<td>Parallel or linkage gripper (<code>joint_dim</code> and <code>control_dim</code> are separate)</td>
+</tr>
+<tr>
+<td><strong>Dexterous hand</strong></td>
+<td><code>hand</code>, <code>left_hand</code>, <code>right_hand</code></td>
+<td>Multi-finger hand (LinkerHand L20, Shadow Hand, Inspire Hand)</td>
+</tr>
+<tr>
+<td><strong>Torso, head, lift</strong></td>
+<td><code>torso</code>, <code>waist</code>, <code>pelvis</code>, <code>head</code>, <code>neck</code>, <code>lift</code></td>
+<td>Torso, waist, <strong>pelvis (centre of a humanoid's floating base)</strong>, head and <strong>lift column</strong></td>
+</tr>
+<tr>
+<td><strong>Legs, base</strong></td>
+<td><code>left_leg</code>, <code>right_leg</code>, <code>base</code></td>
+<td>Legs or wheeled base</td>
+</tr>
+<tr>
+<td><strong>Human motion</strong></td>
+<td><code>human_body</code>, <code>human_left_hand</code>, <code>human_right_hand</code></td>
+<td>Motion-capture skeleton for Ego2Sim or paired human data</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="en-why-joint_dim-and-control_dim-can-differ">Why <code>joint_dim</code> and <code>control_dim</code> can differ</h3>
+<ul>
+<li><strong><code>joint_dim</code></strong> is how many state values the part has or reports: 2 for a gripper with two fingers, 20 for an underactuated hand with 20 joints, 7 for the world pose of a pelvis.</li>
+<li><strong><code>control_dim</code></strong> is how many independent commands it takes: 1 for that gripper, 16 for that hand with 16 motors, 0 for the pelvis, which cannot be driven directly.</li>
+</ul>
+<h3 id="en-how-parts-and-control_mapping-fit-together">How <code>parts</code> and <code>control_mapping</code> fit together</h3>
+<ol>
+<li><strong>One part, many columns.</strong> <code>robot_spec.parts</code> lists each part once. <code>control_mapping</code> lists what was recorded; one part can have several entries, such as <code>joint_pos</code> and <code>ee_pose</code>.</li>
+<li><strong>Complete on both sides.</strong> Every <code>part</code> in <code>control_mapping</code> is declared in <code>robot_spec.parts</code>, and every declared part has at least one entry in <code>control_mapping</code>.</li>
+<li><strong>Paths without a prefix.</strong> <code>control_mapping[].path</code> is <strong><code>{part}.{field}</code></strong>, never with <code>action.</code> or <code>observation.state.</code> in front:<ul>
+<li>with <code>in_state: true</code> it stands for the column <strong><code>observation.state.{path}</code></strong>;</li>
+<li>with <code>in_action: true</code> it stands for the column <strong><code>action.{path}</code></strong>.</li>
+</ul>
+</li>
+<li><strong>Split when the sizes differ.</strong> If state and action have different sizes (gripper: 2 and 1; hand: 20 and 16), write two entries, one with <code>in_state: true, in_action: false</code> and one with <code>in_state: false, in_action: true</code>, each with its own <code>dim</code>.</li>
+</ol>
+<h2 id="en-data">data/: one row per frame</h2>
+<h3 id="en-physical-conventions">Physical conventions</h3>
+<ol>
+<li><strong>Right-handed axes</strong>: +X forward, +Y left, +Z up.</li>
+<li><strong>SI units</strong>: metres (m), radians (rad), newtons (N), newton metres (N·m).</li>
+<li><strong>Quaternions</strong> are always <code>[qw, qx, qy, qz]</code> (<code>wxyz</code>), never <code>xyzw</code>. Convert them when you export.</li>
+<li><strong>Grippers</strong>: with the unit <code>"normalized"</code>, 1.0 is fully open and 0.0 fully closed.</li>
+</ol>
+<h3 id="en-column-names">Column names</h3>
+<pre><code class="language-text"># 1. Time and index (L1 required)
+episode_index                                     # int64
+frame_index                                       # int64
+timestamp                                         # float64 (seconds from the start of the episode)
+
+# 2. Robot state (L1 required, visible to the policy; from control_mapping[in_state=true])
+observation.state.{part}.{field}                  # e.g. observation.state.left_arm.joint_pos (float32[7])
+                                                  # e.g. observation.state.pelvis.root_pose (float32[7])
+
+# 3. Actions (L1 required; from control_mapping[in_action=true])
+action.{part}.{field}                             # e.g. action.left_arm.ee_pose (float32[7])
+
+# 4. Privileged state (L2 optional; hide it in training if needed)
+observation.privileged.objects.{obj_id}.pose      # float32[7] (6D pose of the object)
+observation.privileged.objects.{obj_id}.vel       # float32[6] (linear and angular velocity)
+observation.privileged.contact_labels             # list&lt;struct{body_a, body_b, force_norm}&gt;
+
+# 5. Reward and end of episode (L1 recommended)
+next.reward_source                                # float32 (reward of the source environment)
+next.done                                         # bool
+next.is_success_step                              # bool
+</code></pre>
+<p>For models with action chunks (ACT, Diffusion Policy), record one action per frame at a constant rate. Chunks of K steps are put together with a sliding window later.</p>
+<h2 id="en-episodes">meta/episodes/: the episode index</h2>
+<h3 id="en-fields_1">Fields</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Level</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>episode_index</code></td>
+<td><strong>L1 required</strong></td>
+<td>Number of the episode, counting from 0</td>
+</tr>
+<tr>
+<td><code>task_index</code></td>
+<td><strong>L1 required</strong></td>
+<td>Number of the task in <code>meta/tasks.parquet</code></td>
+</tr>
+<tr>
+<td><code>length</code></td>
+<td><strong>L1 required</strong></td>
+<td>Number of frames</td>
+</tr>
+<tr>
+<td><code>split</code></td>
+<td><strong>L1 required</strong></td>
+<td><code>train</code> / <code>val</code> / <code>test</code></td>
+</tr>
+<tr>
+<td><code>videos/{camera folder}/chunk_index</code>, <code>file_index</code></td>
+<td><strong>required with video</strong></td>
+<td>The MP4 shard that holds this episode, e.g. <code>videos/observation.images.exterior_front/file_index</code></td>
+</tr>
+<tr>
+<td><code>videos/{camera folder}/from_timestamp</code>, <code>to_timestamp</code></td>
+<td><strong>required with video</strong></td>
+<td>Start and end in that MP4, in seconds; the end is not included</td>
+</tr>
+<tr>
+<td><code>dataset_from_index</code>, <code>dataset_to_index</code></td>
+<td>L1 recommended</td>
+<td>First and last row of the episode among all rows of <code>data/</code>; the end is not included</td>
+</tr>
+<tr>
+<td><code>generation_source</code></td>
+<td>L1 recommended</td>
+<td><code>teleop</code> / <code>rl_policy</code> / <code>motion_planning</code> / <code>real2sim</code> / <code>ego2sim</code> and so on</td>
+</tr>
+<tr>
+<td><code>verification.source_success</code></td>
+<td>L1 recommended</td>
+<td>Whether the episode succeeded, as recorded by the source environment</td>
+</tr>
+<tr>
+<td><code>eval_split_role</code></td>
+<td>L2 optional</td>
+<td><code>in_distribution</code> / <code>ood_visual</code> / <code>ood_object</code> / <code>zero_shot</code></td>
+</tr>
+<tr>
+<td><code>controller_id</code></td>
+<td>L2 optional</td>
+<td>Low-level controller, such as <code>osc_pose_v2</code> or <code>wbc_pd_v3</code></td>
+</tr>
+<tr>
+<td><code>sim_repro.seed</code> / <code>scene_id</code> / <code>asset_manifest</code></td>
+<td>L2 optional</td>
+<td>To reproduce the simulation: random seed, scene, path of the asset list</td>
+</tr>
+<tr>
+<td><code>real_source.*</code></td>
+<td>L2 optional</td>
+<td><strong>[R2S2R]</strong> real source dataset, source episode and reconstruction error</td>
+</tr>
+<tr>
+<td><code>lineage.pair_group_id</code></td>
+<td>L2 optional</td>
+<td>Related episodes share this ID and belong in the same split</td>
+</tr>
+<tr>
+<td><code>lineage.variant_type</code></td>
+<td>L2 optional</td>
+<td><code>primary</code> / <code>domain_randomized</code> / <code>counterfactual</code> / <code>failure</code> / <code>failure_recovery</code> / <code>human_paired</code></td>
+</tr>
+<tr>
+<td><code>lineage.parent_episode_index</code></td>
+<td>L2 optional</td>
+<td>The episode this one was derived from</td>
+</tr>
+<tr>
+<td><code>verification.return_source</code></td>
+<td>L2 optional</td>
+<td>Total reward in the source environment</td>
+</tr>
+<tr>
+<td><code>verification.replay_verified</code> / <code>replay_engine</code></td>
+<td>L2 optional</td>
+<td>Whether a replay in an independent simulator succeeded, and in which version</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="en-camera">Cameras</h2>
+<p>You choose the <code>camera_id</code>; it is also the name of the folder under <code>videos/</code>. Telling names such as <code>exterior_front</code> or <code>wrist_left</code> are best. Fields of <code>camera_spec.{camera_id}</code>:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>view_type</code></td>
+<td><code>String</code></td>
+<td><strong>yes</strong></td>
+<td><code>"exterior"</code> (third person), <code>"wrist"</code> (on the hand), <code>"ego"</code> (head, first person), <code>"body"</code> (torso or base), <code>"other"</code></td>
+</tr>
+<tr>
+<td><code>mount_part</code></td>
+<td><code>String</code></td>
+<td><strong>yes</strong></td>
+<td>Where it is mounted, one of the <a href="#en-robot">standard part names</a>; <code>"env"</code> for a fixed external camera</td>
+</tr>
+<tr>
+<td><code>resolution</code></td>
+<td><code>Array[Int]</code></td>
+<td><strong>yes</strong></td>
+<td><code>[H, W]</code>, height first</td>
+</tr>
+<tr>
+<td><code>fps</code></td>
+<td><code>Number</code></td>
+<td><strong>yes</strong></td>
+<td>Frames per second</td>
+</tr>
+<tr>
+<td><code>mount_link</code></td>
+<td><code>String</code></td>
+<td>sometimes</td>
+<td>Exact link name in your URDF, MJCF or USD (<code>"world"</code> or <code>"env"</code> for a fixed camera). <strong>Only needed with static <code>extrinsics</code> or to attach the camera in a simulator</strong></td>
+</tr>
+<tr>
+<td><code>intrinsics</code></td>
+<td><code>Array[Array[Float]]</code></td>
+<td>recommended</td>
+<td>3 × 3 matrix <code>[[fx, 0, cx], [0, fy, cy], [0, 0, 1]]</code></td>
+</tr>
+<tr>
+<td><code>extrinsics</code></td>
+<td><code>Array[Array[Float]]</code></td>
+<td>no</td>
+<td>4 × 4 transform relative to <code>mount_link</code>. For a camera that moves on its own, record <code>observation.camera_pose.{camera_id}</code> in Parquet instead</td>
+</tr>
+<tr>
+<td><code>depth_scale</code></td>
+<td><code>Float</code></td>
+<td>with depth</td>
+<td>Factor from pixel value to metres, such as <code>0.001</code> for 1 mm</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="en-camera-poses-extrinsics">Camera poses (<code>extrinsics</code>)</h3>
+<ol>
+<li><strong>Direction</strong>: <strong><code>camera_to_mount</code></strong>, the pose of the camera in the frame of <code>mount_link</code> or <code>world</code>.</li>
+<li><strong>Camera axes</strong>: <strong>OpenCV</strong>, +X right, +Y down, +Z forward along the lens.</li>
+<li><strong>Converting</strong>:<ul>
+<li>From <strong>Isaac Sim, Isaac Lab, MuJoCo or PyBullet</strong> with OpenGL axes (+X right, +Y up, −Z forward), multiply the 4 × 4 matrix on the right: <code>T_opencv = T_opengl · diag(1, -1, -1, 1)</code>.</li>
+<li>In <strong>Isaac Sim</strong> you can also ask for the pose directly with <code>camera.get_world_pose(camera_axes="ros")</code>. In Python scripts, <code>scipy.spatial.transform.Rotation</code> or <code>pytransform3d</code> help to build and check the matrices.</li>
+</ul>
+</li>
+</ol>
+<h2 id="en-tactile">Touch and force</h2>
+<h3 id="en-what-belongs-here">What belongs here</h3>
+<ul>
+<li><strong>Internal joint torque (<code>joint_torque</code>)</strong>, from motor current or joint sensors, is <strong>robot state</strong>: <code>observation.state.{part}.joint_torque</code>.</li>
+<li><strong>External contact force or wrench</strong> (wrist F/T, fingertip force, simulated contact force) belongs in <strong><code>tactile_spec</code> with <code>type: "state"</code></strong>, as in Open-X-Tactile.</li>
+</ul>
+<h4 id="en-fields-of-tactile_specsensor_id">Fields of <code>tactile_spec.{sensor_id}</code></h4>
+<p>You choose the <code>sensor_id</code>, such as <code>gelsight_left_finger</code> or <code>wrist_ft_left</code>.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>type</code></td>
+<td><code>String</code></td>
+<td><strong>yes</strong></td>
+<td><code>"image"</code> (optical), <code>"array"</code> (pressure array), <code>"state"</code> (external force or torque)</td>
+</tr>
+<tr>
+<td><code>sensor_model_id</code></td>
+<td><code>String</code></td>
+<td><strong>yes</strong></td>
+<td>Sensor model as in Open-X-Tactile, such as <code>"gelsight_mini"</code>, <code>"ati_axia80_m20"</code>, <code>"sharpa_tacmap_sim"</code></td>
+</tr>
+<tr>
+<td><code>mount_part</code></td>
+<td><code>String</code></td>
+<td><strong>yes</strong></td>
+<td>Where it is mounted, one of the <a href="#en-robot">standard part names</a></td>
+</tr>
+<tr>
+<td><code>mount_link</code></td>
+<td><code>String</code></td>
+<td>no</td>
+<td>Exact link name in your URDF or MJCF</td>
+</tr>
+<tr>
+<td><code>resolution</code> / <code>fps</code></td>
+<td><code>Array[Int]</code> / <code>Number</code></td>
+<td>for <code>image</code></td>
+<td><code>[H, W]</code> and frames per second</td>
+</tr>
+<tr>
+<td><code>reference_image</code></td>
+<td><code>String</code></td>
+<td>recommended</td>
+<td>For <code>image</code>: path of a picture without contact</td>
+</tr>
+<tr>
+<td><code>shape</code></td>
+<td><code>Array[Int]</code></td>
+<td>for <code>array</code>, <code>state</code></td>
+<td>Shape of one sample: <code>[H, W, 1]</code>, <code>[N_taxels, 3]</code>, <code>[6]</code> or <code>[1]</code></td>
+</tr>
+<tr>
+<td><code>taxel_layout</code></td>
+<td><code>String</code></td>
+<td>no</td>
+<td>For <code>array</code>: file with position and normal of each taxel</td>
+</tr>
+<tr>
+<td><code>reference_link</code> / <code>unit</code></td>
+<td><code>String</code></td>
+<td>for <code>state</code></td>
+<td>Frame and unit of the force, such as <code>"N_Nm"</code> or <code>"N"</code></td>
+</tr>
+<tr>
+<td><code>sampling_hz</code></td>
+<td><code>Number</code></td>
+<td>recommended</td>
+<td>Original sampling rate, such as <code>500</code></td>
+</tr>
+<tr>
+<td><code>storage_mode</code></td>
+<td><code>String</code></td>
+<td>for fast sensors</td>
+<td>If the sensor is faster than the control rate: <code>"parquet_downsampled"</code> or <code>"zarr_high_freq"</code></td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="en-the-three-types">The three types</h4>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th><code>type</code></th>
+<th>Shape</th>
+<th>Example <code>sensor_model_id</code></th>
+<th>Extra field</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>image</code></strong></td>
+<td><code>[H, W, 3]</code></td>
+<td><code>gelsight_mini</code>, <code>digit</code>, <code>tactip</code>, <code>xense_wedge_r15</code></td>
+<td><code>reference_image</code></td>
+</tr>
+<tr>
+<td><strong><code>array</code></strong></td>
+<td><code>[H, W, 1]</code> or <code>[N_taxels, 3]</code></td>
+<td><code>uskin_curved_hand</code>, <code>flexitac_12x32</code>, <code>paxini</code>, <code>sharpa_tacmap_sim</code></td>
+<td><code>taxel_layout</code></td>
+</tr>
+<tr>
+<td><strong><code>state</code></strong></td>
+<td><code>[6]</code> or <code>[1]</code></td>
+<td><code>ati_axia80_m20</code>, <code>xarm_wrist_ft</code>, <code>isaac_physx_contact_force</code></td>
+<td><code>reference_link</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="en-sensors-faster-than-the-control-rate">Sensors faster than the control rate</h3>
+<p>If touch or force is sampled faster (say 500 Hz) than control and video (say 30 Hz), choose one of two ways and name it in <code>storage_mode</code>:</p>
+<ol>
+<li><strong><code>parquet_downsampled</code></strong>: aggregate or take the nearest sample for each frame and store it in Parquet.</li>
+<li><strong><code>zarr_high_freq</code></strong>: keep the original stream in <code>arrays/.../file-*.zarr</code>, with nanosecond timestamps that can be aligned with the main clock.</li>
+</ol>
+<h2 id="en-templates">Complete templates</h2>
+<p>Copy and adapt them. Template C has depth images and separate Zarr streams; for these there is no token yet, see <a href="#en-limits">data the check cannot finish</a>.</p>
+<details>
+<summary>Template A: Manipulation + Tactile</summary>
+<h4><code>meta/dataset_card.json</code></h4>
+<pre><code>{
+  &quot;schema_version&quot;: &quot;OXS-Format-v1.0&quot;,
+  &quot;dataset_id&quot;: &quot;PartnerLab/bimanual_tactile_assembly&quot;,
+  &quot;submission_id&quot;: &quot;oxs-2026-0042&quot;,
+  &quot;display_name&quot;: &quot;Bimanual Tactile Peg-in-Hole Simulation Dataset&quot;,
+  &quot;stage&quot;: &quot;1_eoi&quot;,
+  &quot;affiliation&quot;: &quot;Partner Robotics Lab&quot;,
+  &quot;contact_email&quot;: &quot;lead@partnerlab.edu&quot;,
+  &quot;submitter_account&quot;: &quot;GitHub · partner_dev&quot;,
+  &quot;authors&quot;: [
+    {&quot;name&quot;: &quot;Alice Chen&quot;, &quot;email&quot;: &quot;alice@partnerlab.edu&quot;, &quot;openreview_id&quot;: &quot;~Alice_Chen1&quot;},
+    {&quot;name&quot;: &quot;Bob Li&quot;, &quot;email&quot;: &quot;bob@partnerlab.edu&quot;, &quot;openreview_id&quot;: &quot;~Bob_Li1&quot;}
+  ],
+  &quot;filed_at&quot;: &quot;2026-12-20T10:00:00Z&quot;,
+  &quot;updated_at&quot;: &quot;2026-12-24T12:00:00Z&quot;,
+  &quot;access_tier&quot;: &quot;open&quot;,
+  &quot;license&quot;: &quot;Apache-2.0&quot;,
+  &quot;physics_simulators&quot;: [{&quot;name&quot;: &quot;Isaac Sim&quot;, &quot;version&quot;: &quot;5.1&quot;}],
+  &quot;render_engines&quot;: [{&quot;name&quot;: &quot;Isaac Sim&quot;, &quot;version&quot;: &quot;5.1&quot;}],
+  &quot;domain_categories&quot;: [&quot;manipulation&quot;, &quot;tactile&quot;],
+  &quot;embodiment_types&quot;: [&quot;bimanual_arm&quot;],
+  &quot;generation_sources&quot;: [&quot;teleop&quot;, &quot;rl_policy&quot;],
+  &quot;compliance_level&quot;: &quot;level_2&quot;,
+  &quot;statistics&quot;: {
+    &quot;total_episodes&quot;: 1200,
+    &quot;total_frames&quot;: 360000,
+    &quot;total_duration_hours&quot;: 3.33,
+    &quot;success_rate&quot;: 0.91,
+    &quot;modalities_present&quot;: [&quot;rgb&quot;, &quot;optical_tactile&quot;, &quot;force_torque&quot;, &quot;joint_pos&quot;, &quot;ee_pose&quot;]
+  }
+}
+</code></pre>
+<h4><code>meta/episode_metadata.json</code></h4>
+<pre><code>{
+  &quot;robot_spec&quot;: {
+    &quot;robot_name&quot;: &quot;dual_franka_panda_gelsight&quot;,
+    &quot;parts&quot;: {
+      &quot;left_arm&quot;:      { &quot;joint_dim&quot;: 7, &quot;control_dim&quot;: 7 },
+      &quot;left_gripper&quot;:  { &quot;joint_dim&quot;: 2, &quot;control_dim&quot;: 1 },
+      &quot;right_arm&quot;:     { &quot;joint_dim&quot;: 7, &quot;control_dim&quot;: 7 },
+      &quot;right_gripper&quot;: { &quot;joint_dim&quot;: 2, &quot;control_dim&quot;: 1 }
+    }
+  },
+  &quot;control_mapping&quot;: [
+    {
+      &quot;path&quot;: &quot;left_arm.joint_pos&quot;,
+      &quot;part&quot;: &quot;left_arm&quot;,
+      &quot;field&quot;: &quot;joint_pos&quot;,
+      &quot;dim&quot;: 7,
+      &quot;in_state&quot;: true,
+      &quot;in_action&quot;: false,
+      &quot;joints&quot;: [&quot;left_panda_joint1&quot;, &quot;left_panda_joint2&quot;, &quot;left_panda_joint3&quot;, &quot;left_panda_joint4&quot;, &quot;left_panda_joint5&quot;, &quot;left_panda_joint6&quot;, &quot;left_panda_joint7&quot;],
+      &quot;unit&quot;: &quot;rad&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    },
+    {
+      &quot;path&quot;: &quot;left_arm.ee_pose&quot;,
+      &quot;part&quot;: &quot;left_arm&quot;,
+      &quot;field&quot;: &quot;ee_pose&quot;,
+      &quot;dim&quot;: 7,
+      &quot;in_state&quot;: true,
+      &quot;in_action&quot;: true,
+      &quot;reference_link&quot;: &quot;base_link&quot;,
+      &quot;unit&quot;: &quot;m_wxyz&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    },
+    {
+      &quot;path&quot;: &quot;left_gripper.joint_pos&quot;,
+      &quot;part&quot;: &quot;left_gripper&quot;,
+      &quot;field&quot;: &quot;joint_pos&quot;,
+      &quot;dim&quot;: 2,
+      &quot;in_state&quot;: true,
+      &quot;in_action&quot;: false,
+      &quot;joints&quot;: [&quot;left_panda_finger_joint1&quot;, &quot;left_panda_finger_joint2&quot;],
+      &quot;unit&quot;: &quot;m&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    },
+    {
+      &quot;path&quot;: &quot;left_gripper.gripper_pos&quot;,
+      &quot;part&quot;: &quot;left_gripper&quot;,
+      &quot;field&quot;: &quot;gripper_pos&quot;,
+      &quot;dim&quot;: 1,
+      &quot;in_state&quot;: false,
+      &quot;in_action&quot;: true,
+      &quot;joints&quot;: [&quot;left_panda_finger_joint1&quot;, &quot;left_panda_finger_joint2&quot;],
+      &quot;unit&quot;: &quot;normalized&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    },
+    {
+      &quot;path&quot;: &quot;right_arm.joint_pos&quot;,
+      &quot;part&quot;: &quot;right_arm&quot;,
+      &quot;field&quot;: &quot;joint_pos&quot;,
+      &quot;dim&quot;: 7,
+      &quot;in_state&quot;: true,
+      &quot;in_action&quot;: false,
+      &quot;joints&quot;: [&quot;right_panda_joint1&quot;, &quot;right_panda_joint2&quot;, &quot;right_panda_joint3&quot;, &quot;right_panda_joint4&quot;, &quot;right_panda_joint5&quot;, &quot;right_panda_joint6&quot;, &quot;right_panda_joint7&quot;],
+      &quot;unit&quot;: &quot;rad&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    },
+    {
+      &quot;path&quot;: &quot;right_arm.ee_pose&quot;,
+      &quot;part&quot;: &quot;right_arm&quot;,
+      &quot;field&quot;: &quot;ee_pose&quot;,
+      &quot;dim&quot;: 7,
+      &quot;in_state&quot;: true,
+      &quot;in_action&quot;: true,
+      &quot;reference_link&quot;: &quot;base_link&quot;,
+      &quot;unit&quot;: &quot;m_wxyz&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    },
+    {
+      &quot;path&quot;: &quot;right_gripper.joint_pos&quot;,
+      &quot;part&quot;: &quot;right_gripper&quot;,
+      &quot;field&quot;: &quot;joint_pos&quot;,
+      &quot;dim&quot;: 2,
+      &quot;in_state&quot;: true,
+      &quot;in_action&quot;: false,
+      &quot;joints&quot;: [&quot;right_panda_finger_joint1&quot;, &quot;right_panda_finger_joint2&quot;],
+      &quot;unit&quot;: &quot;m&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    },
+    {
+      &quot;path&quot;: &quot;right_gripper.gripper_pos&quot;,
+      &quot;part&quot;: &quot;right_gripper&quot;,
+      &quot;field&quot;: &quot;gripper_pos&quot;,
+      &quot;dim&quot;: 1,
+      &quot;in_state&quot;: false,
+      &quot;in_action&quot;: true,
+      &quot;joints&quot;: [&quot;right_panda_finger_joint1&quot;, &quot;right_panda_finger_joint2&quot;],
+      &quot;unit&quot;: &quot;normalized&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    }
+  ],
+  &quot;camera_spec&quot;: {
+    &quot;exterior_front&quot;: {
+      &quot;view_type&quot;: &quot;exterior&quot;,
+      &quot;mount_part&quot;: &quot;env&quot;,
+      &quot;mount_link&quot;: &quot;world&quot;,
+      &quot;resolution&quot;: [480, 640],
+      &quot;fps&quot;: 30,
+      &quot;intrinsics&quot;: [[615.0, 0.0, 320.0], [0.0, 615.0, 240.0], [0.0, 0.0, 1.0]]
+    },
+    &quot;wrist_left&quot;: {
+      &quot;view_type&quot;: &quot;wrist&quot;,
+      &quot;mount_part&quot;: &quot;left_arm&quot;,
+      &quot;mount_link&quot;: &quot;left_hand_link&quot;,
+      &quot;resolution&quot;: [240, 320],
+      &quot;fps&quot;: 30
+    },
+    &quot;wrist_right&quot;: {
+      &quot;view_type&quot;: &quot;wrist&quot;,
+      &quot;mount_part&quot;: &quot;right_arm&quot;,
+      &quot;mount_link&quot;: &quot;right_hand_link&quot;,
+      &quot;resolution&quot;: [240, 320],
+      &quot;fps&quot;: 30
+    }
+  },
+  &quot;tactile_spec&quot;: {
+    &quot;gelsight_left_finger&quot;: {
+      &quot;type&quot;: &quot;image&quot;,
+      &quot;sensor_model_id&quot;: &quot;gelsight_mini&quot;,
+      &quot;mount_part&quot;: &quot;left_gripper&quot;,
+      &quot;mount_link&quot;: &quot;left_finger_pad&quot;,
+      &quot;resolution&quot;: [240, 320],
+      &quot;fps&quot;: 30,
+      &quot;reference_image&quot;: &quot;meta/tactile_refs/gelsight_left_ref.png&quot;
+    },
+    &quot;gelsight_right_finger&quot;: {
+      &quot;type&quot;: &quot;image&quot;,
+      &quot;sensor_model_id&quot;: &quot;gelsight_mini&quot;,
+      &quot;mount_part&quot;: &quot;right_gripper&quot;,
+      &quot;mount_link&quot;: &quot;right_finger_pad&quot;,
+      &quot;resolution&quot;: [240, 320],
+      &quot;fps&quot;: 30,
+      &quot;reference_image&quot;: &quot;meta/tactile_refs/gelsight_right_ref.png&quot;
+    },
+    &quot;wrist_ft_left&quot;: {
+      &quot;type&quot;: &quot;state&quot;,
+      &quot;sensor_model_id&quot;: &quot;ati_axia80_m20&quot;,
+      &quot;mount_part&quot;: &quot;left_arm&quot;,
+      &quot;mount_link&quot;: &quot;left_wrist_link&quot;,
+      &quot;reference_link&quot;: &quot;left_wrist_link&quot;,
+      &quot;shape&quot;: [6],
+      &quot;unit&quot;: &quot;N_Nm&quot;,
+      &quot;sampling_hz&quot;: 500,
+      &quot;storage_mode&quot;: &quot;parquet_downsampled&quot;
+    },
+    &quot;wrist_ft_right&quot;: {
+      &quot;type&quot;: &quot;state&quot;,
+      &quot;sensor_model_id&quot;: &quot;ati_axia80_m20&quot;,
+      &quot;mount_part&quot;: &quot;right_arm&quot;,
+      &quot;mount_link&quot;: &quot;right_wrist_link&quot;,
+      &quot;reference_link&quot;: &quot;right_wrist_link&quot;,
+      &quot;shape&quot;: [6],
+      &quot;unit&quot;: &quot;N_Nm&quot;,
+      &quot;sampling_hz&quot;: 500,
+      &quot;storage_mode&quot;: &quot;parquet_downsampled&quot;
+    }
+  }
+}
+</code></pre>
+<h4><code>meta/tasks.parquet, meta/episodes/</code></h4>
+<pre><code>// meta/tasks.parquet
+{&quot;task_index&quot;: 0, &quot;task&quot;: {&quot;en&quot;: &quot;Insert the peg into the square hole using both hands&quot;, &quot;zh&quot;: &quot;双手配合将销钉插入方形孔中&quot;}}
+
+// meta/episodes/chunk-000/file-000.parquet
+{
+  &quot;episode_index&quot;: 0,
+  &quot;task_index&quot;: 0,
+  &quot;length&quot;: 300,
+  &quot;split&quot;: &quot;train&quot;,
+  &quot;generation_source&quot;: &quot;teleop&quot;,
+  &quot;controller_id&quot;: &quot;osc_pose_v2&quot;,
+  &quot;verification&quot;: {&quot;source_success&quot;: true, &quot;replay_verified&quot;: true, &quot;replay_engine&quot;: &quot;Isaac Sim 5.1&quot;}
+}
+</code></pre>
+</details>
+<details>
+<summary>Template B: Loco-Manipulation</summary>
+<h4><code>meta/dataset_card.json</code></h4>
+<pre><code>{
+  &quot;schema_version&quot;: &quot;OXS-Format-v1.0&quot;,
+  &quot;dataset_id&quot;: &quot;PartnerLab/locomanilab_photoreal&quot;,
+  &quot;submission_id&quot;: &quot;oxs-2026-0018&quot;,
+  &quot;display_name&quot;: &quot;LocoManiLab Photorealistic Whole-Body Dataset&quot;,
+  &quot;stage&quot;: &quot;1_eoi&quot;,
+  &quot;affiliation&quot;: &quot;Whole-Body AI Group&quot;,
+  &quot;contact_email&quot;: &quot;wbc@partnerlab.edu&quot;,
+  &quot;submitter_account&quot;: &quot;GitHub · wbc_admin&quot;,
+  &quot;authors&quot;: [
+    {&quot;name&quot;: &quot;David Wang&quot;, &quot;email&quot;: &quot;david@partnerlab.edu&quot;, &quot;openreview_id&quot;: &quot;~David_Wang1&quot;}
+  ],
+  &quot;filed_at&quot;: &quot;2026-12-15T08:00:00Z&quot;,
+  &quot;updated_at&quot;: &quot;2026-12-24T12:00:00Z&quot;,
+  &quot;access_tier&quot;: &quot;open&quot;,
+  &quot;license&quot;: &quot;CC-BY-4.0&quot;,
+  &quot;physics_simulators&quot;: [{&quot;name&quot;: &quot;MuJoCo&quot;, &quot;version&quot;: &quot;3.2.0&quot;}],
+  &quot;render_engines&quot;: [{&quot;name&quot;: &quot;Isaac Sim&quot;, &quot;version&quot;: &quot;5.1&quot;}],
+  &quot;domain_categories&quot;: [&quot;locomanipulation&quot;, &quot;humanoid&quot;],
+  &quot;embodiment_types&quot;: [&quot;humanoid&quot;],
+  &quot;generation_sources&quot;: [&quot;rl_policy&quot;, &quot;motion_planning&quot;],
+  &quot;compliance_level&quot;: &quot;level_2&quot;,
+  &quot;statistics&quot;: {
+    &quot;total_episodes&quot;: 4200,
+    &quot;total_frames&quot;: 1260000,
+    &quot;total_duration_hours&quot;: 11.67,
+    &quot;success_rate&quot;: 0.88,
+    &quot;modalities_present&quot;: [&quot;rgb&quot;, &quot;joint_pos&quot;, &quot;root_pose&quot;, &quot;imu&quot;, &quot;foot_contact&quot;]
+  }
+}
+</code></pre>
+<h4><code>meta/episode_metadata.json</code></h4>
+<pre><code>{
+  &quot;robot_spec&quot;: {
+    &quot;robot_name&quot;: &quot;unitree_g1_29dof&quot;,
+    &quot;parts&quot;: {
+      &quot;pelvis&quot;:    { &quot;joint_dim&quot;: 7, &quot;control_dim&quot;: 0 },
+      &quot;torso&quot;:     { &quot;joint_dim&quot;: 3, &quot;control_dim&quot;: 3 },
+      &quot;left_arm&quot;:  { &quot;joint_dim&quot;: 7, &quot;control_dim&quot;: 7 },
+      &quot;right_arm&quot;: { &quot;joint_dim&quot;: 7, &quot;control_dim&quot;: 7 },
+      &quot;left_leg&quot;:  { &quot;joint_dim&quot;: 6, &quot;control_dim&quot;: 6 },
+      &quot;right_leg&quot;: { &quot;joint_dim&quot;: 6, &quot;control_dim&quot;: 6 }
+    }
+  },
+  &quot;control_mapping&quot;: [
+    {
+      &quot;path&quot;: &quot;pelvis.root_pose&quot;,
+      &quot;part&quot;: &quot;pelvis&quot;,
+      &quot;field&quot;: &quot;root_pose&quot;,
+      &quot;dim&quot;: 7,
+      &quot;in_state&quot;: true,
+      &quot;in_action&quot;: false,
+      &quot;reference_link&quot;: &quot;world&quot;,
+      &quot;unit&quot;: &quot;m_wxyz&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    },
+    {
+      &quot;path&quot;: &quot;pelvis.imu_quat&quot;,
+      &quot;part&quot;: &quot;pelvis&quot;,
+      &quot;field&quot;: &quot;imu_quat&quot;,
+      &quot;dim&quot;: 4,
+      &quot;in_state&quot;: true,
+      &quot;in_action&quot;: false,
+      &quot;reference_link&quot;: &quot;world&quot;,
+      &quot;unit&quot;: &quot;wxyz&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    },
+    {
+      &quot;path&quot;: &quot;torso.joint_pos&quot;,
+      &quot;part&quot;: &quot;torso&quot;,
+      &quot;field&quot;: &quot;joint_pos&quot;,
+      &quot;dim&quot;: 3,
+      &quot;in_state&quot;: true,
+      &quot;in_action&quot;: true,
+      &quot;joints&quot;: [&quot;waist_yaw_joint&quot;, &quot;waist_roll_joint&quot;, &quot;waist_pitch_joint&quot;],
+      &quot;unit&quot;: &quot;rad&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    },
+    {
+      &quot;path&quot;: &quot;left_arm.joint_pos&quot;,
+      &quot;part&quot;: &quot;left_arm&quot;,
+      &quot;field&quot;: &quot;joint_pos&quot;,
+      &quot;dim&quot;: 7,
+      &quot;in_state&quot;: true,
+      &quot;in_action&quot;: true,
+      &quot;joints&quot;: [&quot;left_shoulder_pitch&quot;, &quot;left_shoulder_roll&quot;, &quot;left_shoulder_yaw&quot;, &quot;left_elbow&quot;, &quot;left_wrist_roll&quot;, &quot;left_wrist_pitch&quot;, &quot;left_wrist_yaw&quot;],
+      &quot;unit&quot;: &quot;rad&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    },
+    {
+      &quot;path&quot;: &quot;right_arm.joint_pos&quot;,
+      &quot;part&quot;: &quot;right_arm&quot;,
+      &quot;field&quot;: &quot;joint_pos&quot;,
+      &quot;dim&quot;: 7,
+      &quot;in_state&quot;: true,
+      &quot;in_action&quot;: true,
+      &quot;joints&quot;: [&quot;right_shoulder_pitch&quot;, &quot;right_shoulder_roll&quot;, &quot;right_shoulder_yaw&quot;, &quot;right_elbow&quot;, &quot;right_wrist_roll&quot;, &quot;right_wrist_pitch&quot;, &quot;right_wrist_yaw&quot;],
+      &quot;unit&quot;: &quot;rad&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    },
+    {
+      &quot;path&quot;: &quot;left_leg.joint_pos&quot;,
+      &quot;part&quot;: &quot;left_leg&quot;,
+      &quot;field&quot;: &quot;joint_pos&quot;,
+      &quot;dim&quot;: 6,
+      &quot;in_state&quot;: true,
+      &quot;in_action&quot;: true,
+      &quot;joints&quot;: [&quot;left_hip_pitch&quot;, &quot;left_hip_roll&quot;, &quot;left_hip_yaw&quot;, &quot;left_knee&quot;, &quot;left_ankle_pitch&quot;, &quot;left_ankle_roll&quot;],
+      &quot;unit&quot;: &quot;rad&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    },
+    {
+      &quot;path&quot;: &quot;right_leg.joint_pos&quot;,
+      &quot;part&quot;: &quot;right_leg&quot;,
+      &quot;field&quot;: &quot;joint_pos&quot;,
+      &quot;dim&quot;: 6,
+      &quot;in_state&quot;: true,
+      &quot;in_action&quot;: true,
+      &quot;joints&quot;: [&quot;right_hip_pitch&quot;, &quot;right_hip_roll&quot;, &quot;right_hip_yaw&quot;, &quot;right_knee&quot;, &quot;right_ankle_pitch&quot;, &quot;right_ankle_roll&quot;],
+      &quot;unit&quot;: &quot;rad&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    }
+  ],
+  &quot;camera_spec&quot;: {
+    &quot;head_rgb&quot;: {
+      &quot;view_type&quot;: &quot;ego&quot;,
+      &quot;mount_part&quot;: &quot;head&quot;,
+      &quot;resolution&quot;: [480, 640],
+      &quot;fps&quot;: 30
+    }
+  }
+}
+</code></pre>
+<h4><code>meta/episodes/</code></h4>
+<pre><code>{
+  &quot;episode_index&quot;: 105,
+  &quot;task_index&quot;: 2,
+  &quot;length&quot;: 300,
+  &quot;split&quot;: &quot;train&quot;,
+  &quot;eval_split_role&quot;: &quot;ood_visual&quot;,
+  &quot;generation_source&quot;: &quot;rl_policy&quot;,
+  &quot;controller_id&quot;: &quot;wbc_pd_v3&quot;,
+  &quot;sim_repro&quot;: {
+    &quot;seed&quot;: 4096,
+    &quot;scene_id&quot;: &quot;warehouse_aisle_02&quot;,
+    &quot;asset_manifest&quot;: &quot;meta/assets/asset_manifest.json&quot;
+  },
+  &quot;lineage&quot;: {
+    &quot;pair_group_id&quot;: &quot;grp_loco_0018&quot;,
+    &quot;variant_type&quot;: &quot;domain_randomized&quot;,
+    &quot;parent_episode_index&quot;: 100
+  },
+  &quot;verification&quot;: {
+    &quot;source_success&quot;: true,
+    &quot;return_source&quot;: 14.2,
+    &quot;replay_verified&quot;: true,
+    &quot;replay_engine&quot;: &quot;MuJoCo 3.2.0&quot;
+  }
+}
+</code></pre>
+</details>
+<details>
+<summary>Template C: Loco-Manipulation + Dexterous + Tactile + Annotations</summary>
+<h4><code>meta/dataset_card.json</code></h4>
+<pre><code>{
+  &quot;schema_version&quot;: &quot;OXS-Format-v1.0&quot;,
+  &quot;dataset_id&quot;: &quot;PartnerLab/omni_humanoid_dex_tactile&quot;,
+  &quot;submission_id&quot;: &quot;oxs-2026-0099&quot;,
+  &quot;display_name&quot;: &quot;Omni-Humanoid Dexterous &amp; Tactile Loco-Manipulation&quot;,
+  &quot;stage&quot;: &quot;1_eoi&quot;,
+  &quot;affiliation&quot;: &quot;Omni Embodied Lab&quot;,
+  &quot;contact_email&quot;: &quot;omni@partnerlab.edu&quot;,
+  &quot;submitter_account&quot;: &quot;GitHub · omni_lead&quot;,
+  &quot;authors&quot;: [
+    {&quot;name&quot;: &quot;Grace Zhao&quot;, &quot;email&quot;: &quot;grace@partnerlab.edu&quot;, &quot;openreview_id&quot;: &quot;~Grace_Zhao1&quot;}
+  ],
+  &quot;filed_at&quot;: &quot;2026-12-18T14:30:00Z&quot;,
+  &quot;updated_at&quot;: &quot;2026-12-24T12:00:00Z&quot;,
+  &quot;access_tier&quot;: &quot;gated&quot;,
+  &quot;license&quot;: &quot;CC-BY-NC-4.0&quot;,
+  &quot;physics_simulators&quot;: [{&quot;name&quot;: &quot;Isaac Lab&quot;, &quot;version&quot;: &quot;2.0&quot;}],
+  &quot;render_engines&quot;: [{&quot;name&quot;: &quot;Isaac Sim&quot;, &quot;version&quot;: &quot;5.1&quot;}],
+  &quot;domain_categories&quot;: [&quot;locomanipulation&quot;, &quot;humanoid&quot;, &quot;dexterous&quot;, &quot;tactile&quot;],
+  &quot;embodiment_types&quot;: [&quot;mobile_manipulator&quot;, &quot;dexterous_hand&quot;],
+  &quot;generation_sources&quot;: [&quot;teleop&quot;, &quot;agent&quot;, &quot;retargeted_human&quot;],
+  &quot;compliance_level&quot;: &quot;level_2&quot;,
+  &quot;statistics&quot;: {
+    &quot;total_episodes&quot;: 5000,
+    &quot;total_frames&quot;: 2000000,
+    &quot;total_duration_hours&quot;: 18.52,
+    &quot;success_rate&quot;: 0.85,
+    &quot;modalities_present&quot;: [
+      &quot;rgb&quot;, &quot;depth&quot;, &quot;array_tactile&quot;, &quot;force_torque&quot;,
+      &quot;joint_pos&quot;, &quot;base_vel&quot;, &quot;privileged_objects&quot;, &quot;subtasks&quot;, &quot;dialogues&quot;
+    ]
+  }
+}
+</code></pre>
+<h4><code>meta/episode_metadata.json</code></h4>
+<pre><code>{
+  &quot;robot_spec&quot;: {
+    &quot;robot_name&quot;: &quot;mobile_tower_dual_linkerhand_l20&quot;,
+    &quot;parts&quot;: {
+      &quot;base&quot;:       { &quot;joint_dim&quot;: 3,  &quot;control_dim&quot;: 3 },
+      &quot;lift&quot;:       { &quot;joint_dim&quot;: 1,  &quot;control_dim&quot;: 1 },
+      &quot;head&quot;:       { &quot;joint_dim&quot;: 2,  &quot;control_dim&quot;: 2 },
+      &quot;left_arm&quot;:   { &quot;joint_dim&quot;: 7,  &quot;control_dim&quot;: 7 },
+      &quot;left_hand&quot;:  { &quot;joint_dim&quot;: 20, &quot;control_dim&quot;: 16 },
+      &quot;right_arm&quot;:  { &quot;joint_dim&quot;: 7,  &quot;control_dim&quot;: 7 },
+      &quot;right_hand&quot;: { &quot;joint_dim&quot;: 20, &quot;control_dim&quot;: 16 }
+    }
+  },
+  &quot;control_mapping&quot;: [
+    {
+      &quot;path&quot;: &quot;base.base_vel&quot;,
+      &quot;part&quot;: &quot;base&quot;,
+      &quot;field&quot;: &quot;base_vel&quot;,
+      &quot;dim&quot;: 3,
+      &quot;in_state&quot;: true,
+      &quot;in_action&quot;: true,
+      &quot;reference_link&quot;: &quot;base_link&quot;,
+      &quot;unit&quot;: &quot;m_s_rad_s&quot;,
+      &quot;mode&quot;: &quot;velocity&quot;
+    },
+    {
+      &quot;path&quot;: &quot;lift.joint_pos&quot;,
+      &quot;part&quot;: &quot;lift&quot;,
+      &quot;field&quot;: &quot;joint_pos&quot;,
+      &quot;dim&quot;: 1,
+      &quot;in_state&quot;: true,
+      &quot;in_action&quot;: true,
+      &quot;joints&quot;: [&quot;torso_lift_joint&quot;],
+      &quot;unit&quot;: &quot;m&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    },
+    {
+      &quot;path&quot;: &quot;head.joint_pos&quot;,
+      &quot;part&quot;: &quot;head&quot;,
+      &quot;field&quot;: &quot;joint_pos&quot;,
+      &quot;dim&quot;: 2,
+      &quot;in_state&quot;: true,
+      &quot;in_action&quot;: true,
+      &quot;joints&quot;: [&quot;head_pan_joint&quot;, &quot;head_tilt_joint&quot;],
+      &quot;unit&quot;: &quot;rad&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    },
+    {
+      &quot;path&quot;: &quot;left_arm.joint_pos&quot;,
+      &quot;part&quot;: &quot;left_arm&quot;,
+      &quot;field&quot;: &quot;joint_pos&quot;,
+      &quot;dim&quot;: 7,
+      &quot;in_state&quot;: true,
+      &quot;in_action&quot;: true,
+      &quot;joints&quot;: [&quot;left_arm_j1&quot;, &quot;left_arm_j2&quot;, &quot;left_arm_j3&quot;, &quot;left_arm_j4&quot;, &quot;left_arm_j5&quot;, &quot;left_arm_j6&quot;, &quot;left_arm_j7&quot;],
+      &quot;unit&quot;: &quot;rad&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    },
+    {
+      &quot;path&quot;: &quot;left_hand.hand_joint_pos&quot;,
+      &quot;part&quot;: &quot;left_hand&quot;,
+      &quot;field&quot;: &quot;hand_joint_pos&quot;,
+      &quot;dim&quot;: 20,
+      &quot;in_state&quot;: true,
+      &quot;in_action&quot;: false,
+      &quot;unit&quot;: &quot;rad&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    },
+    {
+      &quot;path&quot;: &quot;left_hand.hand_actuator_pos&quot;,
+      &quot;part&quot;: &quot;left_hand&quot;,
+      &quot;field&quot;: &quot;hand_actuator_pos&quot;,
+      &quot;dim&quot;: 16,
+      &quot;in_state&quot;: false,
+      &quot;in_action&quot;: true,
+      &quot;unit&quot;: &quot;rad&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    },
+    {
+      &quot;path&quot;: &quot;right_arm.joint_pos&quot;,
+      &quot;part&quot;: &quot;right_arm&quot;,
+      &quot;field&quot;: &quot;joint_pos&quot;,
+      &quot;dim&quot;: 7,
+      &quot;in_state&quot;: true,
+      &quot;in_action&quot;: true,
+      &quot;joints&quot;: [&quot;right_arm_j1&quot;, &quot;right_arm_j2&quot;, &quot;right_arm_j3&quot;, &quot;right_arm_j4&quot;, &quot;right_arm_j5&quot;, &quot;right_arm_j6&quot;, &quot;right_arm_j7&quot;],
+      &quot;unit&quot;: &quot;rad&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    },
+    {
+      &quot;path&quot;: &quot;right_hand.hand_joint_pos&quot;,
+      &quot;part&quot;: &quot;right_hand&quot;,
+      &quot;field&quot;: &quot;hand_joint_pos&quot;,
+      &quot;dim&quot;: 20,
+      &quot;in_state&quot;: true,
+      &quot;in_action&quot;: false,
+      &quot;unit&quot;: &quot;rad&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    },
+    {
+      &quot;path&quot;: &quot;right_hand.hand_actuator_pos&quot;,
+      &quot;part&quot;: &quot;right_hand&quot;,
+      &quot;field&quot;: &quot;hand_actuator_pos&quot;,
+      &quot;dim&quot;: 16,
+      &quot;in_state&quot;: false,
+      &quot;in_action&quot;: true,
+      &quot;unit&quot;: &quot;rad&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    }
+  ],
+  &quot;camera_spec&quot;: {
+    &quot;head_rgbd&quot;: {
+      &quot;view_type&quot;: &quot;ego&quot;,
+      &quot;mount_part&quot;: &quot;head&quot;,
+      &quot;mount_link&quot;: &quot;head_link&quot;,
+      &quot;resolution&quot;: [720, 1280],
+      &quot;fps&quot;: 30,
+      &quot;depth_scale&quot;: 0.001
+    },
+    &quot;exterior_third_person&quot;: {
+      &quot;view_type&quot;: &quot;exterior&quot;,
+      &quot;mount_part&quot;: &quot;env&quot;,
+      &quot;resolution&quot;: [720, 1280],
+      &quot;fps&quot;: 30
+    }
+  },
+  &quot;tactile_spec&quot;: {
+    &quot;left_hand_array&quot;: {
+      &quot;type&quot;: &quot;array&quot;,
+      &quot;sensor_model_id&quot;: &quot;sharpa_tacmap_sim&quot;,
+      &quot;mount_part&quot;: &quot;left_hand&quot;,
+      &quot;mount_link&quot;: &quot;left_hand_palm&quot;,
+      &quot;shape&quot;: [120, 3],
+      &quot;sampling_hz&quot;: 200,
+      &quot;storage_mode&quot;: &quot;zarr_high_freq&quot;,
+      &quot;taxel_layout&quot;: &quot;meta/tactile_refs/left_hand_taxels_3d.json&quot;
+    },
+    &quot;right_hand_array&quot;: {
+      &quot;type&quot;: &quot;array&quot;,
+      &quot;sensor_model_id&quot;: &quot;sharpa_tacmap_sim&quot;,
+      &quot;mount_part&quot;: &quot;right_hand&quot;,
+      &quot;mount_link&quot;: &quot;right_hand_palm&quot;,
+      &quot;shape&quot;: [120, 3],
+      &quot;sampling_hz&quot;: 200,
+      &quot;storage_mode&quot;: &quot;zarr_high_freq&quot;,
+      &quot;taxel_layout&quot;: &quot;meta/tactile_refs/right_hand_taxels_3d.json&quot;
+    }
+  }
+}
+</code></pre>
+<h4><code>meta/annotations/subtasks.parquet</code></h4>
+<pre><code>{&quot;episode_index&quot;: 0, &quot;start_frame&quot;: 0,  &quot;end_frame&quot;: 85,  &quot;label&quot;: &quot;navigate_to_table&quot;,     &quot;description&quot;: {&quot;en&quot;: &quot;Move base to kitchen counter&quot;, &quot;zh&quot;: &quot;移动底盘至厨房台面前&quot;}}
+{&quot;episode_index&quot;: 0, &quot;start_frame&quot;: 86, &quot;end_frame&quot;: 140, &quot;label&quot;: &quot;adjust_lift_and_grasp&quot;, &quot;description&quot;: {&quot;en&quot;: &quot;Raise lift and grasp mug with tactile feedback&quot;, &quot;zh&quot;: &quot;升高立柱并借助触觉反馈抓起马克杯&quot;}}
+</code></pre>
+</details>
+
+<h2 id="en-check">How the check decides</h2>
+<p>The OXS Verifier V1 (DVC 1.2.1) runs on your computer and does not use the network. A problem has one of three degrees, and <strong>any of them means no token</strong>.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Degree</th>
+<th>Meaning</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ERROR</code></td>
+<td>Against the standard</td>
+<td>FAIL</td>
+</tr>
+<tr>
+<td><code>WARN</code></td>
+<td>Possibly wrong, please confirm</td>
+<td>REVIEW</td>
+</tr>
+<tr>
+<td><code>GAP</code></td>
+<td>The tool cannot tell</td>
+<td>REVIEW</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Duration</strong>: the time from the first to the last frame of each episode, all added up. At least 7,200 seconds, without rounding. More cameras or sensors do not add time. The duration on the dataset card must also be at least 2 hours.</p>
+<p><strong>Fingerprint</strong>: path, size and SHA-256 of every file in the folder, combined into one SHA-256. Renaming, changing, adding or removing any file, even a <code>.DS_Store</code>, changes it, and the check has to be run again. The folder may not contain symbolic links.</p>
+<p><strong>What it cannot see</strong>: whether images and actions belong together, whether labels are right, whether axes point the right way, whether external links work, and whether the simulation can be replayed. Please look at a few episodes yourself.</p>
+<h3 id="en-limits">Data the check cannot finish</h3>
+<p>The standard allows the following, but this version of the check answers REVIEW and makes no token. Write to the organising team before you upload.</p>
+<ul>
+<li><code>modalities_present</code> with <code>depth</code>, <code>pointcloud</code> or <code>segmentation</code></li>
+<li>touch or force stored separately with <code>zarr_high_freq</code></li>
+<li><code>domain_categories</code> with <code>locomotion</code> or <code>navigation</code>, or with neither <code>manipulation</code> nor <code>locomanipulation</code></li>
+<li>video at another rate than the rows in <code>data/</code></li>
+</ul>
+<p>Also, <code>end_frame</code> in annotations must be smaller than the length of the episode; if it is equal, you get a WARN. The limit for authors is 5. The tool itself lets up to 12 pass, but the site refuses datasets with more than 5.</p>
+<h2 id="en-rules">All rules</h2>
+<p>The report uses these numbers. Cases marked W are a WARN, those marked G a GAP; everything else is an ERROR.</p>
+<h3 id="en-files-and-dataset-card">Files and dataset card</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Rule</th>
+<th>What is checked</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td id="en-FS01"><code>FS01</code></td>
+<td>The required files are there: <code>meta/dataset_card.json</code>, <code>meta/episode_metadata.json</code>, and Parquet in <code>meta/episodes/</code> and <code>data/</code></td>
+</tr>
+<tr>
+<td id="en-FS02"><code>FS02</code></td>
+<td>W: Parquet paths look like <code>chunk-000/file-000.parquet</code></td>
+</tr>
+<tr>
+<td id="en-FS03"><code>FS03</code></td>
+<td>Files can be read and fields have the expected types. After this one the rest of the same group was not checked: fix it first</td>
+</tr>
+<tr>
+<td id="en-MD01"><code>MD01</code></td>
+<td><code>schema_version</code> is <code>OXS-Format-v1.0</code>; <code>dataset_id</code> is <code>affiliation/dataset</code> without spaces</td>
+</tr>
+<tr>
+<td id="en-MD02"><code>MD02</code></td>
+<td><code>compliance_level</code> is <code>level_1</code> or <code>level_2</code>; <code>stage</code> and <code>access_tier</code> have allowed values</td>
+</tr>
+<tr>
+<td id="en-MD03"><code>MD03</code></td>
+<td>Name, affiliation, e-mail, licence and both dates are filled in, the e-mail is valid; optional fields have the right type</td>
+</tr>
+<tr>
+<td id="en-MD04"><code>MD04</code></td>
+<td>Dates are ISO 8601. W: <code>updated_at</code> is before <code>filed_at</code></td>
+</tr>
+<tr>
+<td id="en-MD05"><code>MD05</code></td>
+<td>Every author has <code>name</code>, <code>email</code> and <code>openreview_id</code>; every physics engine and renderer has <code>name</code> and <code>version</code></td>
+</tr>
+<tr>
+<td id="en-MD06"><code>MD06</code></td>
+<td>Domains, embodiments, sources and modalities are not empty and use allowed values only</td>
+</tr>
+<tr>
+<td id="en-MD07"><code>MD07</code></td>
+<td>Episodes and frames are whole numbers; <code>success_rate</code> is between 0 and 1; the duration is not negative</td>
+</tr>
+<tr>
+<td id="en-MG01"><code>MG01</code></td>
+<td>W: the old field <code>verification.success_source</code> is used; rename it to <code>verification.source_success</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="en-robot-and-control-mapping">Robot and control mapping</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Rule</th>
+<th>What is checked</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td id="en-RB01"><code>RB01</code></td>
+<td>Part names are standard; <code>joint_dim</code> and <code>control_dim</code> are whole numbers</td>
+</tr>
+<tr>
+<td id="en-RB02"><code>RB02</code></td>
+<td><code>robot_spec.parts</code> and <code>control_mapping</code> name exactly the same parts</td>
+</tr>
+<tr>
+<td id="en-RB03"><code>RB03</code></td>
+<td><code>path</code> is <code>part.field</code>, without <code>action.</code> or <code>observation.state.</code></td>
+</tr>
+<tr>
+<td id="en-RB04"><code>RB04</code></td>
+<td><code>dim</code> is above 0; <code>in_state</code> and <code>in_action</code> are booleans and at least one is true; a part with <code>control_dim</code> 0 has no action; different state and action sizes are split</td>
+</tr>
+<tr>
+<td id="en-RB05"><code>RB05</code></td>
+<td>No column is mapped twice; there is at least one state and one action column</td>
+</tr>
+<tr>
+<td id="en-PH01"><code>PH01</code></td>
+<td>No <code>mm</code>, <code>cm</code> or <code>deg</code> as unit, no <code>xyzw</code> quaternions</td>
+</tr>
+<tr>
+<td id="en-PH02"><code>PH02</code></td>
+<td>Gripper values with the unit <code>normalized</code> are between 0 and 1</td>
+</tr>
+<tr>
+<td id="en-PH03"><code>PH03</code></td>
+<td>The last four numbers of <code>ee_pose</code>, <code>root_pose</code> and <code>imu_quat</code> are a quaternion and not all 0. W: its length differs from 1 by more than 0.001</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="en-tasks-episodes-and-frames">Tasks, episodes and frames</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Rule</th>
+<th>What is checked</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td id="en-IX01"><code>IX01</code></td>
+<td>There is exactly one of <code>tasks.parquet</code> and <code>tasks.jsonl</code>; <code>task_index</code> is unique. W: a task has no text</td>
+</tr>
+<tr>
+<td id="en-IX02"><code>IX02</code></td>
+<td><code>episode_index</code> counts from 0 without gaps or repeats; <code>length</code> is above 0; <code>split</code> is <code>train</code>, <code>val</code> or <code>test</code></td>
+</tr>
+<tr>
+<td id="en-IX03"><code>IX03</code></td>
+<td><code>task_index</code> is in the task table</td>
+</tr>
+<tr>
+<td id="en-IX04"><code>IX04</code></td>
+<td><code>source_success</code> and <code>replay_verified</code> are booleans; nested and flat columns are not mixed. W: a replay result without <code>replay_engine</code></td>
+</tr>
+<tr>
+<td id="en-IX05"><code>IX05</code></td>
+<td><code>eval_split_role</code> has an allowed value. W: <code>generation_source</code> is not on the dataset card</td>
+</tr>
+<tr>
+<td id="en-IX06"><code>IX06</code></td>
+<td><code>length</code> is the number of rows in <code>data/</code>; row ranges, if given, are where the rows are</td>
+</tr>
+<tr>
+<td id="en-FR01"><code>FR01</code></td>
+<td><code>episode_index</code> (int64), <code>frame_index</code> (int64) and <code>timestamp</code> (float64) are there; no column appears twice</td>
+</tr>
+<tr>
+<td id="en-FR02"><code>FR02</code></td>
+<td>Every mapped column exists, and no state or action column is unmapped. W: not float32</td>
+</tr>
+<tr>
+<td id="en-FR03"><code>FR03</code></td>
+<td>Every row belongs to a known episode, has a whole frame number and no negative time</td>
+</tr>
+<tr>
+<td id="en-FR04"><code>FR04</code></td>
+<td>Frame number and time rise within an episode. W: frame numbers skip, or the first is not 0</td>
+</tr>
+<tr>
+<td id="en-FR05"><code>FR05</code></td>
+<td>Every vector has <code>dim</code> values</td>
+</tr>
+<tr>
+<td id="en-FR06"><code>FR06</code></td>
+<td>No NaN, infinite or missing values</td>
+</tr>
+<tr>
+<td id="en-FR07"><code>FR07</code></td>
+<td><code>next.done</code> and <code>next.is_success_step</code> are booleans, <code>next.reward_source</code> is a number</td>
+</tr>
+<tr>
+<td id="en-ST01"><code>ST01</code></td>
+<td>Episodes and frames on the card are those in the data</td>
+</tr>
+<tr>
+<td id="en-ST02"><code>ST02</code></td>
+<td>W: declared modalities and content disagree, such as videos without <code>rgb</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="en-cameras-and-video">Cameras and video</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Rule</th>
+<th>What is checked</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td id="en-CA01"><code>CA01</code></td>
+<td>With <code>rgb</code> there is a <code>camera_spec</code>; <code>view_type</code>, <code>mount_part</code>, <code>resolution</code> and <code>fps</code> are right for every camera. W: <code>mount_part</code> is not a part of this robot</td>
+</tr>
+<tr>
+<td id="en-CA02"><code>CA02</code></td>
+<td>Intrinsics are 3 × 3; extrinsics are 4 × 4 and come with <code>mount_link</code>; a fixed external camera is linked to <code>world</code> or <code>env</code>. W: the rotation in the extrinsics is not a proper rotation</td>
+</tr>
+<tr>
+<td id="en-CA03"><code>CA03</code></td>
+<td>With depth images there is a positive <code>depth_scale</code></td>
+</tr>
+<tr>
+<td id="en-CA04"><code>CA04</code></td>
+<td>Every camera has exactly one video folder, <code>videos/observation.images.{camera_id}/</code>. G: an optical tactile sensor has none</td>
+</tr>
+<tr>
+<td id="en-CA05"><code>CA05</code></td>
+<td>Each MP4 has one video track in H.264, H.265 or AV1 (optical tactile: H.264 only), every frame decodes, and the resolution is as declared. W: the frame rate is off by more than 1%</td>
+</tr>
+<tr>
+<td id="en-CA06"><code>CA06</code></td>
+<td>Each episode's start and end in the MP4 are right, video frames and data rows match one to one, and no frame is left over. G: start and end are missing, video and data have different rates, or there are depth images, point clouds or segmentation</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="en-touch-and-force">Touch and force</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Rule</th>
+<th>What is checked</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td id="en-TC01"><code>TC01</code></td>
+<td><code>type</code>, <code>sensor_model_id</code> and <code>mount_part</code> are right</td>
+</tr>
+<tr>
+<td id="en-TC02"><code>TC02</code></td>
+<td>The fields each type needs are there. W: an unusual shape, or a file that does not exist</td>
+</tr>
+<tr>
+<td id="en-TC03"><code>TC03</code></td>
+<td>Sampling rate and storage mode are valid; a sensor faster than the control rate has a <code>storage_mode</code>. G: the control rate is unknown</td>
+</tr>
+<tr>
+<td id="en-TC04"><code>TC04</code></td>
+<td><code>observation.tactile.{sensor_id}</code> has one sample per frame in the declared shape. G: there is no such column, or Zarr is used</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="en-level-2-extensions">Level 2 extensions</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Rule</th>
+<th>What is checked</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td id="en-LX01"><code>LX01</code></td>
+<td>Episodes with the same <code>pair_group_id</code> are in the same <code>split</code></td>
+</tr>
+<tr>
+<td id="en-LX02"><code>LX02</code></td>
+<td><code>variant_type</code> has an allowed value; parent episodes exist and do not form a circle</td>
+</tr>
+<tr>
+<td id="en-LX03"><code>LX03</code></td>
+<td>Object <code>pose</code> has 7 numbers and <code>vel</code> 6; contact labels have <code>body_a</code>, <code>body_b</code> and a <code>force_norm</code> that is not negative. G: other privileged columns</td>
+</tr>
+<tr>
+<td id="en-LX04"><code>LX04</code></td>
+<td>The asset list is not empty, its episodes and local files exist, its URIs are well formed; no USD, URDF, OBJ or similar files are included</td>
+</tr>
+<tr>
+<td id="en-LX05"><code>LX05</code></td>
+<td>Episodes, frames, cameras and objects in annotations exist, labels are not empty. W: <code>end_frame</code> equals the length of the episode. G: an unknown kind of annotation</td>
+</tr>
+<tr>
+<td id="en-LX06"><code>LX06</code></td>
+<td><code>level_2</code> comes with at least one extension</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="en-duration-and-domain">Duration and domain</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Rule</th>
+<th>What is checked</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td id="en-EL01"><code>EL01</code></td>
+<td>The measured duration is at least 7,200 seconds</td>
+</tr>
+<tr>
+<td id="en-EL02"><code>EL02</code></td>
+<td>G: no duration is declared, or enough was measured but less than 2 hours declared</td>
+</tr>
+<tr>
+<td id="en-EL03"><code>EL03</code></td>
+<td>G: the duration cannot be measured because of errors in the timeline. Fix IX02, IX06, FR01, FR03 and FR04 first</td>
+</tr>
+<tr>
+<td id="en-EL04"><code>EL04</code></td>
+<td>G: no manipulation among the domains, or <code>locomotion</code> or <code>navigation</code> is</td>
+</tr>
+</tbody>
+</table></div>
+  </article>
+</div>
+<div class="doc" lang="zh" data-doc="zh">
+  <nav aria-label="目录"><strong>目录</strong><ol><li><a href="#zh-levels">分级要求</a></li><li><a href="#zh-storage">文件夹与存储</a></li><li><a href="#zh-card">dataset_card.json：数据集信息</a></li><li><a href="#zh-robot">episode_metadata.json：机器人与控制映射</a></li><li><a href="#zh-data">data/：逐帧数据</a></li><li><a href="#zh-episodes">meta/episodes/：轨迹索引</a></li><li><a href="#zh-camera">相机</a></li><li><a href="#zh-tactile">触觉与力觉</a></li><li><a href="#zh-templates">完整模板</a></li><li><a href="#zh-check">提交前检查怎么判定</a></li><li><a href="#zh-rules">全部检查规则</a></li></ol><a href="assets/format/oxs-format-v1.0.zh.md" download>Markdown ↓</a></nav>
+  <article>
+<h1 id="zh-oxs-format-v10">OXS-Format v1.0 完整标准与检查规则</h1>
+<p>本页分两部分：前面是数据标准，后面是提交前检查的每条规则。只想快速了解，看<a href="precheck.html#format">简单版</a>就够了。</p>
+<h2 id="zh-levels">分级要求</h2>
+<p>为兼顾轻量级基准（如基础单臂操作）与高复杂度多模态数据集，OXS-Format v1.0 定义三级合规标准，且满足 <strong>Level 0 ⊂ Level 1 ⊂ Level 2</strong> 的严格超集兼容关系（<strong>默认参与数据集均为 Level 1 起步</strong>）：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>合规等级</th>
+<th>适用场景</th>
+<th>必选文件与模块</th>
+<th>可选扩展模块（均属 L2，不强求）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Level 0：仅元数据索引</strong> <em>(暂保留占位)</em><br>(<code>closed_metadata_only</code>)</td>
+<td>暂保留，不做进一步细化设计；仅用于未来极少数纯闭源索引场景</td>
+<td><code>meta/dataset_card.json</code><br><code>meta/episode_metadata.json</code><br><code>meta/tasks.parquet</code>（或 <code>.jsonl</code>）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><strong>Level 1：核心轨迹合规</strong> <em>(默认基准)</em><br>(<code>core_compliant</code>)</td>
+<td>所有参与 OXS 平台数据集的<strong>默认最低入库标准</strong></td>
+<td>Level 0 全部文件 +<br><code>meta/episodes/</code>（基础轨迹索引）<br><code>data/</code>（分片 Parquet：仅常规观测与动作）<br><code>videos/</code>（若含视觉模态，分片 MP4）</td>
+<td>—</td>
+</tr>
+<tr>
+<td><strong>Level 2：高阶仿真合规</strong><br>(<code>full_sim_compliant</code>)</td>
+<td>支持跨引擎重放、触觉/多模态预训练、R2S2R 与细粒度评测的数据集</td>
+<td>Level 1 全部文件 + 至少包含右侧任意 1 项标准扩展模块</td>
+<td>触觉与力觉 (<code>tactile_spec</code>)、仿真特权信息 (<code>observation.privileged.*</code>)、轨迹谱系 (<code>lineage</code>)、细粒度标注 (<code>annotations/</code>)、复现与 R2S2R 外部资产清单 (<code>meta/assets/</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p><strong>核心概念速览</strong>：
+* <strong>轨迹谱系 (<code>lineage</code>)</strong>：记录“哪几条轨迹是亲戚关系”（如同一条动作换背景重渲染、反事实指令对照、成功 vs 失败纠偏），用于防止训练/测试切分时发生数据泄露。<strong>属于 L2 可选</strong>。
+* <strong>细粒度标注 (<code>annotations/</code>)</strong>：在整条轨迹的一句话指令之外，按时间段切分子任务、标注画面物体框（BBox）/抓取点或附带多轮对话。<strong>属于 L2 可选</strong>。
+* <strong>仿真特权信息 (<code>observation.privileged.*</code>)</strong>：只有仿真器“上帝视角”能直接读出、但真机传感器无法直接测得的真值（如物体精确 6D 位姿、碰撞接触对），单独分域存放以防策略训练作弊。<strong>属于 L2 可选</strong>。</p>
+</blockquote>
+<h2 id="zh-storage">文件夹与存储</h2>
+<p>为避免单轨迹单文件在数万/数十万条仿真轨迹下引发的碎文件 I/O 瓶颈，OXS-Format v1.0 底层直接对齐 <strong>LeRobot v3.0 的合并分片存储架构（Sharded Parquet + Sharded MP4）</strong>，将多条轨迹合并打包进大文件分片中，并通过 <code>meta/episodes/</code> 中的帧偏移/时间戳进行高效随机索引。</p>
+<pre><code class="language-text">dataset_root/
+├── meta/
+│   ├── dataset_card.json             # [L0 必选] 全局元数据、后台治理字段、引擎版本与宏观统计
+│   ├── episode_metadata.json         # [L0 必选] 本体拓扑、控制映射、相机与触觉传感器基线规格
+│   ├── tasks.parquet                 # [L0 必选] 任务定义、多语言指令、子技能图谱（兼容 tasks.jsonl）
+│   ├── episodes/                     # [L1 必选] 轨迹级分片索引（L1 仅需基础字段；谱系/验真/R2S2R 为 L2 可选）
+│   │   └── chunk-000/
+│   │       └── file-000.parquet
+│   ├── annotations/                  # [L2 可选] 细粒度过程标注
+│   │   ├── subtasks.parquet          # 子任务起止帧与标签
+│   │   ├── visual_prompts.parquet    # 2D/3D BBox、操作点、轨迹投影
+│   │   └── dialogues.parquet         # 多轮对话 / CoT / RUA 推理链
+│   └── assets/                       # [L2 可选] 仅存储外部稳定 URI / 外部平台接口清单，不直接存储源资产文件
+│       ├── asset_manifest.json       # 机器人 URDF/USD、场景、3DGS/Mesh 等外部 URI、接口与校验哈希
+│       └── sim_physics_params.json   # [R2S2R 可选] SysID 物理辨识参数（摩擦/质量/PD增益/延迟）
+├── data/
+│   └── chunk-000/
+│       ├── file-000.parquet          # [L1 必选] 多轨迹合并分片：时间对齐的状态、动作（L2 可含特权信息与低维触觉）
+│       └── ...
+├── videos/
+│   └── observation.images.exterior_front/
+│       └── chunk-000/
+│           └── file-000.mp4          # [L1 视觉必选] 多轨迹合并分片 MP4（按时间戳索引）
+└── arrays/                           # [L2 可选] 仅用于高频非对齐触觉流、16-bit 深度图或大规模点云
+    └── observation.pointcloud.scene/
+        └── chunk-000/
+            └── file-000.zarr
+</code></pre>
+<h3 id="zh-_1">多模态存储选型表</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>模态类型</th>
+<th>存储载体</th>
+<th>编码 / 压缩</th>
+<th>时间对齐机制</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>本体状态与动作</strong></td>
+<td>分片 Apache Parquet</td>
+<td>Snappy / ZSTD</td>
+<td>主时钟 <code>timestamp</code> (秒) 与 <code>frame_index</code></td>
+</tr>
+<tr>
+<td><strong>仿真特权信息 (L2)</strong></td>
+<td>分片 Apache Parquet</td>
+<td>Snappy / ZSTD</td>
+<td>与主状态同频硬对齐</td>
+</tr>
+<tr>
+<td><strong>RGB 视觉流</strong></td>
+<td>分片 MP4</td>
+<td>H.264 / H.265 / AV1 (CRF 18–23)</td>
+<td>按分片内时间戳 / <code>frame_index</code> 对齐</td>
+</tr>
+<tr>
+<td><strong>视触觉 (Optical Tactile)</strong></td>
+<td>分片 MP4</td>
+<td>H.264 (无损或近无损)</td>
+<td>按分片内时间戳 / <code>frame_index</code> 对齐</td>
+</tr>
+<tr>
+<td><strong>阵列触觉 (Array Tactile)</strong></td>
+<td>Parquet 嵌套列 / Zarr</td>
+<td>Fixed-Size List / Blosc</td>
+<td>同频嵌入或高频独立时间轴（两者均支持）</td>
+</tr>
+<tr>
+<td><strong>外部力/力矩 (Force/Torque)</strong></td>
+<td>分片 Apache Parquet / Zarr</td>
+<td>Snappy (<code>float32</code>) / Blosc</td>
+<td>主时钟对齐或高频独立时间轴（两者均支持）</td>
+</tr>
+<tr>
+<td><strong>深度图 / 点云 (L2)</strong></td>
+<td>Zarr / 16-bit 视频</td>
+<td>Blosc (LZ4 / ZSTD)</td>
+<td>与对应相机 RGB 关键帧同步</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p><strong>关于 Zarr 格式的说明</strong>：Zarr 是专为高维数组（3D 点云、16-bit 深度图、1000 Hz 高频波形）设计的开源分块压缩格式，被 <strong>Diffusion Policy、UMI、3D Diffusion Policy (DP3)</strong> 广泛采用。在 OXS 中，<strong>常规数据集完全不需要用到 Zarr</strong>（仅用 Parquet + MP4 即可），Zarr 仅作为高频触觉或点云数据的 L2 可选容器。</p>
+</blockquote>
+<h2 id="zh-card">dataset_card.json：数据集信息</h2>
+<p>本文件直接映射 <code>open-x-simulation.com</code> 后台表单，避免团队二次填报，并实现<strong>物理引擎与渲染引擎解耦</strong>。</p>
+<h3 id="zh-_2">核心字段定义</h3>
+<p><a href="#zh-stage"><code>stage</code></a> · <a href="#zh-access_tier"><code>access_tier</code></a> · <a href="#zh-domain_categories"><code>domain_categories</code></a> · <a href="#zh-embodiment_types"><code>embodiment_types</code></a> · <a href="#zh-generation_sources"><code>generation_sources</code></a> · <a href="#zh-modalities_present"><code>modalities_present</code></a></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>字段名</th>
+<th>类型</th>
+<th>必选</th>
+<th>规范说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>schema_version</code></td>
+<td>String</td>
+<td>是</td>
+<td>固定为 <code>"OXS-Format-v1.0"</code></td>
+</tr>
+<tr>
+<td><code>dataset_id</code></td>
+<td>String</td>
+<td>是</td>
+<td>全局唯一 ID：<code>{affiliation_slug}/{dataset_slug}</code></td>
+</tr>
+<tr>
+<td><code>submission_id</code></td>
+<td>String</td>
+<td>否</td>
+<td>OXS 平台后台提交流水号</td>
+</tr>
+<tr>
+<td><code>display_name</code></td>
+<td>String</td>
+<td>是</td>
+<td>数据集正式名称</td>
+</tr>
+<tr>
+<td><code>affiliation</code></td>
+<td>String</td>
+<td>是</td>
+<td>所属机构 / 实验室 / 企业</td>
+</tr>
+<tr>
+<td><code>contact_email</code></td>
+<td>String</td>
+<td>是</td>
+<td>维护者联系邮箱</td>
+</tr>
+<tr>
+<td><code>submitter_account</code></td>
+<td>String</td>
+<td>否</td>
+<td>提交账号标识（如 <code>"GitHub · lishanyqy"</code>）</td>
+</tr>
+<tr>
+<td><code>authors</code></td>
+<td>Array[Object]</td>
+<td>是</td>
+<td>作者列表（1 到 5 位），每项含 <code>{name, email, openreview_id}</code></td>
+</tr>
+<tr>
+<td><code>filed_at</code> / <code>updated_at</code></td>
+<td>String</td>
+<td>是</td>
+<td>首次提交与更新时间（ISO-8601）</td>
+</tr>
+<tr>
+<td><code>license</code></td>
+<td>String</td>
+<td>是</td>
+<td>SPDX 许可证标识（如 <code>"Apache-2.0"</code>, <code>"CC-BY-4.0"</code>, <code>"Proprietary"</code>）</td>
+</tr>
+<tr>
+<td><code>physics_simulators</code></td>
+<td>Array[Object]</td>
+<td>是</td>
+<td>物理引擎列表，如 <code>[{"name": "MuJoCo", "version": "3.2.0"}]</code></td>
+</tr>
+<tr>
+<td><code>render_engines</code></td>
+<td>Array[Object]</td>
+<td>是</td>
+<td>渲染引擎列表，如 <code>[{"name": "Isaac Sim", "version": "5.1"}]</code></td>
+</tr>
+<tr>
+<td><code>compliance_level</code></td>
+<td>String</td>
+<td>是</td>
+<td><code>"level_1"</code>（默认）, <code>"level_2"</code>（<code>"level_0"</code> 暂保留）</td>
+</tr>
+<tr>
+<td><code>statistics</code></td>
+<td>Object</td>
+<td>是</td>
+<td><code>{total_episodes, total_frames, total_duration_hours, success_rate, modalities_present}</code></td>
+</tr>
+<tr>
+<td><code>sim2real_benchmark</code></td>
+<td>Object</td>
+<td>否</td>
+<td><strong>[R2S2R 可选]</strong> 真机迁移评测摘要（评测硬件、零样本/微调成功率、评测说明）</td>
+</tr>
+<tr>
+<td><code>extensions</code></td>
+<td>Object</td>
+<td>否</td>
+<td>平台或数据集自定义扩展元数据透传区</td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="zh-stage">stage</h4>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>字段名</th>
+<th>类型</th>
+<th>必选</th>
+<th>规范说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>stage</code></td>
+<td>String</td>
+<td>是</td>
+<td>流转阶段：<code>"1_eoi"</code>, <code>"2_schema_check"</code>, <code>"3_verified"</code>, <code>"deprecated"</code></td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="zh-access_tier">access_tier</h4>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>字段名</th>
+<th>类型</th>
+<th>必选</th>
+<th>规范说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>access_tier</code></td>
+<td>String</td>
+<td>是</td>
+<td>开放等级：<code>"open"</code>, <code>"gated"</code>, <code>"closed_metadata_only"</code>, <code>"commercial_api"</code></td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="zh-domain_categories">domain_categories</h4>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>字段名</th>
+<th>类型</th>
+<th>必选</th>
+<th>规范说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>domain_categories</code></td>
+<td>Array[String]</td>
+<td>是</td>
+<td><code>"manipulation"</code>, <code>"locomanipulation"</code>, <code>"humanoid"</code>, <code>"dexterous"</code>, <code>"tactile"</code>, <code>"locomotion"</code>, <code>"navigation"</code>, <code>"real2sim"</code>, <code>"ego2sim"</code></td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="zh-embodiment_types">embodiment_types</h4>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>字段名</th>
+<th>类型</th>
+<th>必选</th>
+<th>规范说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>embodiment_types</code></td>
+<td>Array[String]</td>
+<td>是</td>
+<td><code>"single_arm"</code>, <code>"bimanual_arm"</code>, <code>"humanoid"</code>, <code>"mobile_manipulator"</code>, <code>"dexterous_hand"</code>, <code>"quadruped"</code></td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="zh-generation_sources">generation_sources</h4>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>字段名</th>
+<th>类型</th>
+<th>必选</th>
+<th>规范说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>generation_sources</code></td>
+<td>Array[String]</td>
+<td>是</td>
+<td><code>"teleop"</code>, <code>"rl_policy"</code>, <code>"motion_planning"</code>, <code>"agent"</code>, <code>"real2sim"</code>, <code>"ego2sim"</code>, <code>"retargeted_human"</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="zh-modalities_present">modalities_present</h3>
+<p>字段路径为 <code>statistics.modalities_present</code>。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>分类</th>
+<th>标准枚举值</th>
+<th>含义说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>视觉类</strong></td>
+<td><code>rgb</code> / <code>depth</code> / <code>pointcloud</code> / <code>segmentation</code></td>
+<td>彩色视频 / 深度图 / 3D 点云 / 语义分割掩码</td>
+</tr>
+<tr>
+<td><strong>本体状态类</strong></td>
+<td><code>joint_pos</code> / <code>joint_vel</code> / <code>joint_torque</code></td>
+<td>关节位置 / 关节角速度 / 关节内部力矩</td>
+</tr>
+<tr>
+<td></td>
+<td><code>ee_pose</code> / <code>ee_vel</code></td>
+<td>末端执行器 6D 位姿 / 末端速度</td>
+</tr>
+<tr>
+<td></td>
+<td><code>base_vel</code> / <code>root_pose</code></td>
+<td>移动底盘速度 / 人形浮动基座世界位姿</td>
+</tr>
+<tr>
+<td></td>
+<td><code>imu</code> / <code>foot_contact</code></td>
+<td>惯性测量单元（四元数+角速度+加速度） / 足端触地信号</td>
+</tr>
+<tr>
+<td><strong>触觉与力觉类</strong></td>
+<td><code>optical_tactile</code></td>
+<td>光学视触觉图像（如 GelSight、DIGIT、TacTip）</td>
+</tr>
+<tr>
+<td></td>
+<td><code>array_tactile</code></td>
+<td>阵列式压力分布矩阵（如 uSkin、Paxini、Sharpa）</td>
+</tr>
+<tr>
+<td></td>
+<td><code>force_torque</code></td>
+<td>外部接触力/六维力矩（如腕部 F/T、指尖 3 维力、仿真接触合力）</td>
+</tr>
+<tr>
+<td><strong>仿真与标注类</strong></td>
+<td><code>privileged_objects</code> / <code>privileged_contacts</code></td>
+<td>仿真特权物体 6D 位姿与速度 / 精确碰撞接触对</td>
+</tr>
+<tr>
+<td></td>
+<td><code>subtasks</code> / <code>visual_prompts</code> / <code>dialogues</code></td>
+<td>子任务切分 / 2D-3D 视觉提示 / 多轮对话推理链</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="zh-robot">episode_metadata.json：机器人与控制映射</h2>
+<p>全面对齐 RoboSandbox_API v2.0，通过 <code>robot_spec</code> 与 <code>control_mapping</code> 将逻辑控制空间与物理关节解耦。</p>
+<h3 id="zh-part">强枚举标准部件词表 (<code>part</code>)</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>类别</th>
+<th>标准 <code>part</code> 键名</th>
+<th>物理含义与自由度说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>机械臂</strong></td>
+<td><code>arm</code>, <code>left_arm</code>, <code>right_arm</code></td>
+<td>6–7 DoF 串联机械臂主体</td>
+</tr>
+<tr>
+<td><strong>夹爪</strong></td>
+<td><code>gripper</code>, <code>left_gripper</code>, <code>right_gripper</code></td>
+<td>并联/连杆夹爪（强制区分 <code>joint_dim</code> 与 <code>control_dim</code>）</td>
+</tr>
+<tr>
+<td><strong>灵巧手</strong></td>
+<td><code>hand</code>, <code>left_hand</code>, <code>right_hand</code></td>
+<td>高自由度多指手（如 LinkerHand L20、Shadow Hand、Inspire Hand）</td>
+</tr>
+<tr>
+<td><strong>躯干/头部/升降</strong></td>
+<td><code>torso</code>, <code>waist</code>, <code>pelvis</code>, <code>head</code>, <code>neck</code>, <code>lift</code></td>
+<td>躯干、腰部、<strong>骨盆 (<code>pelvis</code>，人形浮动基座中心)</strong>、头部云台及<strong>升降立柱 (<code>lift</code>)</strong></td>
+</tr>
+<tr>
+<td><strong>下肢/底盘</strong></td>
+<td><code>left_leg</code>, <code>right_leg</code>, <code>base</code></td>
+<td>双足下肢或轮式移动底盘</td>
+</tr>
+<tr>
+<td><strong>人手/动捕</strong></td>
+<td><code>human_body</code>, <code>human_left_hand</code>, <code>human_right_hand</code></td>
+<td>用于 Ego2Sim / 人手-机器人配对数据的动捕骨架</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="zh-joint_dim-control_dim">为什么 <code>joint_dim</code> 和 <code>control_dim</code> 可能不同？</h3>
+<ul>
+<li><strong><code>joint_dim</code></strong>：该部件在物理上拥有/反馈的状态关节维度（例如二指夹爪有左右 2 个指节编码器，为 <code>2</code>；欠驱动灵巧手有 20 个弯曲关节，为 <code>20</code>；人形骨盆 <code>pelvis</code> 有 7 维世界位姿，为 <code>7</code>）。</li>
+<li><strong><code>control_dim</code></strong>：该部件在动作控制端接收的独立驱动指令维度（例如二指夹爪只需 1 个开合指令联动两指，为 <code>1</code>；欠驱动灵巧手只有 16 个主动电机，为 <code>16</code>；人形骨盆无法直接施加外部推力驱动，为 <code>0</code>）。</li>
+</ul>
+<h3 id="zh-parts-control_mapping"><code>parts</code> 与 <code>control_mapping</code> 的严格对齐规则</h3>
+<ol>
+<li><strong>1 对多关系</strong>：<code>robot_spec.parts</code> 声明“机器人硬件上长了哪些部件”（每个部件 1 项）；<code>control_mapping</code> 声明“Parquet 数据表里实际录了哪些列”（同一个 <code>part</code> 可对应多条记录，如同时录 <code>joint_pos</code> 和 <code>ee_pose</code>）。</li>
+<li><strong>完备性校验</strong>：<code>control_mapping</code> 引用的每个 <code>part</code> 必须在 <code>robot_spec.parts</code> 中注册；<code>robot_spec.parts</code> 中声明的每个部件在 <code>control_mapping</code> 中至少须有 1 条映射记录。</li>
+<li><strong>逻辑路径规则（去掉前缀）</strong>：<code>control_mapping[].path</code> 统一写为逻辑路径 <strong><code>{part}.{field}</code></strong>（严禁硬编码 <code>action.</code> 或 <code>observation.state.</code> 前缀）：
+   * 当 <code>in_state: true</code> 时，对应 Parquet 中的 <strong><code>observation.state.{path}</code></strong> 列；
+   * 当 <code>in_action: true</code> 时，对应 Parquet 中的 <strong><code>action.{path}</code></strong> 列。</li>
+<li><strong>状态与动作维度不同时必须拆条</strong>：若某部件状态维度 ≠ 动作维度（如夹爪 2 维状态 vs 1 维动作，灵巧手 20 维状态 vs 16 维动作），必须在 <code>control_mapping</code> 中拆成两条独立记录（一条 <code>in_state: true, in_action: false</code>，一条 <code>in_state: false, in_action: true</code>），各自显式标明 <code>dim</code>。</li>
+</ol>
+<h2 id="zh-data">data/：逐帧数据</h2>
+<h3 id="zh-_3">强制物理与数学公理</h3>
+<ol>
+<li><strong>右手坐标系</strong>：前向 +X、左向 +Y、天向 +Z。</li>
+<li><strong>SI 国际单位制</strong>：长度用米（m），角度用弧度（rad），力用牛顿（N），力矩用牛·米（N·m）。</li>
+<li><strong>四元数顺序（强约束）</strong>：全域强制实部在前 <code>[qw, qx, qy, qz]</code>（<code>wxyz</code>），严禁 <code>xyzw</code>；提交方须在导出时完成转换，规范不做混用兼容。</li>
+<li><strong>夹爪归一化方向</strong>：当 <code>unit</code> 为 <code>"normalized"</code> 时，1.0 代表完全张开，0.0 代表完全闭合。</li>
+</ol>
+<h3 id="zh-parquet">Parquet 命名空间隔离</h3>
+<pre><code class="language-text"># 时间与索引列（L1 必选）
+episode_index                                     # int64
+frame_index                                       # int64
+timestamp                                         # float64 (秒，相对轨迹起点)
+
+# 常规本体观测（L1 必选，策略推理可见，由 control_mapping[in_state=true] 生成）
+observation.state.{part}.{field}                  # 例: observation.state.left_arm.joint_pos (float32[7])
+                                                  # 例: observation.state.pelvis.root_pose (float32[7])
+
+# 动作指令（L1 必选，由 control_mapping[in_action=true] 生成，与 take_action_chunk() 对齐）
+action.{part}.{field}                             # 例: action.left_arm.ee_pose (float32[7])
+
+# 仿真特权信息（L2 可选，训练时按需屏蔽）
+observation.privileged.objects.{obj_id}.pose      # float32[7] (物体 6D 位姿)
+observation.privileged.objects.{obj_id}.vel       # float32[6] (物体线/角速度)
+observation.privileged.contact_labels             # list&lt;struct{body_a, body_b, force_norm}&gt;
+
+# 步级奖励与终止信号（L1 推荐）
+next.reward_source                                # float32 (源环境步级奖励)
+next.done                                         # bool
+next.is_success_step                              # bool
+</code></pre>
+<p>对于 Action Chunking 模型（ACT / Diffusion Policy），离线轨迹以均匀步长每帧只记录一步动作，在线评测时再用滑动窗口把连续 K 步拼成动作块。</p>
+<h2 id="zh-episodes">meta/episodes/：轨迹索引</h2>
+<h3 id="zh-metaepisodes">轨迹级索引 (<code>meta/episodes/</code>) 逐键释义</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>字段 Key</th>
+<th>归属级别</th>
+<th>中文含义与说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>episode_index</code></td>
+<td><strong>L1 必选</strong></td>
+<td>轨迹全局编号（从 0 递增的整数 ID）</td>
+</tr>
+<tr>
+<td><code>task_index</code></td>
+<td><strong>L1 必选</strong></td>
+<td>对应 <code>meta/tasks.parquet</code> 中的任务编号</td>
+</tr>
+<tr>
+<td><code>length</code></td>
+<td><strong>L1 必选</strong></td>
+<td>该条轨迹的总帧数（步数）</td>
+</tr>
+<tr>
+<td><code>split</code></td>
+<td><strong>L1 必选</strong></td>
+<td>数据集切分标记：<code>train</code> / <code>val</code> / <code>test</code></td>
+</tr>
+<tr>
+<td><code>videos/{相机目录}/chunk_index</code>、<code>file_index</code></td>
+<td><strong>含视频时必选</strong></td>
+<td>这条轨迹在哪个 MP4 分片里，如 <code>videos/observation.images.exterior_front/file_index</code></td>
+</tr>
+<tr>
+<td><code>videos/{相机目录}/from_timestamp</code>、<code>to_timestamp</code></td>
+<td><strong>含视频时必选</strong></td>
+<td>这条轨迹在该 MP4 里的起止时间（秒），含起点、不含终点</td>
+</tr>
+<tr>
+<td><code>dataset_from_index</code>、<code>dataset_to_index</code></td>
+<td>L1 推荐</td>
+<td>这条轨迹在 <code>data/</code> 全部行中的起止行号，含起点、不含终点</td>
+</tr>
+<tr>
+<td><code>generation_source</code></td>
+<td><strong>L1 推荐</strong></td>
+<td>生成方式：<code>teleop</code> / <code>rl_policy</code> / <code>motion_planning</code> / <code>real2sim</code> / <code>ego2sim</code> 等</td>
+</tr>
+<tr>
+<td><code>verification.source_success</code></td>
+<td><strong>L1 推荐</strong></td>
+<td>提交方原始采集环境自报的“是否成功”</td>
+</tr>
+<tr>
+<td><code>eval_split_role</code></td>
+<td>L2 可选</td>
+<td>评测泛化类型：<code>in_distribution</code> / <code>ood_visual</code> / <code>ood_object</code> / <code>zero_shot</code></td>
+</tr>
+<tr>
+<td><code>controller_id</code></td>
+<td>L2 可选</td>
+<td>底层控制器标识（如 <code>osc_pose_v2</code>、<code>wbc_pd_v3</code>）</td>
+</tr>
+<tr>
+<td><code>sim_repro.seed</code> / <code>scene_id</code> / <code>asset_manifest</code></td>
+<td>L2 可选</td>
+<td>仿真复现锚点：随机种子、场景 ID、外部 3D 资产 URI 清单路径</td>
+</tr>
+<tr>
+<td><code>real_source.*</code></td>
+<td>L2 可选</td>
+<td><strong>[R2S2R 专属]</strong> 真机源数据集名、源轨迹 ID 及重建对齐误差</td>
+</tr>
+<tr>
+<td><code>lineage.pair_group_id</code></td>
+<td>L2 可选</td>
+<td>轨迹谱系配对组号：同组轨迹互为“亲戚”（切分集时应同进同出）</td>
+</tr>
+<tr>
+<td><code>lineage.variant_type</code></td>
+<td>L2 可选</td>
+<td>变体类型强枚举：<code>primary</code> / <code>domain_randomized</code> / <code>counterfactual</code> / <code>failure</code> / <code>failure_recovery</code> / <code>human_paired</code></td>
+</tr>
+<tr>
+<td><code>lineage.parent_episode_index</code></td>
+<td>L2 可选</td>
+<td>父轨迹编号：标明该变体衍生自哪条原始轨迹</td>
+</tr>
+<tr>
+<td><code>verification.return_source</code></td>
+<td>L2 可选</td>
+<td>原始环境累计奖励总分</td>
+</tr>
+<tr>
+<td><code>verification.replay_verified</code> / <code>replay_engine</code></td>
+<td>L2 可选</td>
+<td>经独立仿真器重新回放验证是否成功及所用引擎版本（防假成功）</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="zh-camera">相机</h2>
+<p>外层键名 <code>camera_id</code> 由提交方自定义（须与 <code>videos/</code> 下子目录名一致；新建数据集推荐语义化命名，如 <code>exterior_front</code>、<code>wrist_left</code>），每个相机对象内部字段规范如下：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>字段名</th>
+<th>类型</th>
+<th>必选级别</th>
+<th>规范说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>view_type</code></td>
+<td><code>String</code></td>
+<td><strong>必选</strong></td>
+<td>视角语义强枚举：<code>"exterior"</code>（外部第三人称）、<code>"wrist"</code>（腕部/眼在手上）、<code>"ego"</code>（头部/第一人称）、<code>"body"</code>（躯干/底盘）、<code>"other"</code></td>
+</tr>
+<tr>
+<td><code>mount_part</code></td>
+<td><code>String</code></td>
+<td><strong>必选</strong></td>
+<td>全平台统一的挂载部位，复用<a href="#zh-robot">标准 <code>part</code> 词表</a>（如 <code>"left_arm"</code>、<code>"head"</code>、<code>"torso"</code>、<code>"base"</code>）；固定外部机位统一填 <code>"env"</code></td>
+</tr>
+<tr>
+<td><code>resolution</code></td>
+<td><code>Array[Int]</code></td>
+<td><strong>必选</strong></td>
+<td>图像分辨率 <code>[H, W]</code>（高 × 宽）</td>
+</tr>
+<tr>
+<td><code>fps</code></td>
+<td><code>Number</code></td>
+<td><strong>必选</strong></td>
+<td>视频采样帧率（Hz）</td>
+</tr>
+<tr>
+<td><code>mount_link</code></td>
+<td><code>String</code></td>
+<td>条件必选</td>
+<td>机器人自身 URDF / MJCF / USD 中的精确刚体连杆名（静态机位填 <code>"world"</code> 或 <code>"env"</code>）。<strong>仅当提供静态 <code>extrinsics</code> 外参或需仿真器绑定连杆时必填，其余情况可选</strong></td>
+</tr>
+<tr>
+<td><code>intrinsics</code></td>
+<td><code>Array[Array[Float]]</code></td>
+<td>推荐</td>
+<td>3 × 3 相机内参矩阵 <code>[[fx, 0, cx], [0, fy, cy], [0, 0, 1]]</code></td>
+</tr>
+<tr>
+<td><code>extrinsics</code></td>
+<td><code>Array[Array[Float]]</code></td>
+<td>可选</td>
+<td>4 × 4 齐次变换矩阵（相对 <code>mount_link</code>）；若相机每帧独立移动，改为在 Parquet 中记录 <code>observation.camera_pose.{camera_id}</code></td>
+</tr>
+<tr>
+<td><code>depth_scale</code></td>
+<td><code>Float</code></td>
+<td>条件必选</td>
+<td>仅含深度图时必填，表示整型深度像素值换算为米的比例系数（如 <code>0.001</code> 表示 1 mm）</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="zh-extrinsics">相机外参 (<code>extrinsics</code>) 统一约定与转换推荐</h3>
+<p>若数据集提供 <code>extrinsics</code>（或逐帧 <code>camera_pose</code>），必须严格遵守以下两条跨引擎公理：
+1. <strong>变换方向</strong>：统一为 <strong><code>camera_to_mount</code></strong>（即相机坐标系在 <code>mount_link</code> / <code>world</code> 坐标系下的位姿矩阵）。
+2. <strong>相机局部坐标轴</strong>：统一采用 <strong>OpenCV 光学坐标系</strong>（+X 向右、+Y 向下、+Z 沿镜头光轴向前）。
+3. <strong>推荐转换方式</strong>：
+   * 若源自 <strong>Isaac Sim / Isaac Lab / MuJoCo / PyBullet</strong> 等默认 OpenGL 相机坐标系（+X 右、+Y 上、−Z 前），只需将 4 × 4 外参矩阵<strong>右乘翻转矩阵</strong> <code>diag(1, -1, -1, 1)</code> 即可转换为 OpenCV 坐标系：<code>T_opencv = T_opengl · diag(1, -1, -1, 1)</code>。
+   * 若源自 <strong>Isaac Sim</strong>，推荐直接调用 <code>camera.get_world_pose(camera_axes="ros")</code> 或 <code>camera_axes="opencv"</code> 原生接口获取；若使用 Python 脚本批处理，推荐使用 <code>scipy.spatial.transform.Rotation</code> 或 <code>pytransform3d</code> 统一完成矩阵组装与校验。</p>
+<h2 id="zh-tactile">触觉与力觉</h2>
+<h3 id="zh-tactile_specsensor_id">触觉与力觉规范 (<code>tactile_spec.{sensor_id}</code>)</h3>
+<p>按<strong>物理传感来源</strong>明确划分：
+* <strong>关节内部力矩（<code>joint_torque</code>）</strong>：由电机电流或关节扭矩传感器测得，归入<strong>本体状态</strong>（<code>observation.state.{part}.joint_torque</code>）。
+* <strong>外部接触力/六维力矩（如腕部 F/T、指尖 3 维力、仿真接触力）</strong>：与 Open-X-Tactile 对齐，统一归入<strong>广义触觉与力觉（<code>tactile_spec</code> 中的 <code>type: "state"</code>）</strong>。</p>
+<h4 id="zh-tactile_specsensor_id_1"><code>tactile_spec.{sensor_id}</code> 字段定义表</h4>
+<p>外层键名 <code>sensor_id</code> 由提交方自定义（如 <code>gelsight_left_finger</code>、<code>wrist_ft_left</code>），每个传感器对象内部字段规范如下：</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>字段名</th>
+<th>类型</th>
+<th>必选级别</th>
+<th>规范说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>type</code></td>
+<td><code>String</code></td>
+<td><strong>必选</strong></td>
+<td>触觉/力觉大类强枚举：<code>"image"</code>（视触觉）、<code>"array"</code>（阵列压力）、<code>"state"</code>（外部力/力矩）</td>
+</tr>
+<tr>
+<td><code>sensor_model_id</code></td>
+<td><code>String</code></td>
+<td><strong>必选</strong></td>
+<td>规范传感器注册表 ID（对齐 Open-X-Tactile，如 <code>"gelsight_mini"</code>、<code>"ati_axia80_m20"</code>、<code>"sharpa_tacmap_sim"</code>）</td>
+</tr>
+<tr>
+<td><code>mount_part</code></td>
+<td><code>String</code></td>
+<td><strong>必选</strong></td>
+<td>全平台统一的挂载部位，复用<a href="#zh-robot">标准 <code>part</code> 词表</a>（如 <code>"left_gripper"</code>、<code>"right_hand"</code>、<code>"left_arm"</code>）</td>
+</tr>
+<tr>
+<td><code>mount_link</code></td>
+<td><code>String</code></td>
+<td>可选</td>
+<td>机器人自身 URDF / MJCF 中的精确连杆名（仅需仿真绑定或计算局部变换时填写）</td>
+</tr>
+<tr>
+<td><code>resolution</code> / <code>fps</code></td>
+<td><code>Array[Int]</code> / <code>Number</code></td>
+<td>条件必选</td>
+<td>仅 <code>type = "image"</code> 时必填：视触觉图像分辨率 <code>[H, W]</code> 与帧率</td>
+</tr>
+<tr>
+<td><code>reference_image</code></td>
+<td><code>String</code></td>
+<td>推荐</td>
+<td>适用于 <code>type = "image"</code>：无接触静息背景参考图路径（用于差分去底噪）</td>
+</tr>
+<tr>
+<td><code>shape</code></td>
+<td><code>Array[Int]</code></td>
+<td>条件必选</td>
+<td>仅 <code>type = "array"</code> 或 <code>"state"</code> 时必填：单帧张量维度，如 <code>[H, W, 1]</code>、<code>[N_taxels, 3]</code>、<code>[6]</code> 或 <code>[1]</code></td>
+</tr>
+<tr>
+<td><code>taxel_layout</code></td>
+<td><code>String</code></td>
+<td>可选</td>
+<td>适用于 <code>type = "array"</code>：非共面触点 3D 坐标与受力法向定义文件路径</td>
+</tr>
+<tr>
+<td><code>reference_link</code> / <code>unit</code></td>
+<td><code>String</code></td>
+<td>条件必选</td>
+<td>仅 <code>type = "state"</code> 时必填：受力参考坐标系与物理单位（如 <code>"N_Nm"</code>、<code>"N"</code>）</td>
+</tr>
+<tr>
+<td><code>sampling_hz</code></td>
+<td><code>Number</code></td>
+<td>推荐</td>
+<td>传感器原始采样频率（Hz，如 <code>500</code>）</td>
+</tr>
+<tr>
+<td><code>storage_mode</code></td>
+<td><code>String</code></td>
+<td>条件必选</td>
+<td>高频传感器（原始频率 &gt; 主控频率）时必填：<code>"parquet_downsampled"</code> 或 <code>"zarr_high_freq"</code>（两者均支持）</td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="zh-_4">三类触觉模态速查表</h4>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>模态类型 (<code>type</code>)</th>
+<th>张量形状</th>
+<th>规范 <code>sensor_model_id</code> 示例</th>
+<th>专属扩展字段</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>image</code></strong> (视触觉)</td>
+<td><code>[H, W, 3]</code></td>
+<td><code>gelsight_mini</code>, <code>digit</code>, <code>tactip</code>, <code>xense_wedge_r15</code></td>
+<td><code>reference_image</code>（无接触静息参考图路径）</td>
+</tr>
+<tr>
+<td><strong><code>array</code></strong> (阵列压力)</td>
+<td><code>[H, W, 1]</code> 或 <code>[N_taxels, 3]</code></td>
+<td><code>uskin_curved_hand</code>, <code>flexitac_12x32</code>, <code>paxini</code>, <code>sharpa_tacmap_sim</code></td>
+<td><code>taxel_layout</code>（触点 3D 坐标与法向）</td>
+</tr>
+<tr>
+<td><strong><code>state</code></strong> (外部力/力矩)</td>
+<td><code>[6]</code> 或 <code>[1]</code></td>
+<td><code>ati_axia80_m20</code>, <code>xarm_wrist_ft</code>, <code>isaac_physx_contact_force</code></td>
+<td><code>reference_link</code>（受力参考系）</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="zh-_5">异步多频采样策略（双模式均支持）</h3>
+<p>当触觉/力控采样率（如 500 Hz）高于主控/视觉频率（如 30 Hz）时，<strong>规范同时支持以下两种落地方式</strong>，由提交方按需选择并在 <code>storage_mode</code> 中显式声明：
+1. <strong>同步降采样嵌入 (<code>parquet_downsampled</code>)</strong>：在主控步长内窗口聚合或取最近邻存入 Parquet。
+2. <strong>高频独立流 (<code>zarr_high_freq</code>)</strong>：原始高频流存入 <code>arrays/.../file-*.zarr</code>，保留独立纳秒时间戳与主时钟对齐。</p>
+<h2 id="zh-templates">完整模板</h2>
+<p>可以直接复制修改。模板 C 含深度图和独立 Zarr 流，这两类数据目前拿不到 token，见<a href="#zh-limits">暂时无法完成检查的数据</a>。</p>
+<details>
+<summary>Template A: Manipulation + Tactile</summary>
+<h4><code>meta/dataset_card.json</code></h4>
+<pre><code>{
+  &quot;schema_version&quot;: &quot;OXS-Format-v1.0&quot;,
+  &quot;dataset_id&quot;: &quot;PartnerLab/bimanual_tactile_assembly&quot;,
+  &quot;submission_id&quot;: &quot;oxs-2026-0042&quot;,
+  &quot;display_name&quot;: &quot;Bimanual Tactile Peg-in-Hole Simulation Dataset&quot;,
+  &quot;stage&quot;: &quot;1_eoi&quot;,
+  &quot;affiliation&quot;: &quot;Partner Robotics Lab&quot;,
+  &quot;contact_email&quot;: &quot;lead@partnerlab.edu&quot;,
+  &quot;submitter_account&quot;: &quot;GitHub · partner_dev&quot;,
+  &quot;authors&quot;: [
+    {&quot;name&quot;: &quot;Alice Chen&quot;, &quot;email&quot;: &quot;alice@partnerlab.edu&quot;, &quot;openreview_id&quot;: &quot;~Alice_Chen1&quot;},
+    {&quot;name&quot;: &quot;Bob Li&quot;, &quot;email&quot;: &quot;bob@partnerlab.edu&quot;, &quot;openreview_id&quot;: &quot;~Bob_Li1&quot;}
+  ],
+  &quot;filed_at&quot;: &quot;2026-12-20T10:00:00Z&quot;,
+  &quot;updated_at&quot;: &quot;2026-12-24T12:00:00Z&quot;,
+  &quot;access_tier&quot;: &quot;open&quot;,
+  &quot;license&quot;: &quot;Apache-2.0&quot;,
+  &quot;physics_simulators&quot;: [{&quot;name&quot;: &quot;Isaac Sim&quot;, &quot;version&quot;: &quot;5.1&quot;}],
+  &quot;render_engines&quot;: [{&quot;name&quot;: &quot;Isaac Sim&quot;, &quot;version&quot;: &quot;5.1&quot;}],
+  &quot;domain_categories&quot;: [&quot;manipulation&quot;, &quot;tactile&quot;],
+  &quot;embodiment_types&quot;: [&quot;bimanual_arm&quot;],
+  &quot;generation_sources&quot;: [&quot;teleop&quot;, &quot;rl_policy&quot;],
+  &quot;compliance_level&quot;: &quot;level_2&quot;,
+  &quot;statistics&quot;: {
+    &quot;total_episodes&quot;: 1200,
+    &quot;total_frames&quot;: 360000,
+    &quot;total_duration_hours&quot;: 3.33,
+    &quot;success_rate&quot;: 0.91,
+    &quot;modalities_present&quot;: [&quot;rgb&quot;, &quot;optical_tactile&quot;, &quot;force_torque&quot;, &quot;joint_pos&quot;, &quot;ee_pose&quot;]
+  }
+}
+</code></pre>
+<h4><code>meta/episode_metadata.json</code></h4>
+<pre><code>{
+  &quot;robot_spec&quot;: {
+    &quot;robot_name&quot;: &quot;dual_franka_panda_gelsight&quot;,
+    &quot;parts&quot;: {
+      &quot;left_arm&quot;:      { &quot;joint_dim&quot;: 7, &quot;control_dim&quot;: 7 },
+      &quot;left_gripper&quot;:  { &quot;joint_dim&quot;: 2, &quot;control_dim&quot;: 1 },
+      &quot;right_arm&quot;:     { &quot;joint_dim&quot;: 7, &quot;control_dim&quot;: 7 },
+      &quot;right_gripper&quot;: { &quot;joint_dim&quot;: 2, &quot;control_dim&quot;: 1 }
+    }
+  },
+  &quot;control_mapping&quot;: [
+    {
+      &quot;path&quot;: &quot;left_arm.joint_pos&quot;,
+      &quot;part&quot;: &quot;left_arm&quot;,
+      &quot;field&quot;: &quot;joint_pos&quot;,
+      &quot;dim&quot;: 7,
+      &quot;in_state&quot;: true,
+      &quot;in_action&quot;: false,
+      &quot;joints&quot;: [&quot;left_panda_joint1&quot;, &quot;left_panda_joint2&quot;, &quot;left_panda_joint3&quot;, &quot;left_panda_joint4&quot;, &quot;left_panda_joint5&quot;, &quot;left_panda_joint6&quot;, &quot;left_panda_joint7&quot;],
+      &quot;unit&quot;: &quot;rad&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    },
+    {
+      &quot;path&quot;: &quot;left_arm.ee_pose&quot;,
+      &quot;part&quot;: &quot;left_arm&quot;,
+      &quot;field&quot;: &quot;ee_pose&quot;,
+      &quot;dim&quot;: 7,
+      &quot;in_state&quot;: true,
+      &quot;in_action&quot;: true,
+      &quot;reference_link&quot;: &quot;base_link&quot;,
+      &quot;unit&quot;: &quot;m_wxyz&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    },
+    {
+      &quot;path&quot;: &quot;left_gripper.joint_pos&quot;,
+      &quot;part&quot;: &quot;left_gripper&quot;,
+      &quot;field&quot;: &quot;joint_pos&quot;,
+      &quot;dim&quot;: 2,
+      &quot;in_state&quot;: true,
+      &quot;in_action&quot;: false,
+      &quot;joints&quot;: [&quot;left_panda_finger_joint1&quot;, &quot;left_panda_finger_joint2&quot;],
+      &quot;unit&quot;: &quot;m&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    },
+    {
+      &quot;path&quot;: &quot;left_gripper.gripper_pos&quot;,
+      &quot;part&quot;: &quot;left_gripper&quot;,
+      &quot;field&quot;: &quot;gripper_pos&quot;,
+      &quot;dim&quot;: 1,
+      &quot;in_state&quot;: false,
+      &quot;in_action&quot;: true,
+      &quot;joints&quot;: [&quot;left_panda_finger_joint1&quot;, &quot;left_panda_finger_joint2&quot;],
+      &quot;unit&quot;: &quot;normalized&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    },
+    {
+      &quot;path&quot;: &quot;right_arm.joint_pos&quot;,
+      &quot;part&quot;: &quot;right_arm&quot;,
+      &quot;field&quot;: &quot;joint_pos&quot;,
+      &quot;dim&quot;: 7,
+      &quot;in_state&quot;: true,
+      &quot;in_action&quot;: false,
+      &quot;joints&quot;: [&quot;right_panda_joint1&quot;, &quot;right_panda_joint2&quot;, &quot;right_panda_joint3&quot;, &quot;right_panda_joint4&quot;, &quot;right_panda_joint5&quot;, &quot;right_panda_joint6&quot;, &quot;right_panda_joint7&quot;],
+      &quot;unit&quot;: &quot;rad&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    },
+    {
+      &quot;path&quot;: &quot;right_arm.ee_pose&quot;,
+      &quot;part&quot;: &quot;right_arm&quot;,
+      &quot;field&quot;: &quot;ee_pose&quot;,
+      &quot;dim&quot;: 7,
+      &quot;in_state&quot;: true,
+      &quot;in_action&quot;: true,
+      &quot;reference_link&quot;: &quot;base_link&quot;,
+      &quot;unit&quot;: &quot;m_wxyz&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    },
+    {
+      &quot;path&quot;: &quot;right_gripper.joint_pos&quot;,
+      &quot;part&quot;: &quot;right_gripper&quot;,
+      &quot;field&quot;: &quot;joint_pos&quot;,
+      &quot;dim&quot;: 2,
+      &quot;in_state&quot;: true,
+      &quot;in_action&quot;: false,
+      &quot;joints&quot;: [&quot;right_panda_finger_joint1&quot;, &quot;right_panda_finger_joint2&quot;],
+      &quot;unit&quot;: &quot;m&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    },
+    {
+      &quot;path&quot;: &quot;right_gripper.gripper_pos&quot;,
+      &quot;part&quot;: &quot;right_gripper&quot;,
+      &quot;field&quot;: &quot;gripper_pos&quot;,
+      &quot;dim&quot;: 1,
+      &quot;in_state&quot;: false,
+      &quot;in_action&quot;: true,
+      &quot;joints&quot;: [&quot;right_panda_finger_joint1&quot;, &quot;right_panda_finger_joint2&quot;],
+      &quot;unit&quot;: &quot;normalized&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    }
+  ],
+  &quot;camera_spec&quot;: {
+    &quot;exterior_front&quot;: {
+      &quot;view_type&quot;: &quot;exterior&quot;,
+      &quot;mount_part&quot;: &quot;env&quot;,
+      &quot;mount_link&quot;: &quot;world&quot;,
+      &quot;resolution&quot;: [480, 640],
+      &quot;fps&quot;: 30,
+      &quot;intrinsics&quot;: [[615.0, 0.0, 320.0], [0.0, 615.0, 240.0], [0.0, 0.0, 1.0]]
+    },
+    &quot;wrist_left&quot;: {
+      &quot;view_type&quot;: &quot;wrist&quot;,
+      &quot;mount_part&quot;: &quot;left_arm&quot;,
+      &quot;mount_link&quot;: &quot;left_hand_link&quot;,
+      &quot;resolution&quot;: [240, 320],
+      &quot;fps&quot;: 30
+    },
+    &quot;wrist_right&quot;: {
+      &quot;view_type&quot;: &quot;wrist&quot;,
+      &quot;mount_part&quot;: &quot;right_arm&quot;,
+      &quot;mount_link&quot;: &quot;right_hand_link&quot;,
+      &quot;resolution&quot;: [240, 320],
+      &quot;fps&quot;: 30
+    }
+  },
+  &quot;tactile_spec&quot;: {
+    &quot;gelsight_left_finger&quot;: {
+      &quot;type&quot;: &quot;image&quot;,
+      &quot;sensor_model_id&quot;: &quot;gelsight_mini&quot;,
+      &quot;mount_part&quot;: &quot;left_gripper&quot;,
+      &quot;mount_link&quot;: &quot;left_finger_pad&quot;,
+      &quot;resolution&quot;: [240, 320],
+      &quot;fps&quot;: 30,
+      &quot;reference_image&quot;: &quot;meta/tactile_refs/gelsight_left_ref.png&quot;
+    },
+    &quot;gelsight_right_finger&quot;: {
+      &quot;type&quot;: &quot;image&quot;,
+      &quot;sensor_model_id&quot;: &quot;gelsight_mini&quot;,
+      &quot;mount_part&quot;: &quot;right_gripper&quot;,
+      &quot;mount_link&quot;: &quot;right_finger_pad&quot;,
+      &quot;resolution&quot;: [240, 320],
+      &quot;fps&quot;: 30,
+      &quot;reference_image&quot;: &quot;meta/tactile_refs/gelsight_right_ref.png&quot;
+    },
+    &quot;wrist_ft_left&quot;: {
+      &quot;type&quot;: &quot;state&quot;,
+      &quot;sensor_model_id&quot;: &quot;ati_axia80_m20&quot;,
+      &quot;mount_part&quot;: &quot;left_arm&quot;,
+      &quot;mount_link&quot;: &quot;left_wrist_link&quot;,
+      &quot;reference_link&quot;: &quot;left_wrist_link&quot;,
+      &quot;shape&quot;: [6],
+      &quot;unit&quot;: &quot;N_Nm&quot;,
+      &quot;sampling_hz&quot;: 500,
+      &quot;storage_mode&quot;: &quot;parquet_downsampled&quot;
+    },
+    &quot;wrist_ft_right&quot;: {
+      &quot;type&quot;: &quot;state&quot;,
+      &quot;sensor_model_id&quot;: &quot;ati_axia80_m20&quot;,
+      &quot;mount_part&quot;: &quot;right_arm&quot;,
+      &quot;mount_link&quot;: &quot;right_wrist_link&quot;,
+      &quot;reference_link&quot;: &quot;right_wrist_link&quot;,
+      &quot;shape&quot;: [6],
+      &quot;unit&quot;: &quot;N_Nm&quot;,
+      &quot;sampling_hz&quot;: 500,
+      &quot;storage_mode&quot;: &quot;parquet_downsampled&quot;
+    }
+  }
+}
+</code></pre>
+<h4><code>meta/tasks.parquet, meta/episodes/</code></h4>
+<pre><code>// meta/tasks.parquet
+{&quot;task_index&quot;: 0, &quot;task&quot;: {&quot;en&quot;: &quot;Insert the peg into the square hole using both hands&quot;, &quot;zh&quot;: &quot;双手配合将销钉插入方形孔中&quot;}}
+
+// meta/episodes/chunk-000/file-000.parquet
+{
+  &quot;episode_index&quot;: 0,
+  &quot;task_index&quot;: 0,
+  &quot;length&quot;: 300,
+  &quot;split&quot;: &quot;train&quot;,
+  &quot;generation_source&quot;: &quot;teleop&quot;,
+  &quot;controller_id&quot;: &quot;osc_pose_v2&quot;,
+  &quot;verification&quot;: {&quot;source_success&quot;: true, &quot;replay_verified&quot;: true, &quot;replay_engine&quot;: &quot;Isaac Sim 5.1&quot;}
+}
+</code></pre>
+</details>
+<details>
+<summary>Template B: Loco-Manipulation</summary>
+<h4><code>meta/dataset_card.json</code></h4>
+<pre><code>{
+  &quot;schema_version&quot;: &quot;OXS-Format-v1.0&quot;,
+  &quot;dataset_id&quot;: &quot;PartnerLab/locomanilab_photoreal&quot;,
+  &quot;submission_id&quot;: &quot;oxs-2026-0018&quot;,
+  &quot;display_name&quot;: &quot;LocoManiLab Photorealistic Whole-Body Dataset&quot;,
+  &quot;stage&quot;: &quot;1_eoi&quot;,
+  &quot;affiliation&quot;: &quot;Whole-Body AI Group&quot;,
+  &quot;contact_email&quot;: &quot;wbc@partnerlab.edu&quot;,
+  &quot;submitter_account&quot;: &quot;GitHub · wbc_admin&quot;,
+  &quot;authors&quot;: [
+    {&quot;name&quot;: &quot;David Wang&quot;, &quot;email&quot;: &quot;david@partnerlab.edu&quot;, &quot;openreview_id&quot;: &quot;~David_Wang1&quot;}
+  ],
+  &quot;filed_at&quot;: &quot;2026-12-15T08:00:00Z&quot;,
+  &quot;updated_at&quot;: &quot;2026-12-24T12:00:00Z&quot;,
+  &quot;access_tier&quot;: &quot;open&quot;,
+  &quot;license&quot;: &quot;CC-BY-4.0&quot;,
+  &quot;physics_simulators&quot;: [{&quot;name&quot;: &quot;MuJoCo&quot;, &quot;version&quot;: &quot;3.2.0&quot;}],
+  &quot;render_engines&quot;: [{&quot;name&quot;: &quot;Isaac Sim&quot;, &quot;version&quot;: &quot;5.1&quot;}],
+  &quot;domain_categories&quot;: [&quot;locomanipulation&quot;, &quot;humanoid&quot;],
+  &quot;embodiment_types&quot;: [&quot;humanoid&quot;],
+  &quot;generation_sources&quot;: [&quot;rl_policy&quot;, &quot;motion_planning&quot;],
+  &quot;compliance_level&quot;: &quot;level_2&quot;,
+  &quot;statistics&quot;: {
+    &quot;total_episodes&quot;: 4200,
+    &quot;total_frames&quot;: 1260000,
+    &quot;total_duration_hours&quot;: 11.67,
+    &quot;success_rate&quot;: 0.88,
+    &quot;modalities_present&quot;: [&quot;rgb&quot;, &quot;joint_pos&quot;, &quot;root_pose&quot;, &quot;imu&quot;, &quot;foot_contact&quot;]
+  }
+}
+</code></pre>
+<h4><code>meta/episode_metadata.json</code></h4>
+<pre><code>{
+  &quot;robot_spec&quot;: {
+    &quot;robot_name&quot;: &quot;unitree_g1_29dof&quot;,
+    &quot;parts&quot;: {
+      &quot;pelvis&quot;:    { &quot;joint_dim&quot;: 7, &quot;control_dim&quot;: 0 },
+      &quot;torso&quot;:     { &quot;joint_dim&quot;: 3, &quot;control_dim&quot;: 3 },
+      &quot;left_arm&quot;:  { &quot;joint_dim&quot;: 7, &quot;control_dim&quot;: 7 },
+      &quot;right_arm&quot;: { &quot;joint_dim&quot;: 7, &quot;control_dim&quot;: 7 },
+      &quot;left_leg&quot;:  { &quot;joint_dim&quot;: 6, &quot;control_dim&quot;: 6 },
+      &quot;right_leg&quot;: { &quot;joint_dim&quot;: 6, &quot;control_dim&quot;: 6 }
+    }
+  },
+  &quot;control_mapping&quot;: [
+    {
+      &quot;path&quot;: &quot;pelvis.root_pose&quot;,
+      &quot;part&quot;: &quot;pelvis&quot;,
+      &quot;field&quot;: &quot;root_pose&quot;,
+      &quot;dim&quot;: 7,
+      &quot;in_state&quot;: true,
+      &quot;in_action&quot;: false,
+      &quot;reference_link&quot;: &quot;world&quot;,
+      &quot;unit&quot;: &quot;m_wxyz&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    },
+    {
+      &quot;path&quot;: &quot;pelvis.imu_quat&quot;,
+      &quot;part&quot;: &quot;pelvis&quot;,
+      &quot;field&quot;: &quot;imu_quat&quot;,
+      &quot;dim&quot;: 4,
+      &quot;in_state&quot;: true,
+      &quot;in_action&quot;: false,
+      &quot;reference_link&quot;: &quot;world&quot;,
+      &quot;unit&quot;: &quot;wxyz&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    },
+    {
+      &quot;path&quot;: &quot;torso.joint_pos&quot;,
+      &quot;part&quot;: &quot;torso&quot;,
+      &quot;field&quot;: &quot;joint_pos&quot;,
+      &quot;dim&quot;: 3,
+      &quot;in_state&quot;: true,
+      &quot;in_action&quot;: true,
+      &quot;joints&quot;: [&quot;waist_yaw_joint&quot;, &quot;waist_roll_joint&quot;, &quot;waist_pitch_joint&quot;],
+      &quot;unit&quot;: &quot;rad&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    },
+    {
+      &quot;path&quot;: &quot;left_arm.joint_pos&quot;,
+      &quot;part&quot;: &quot;left_arm&quot;,
+      &quot;field&quot;: &quot;joint_pos&quot;,
+      &quot;dim&quot;: 7,
+      &quot;in_state&quot;: true,
+      &quot;in_action&quot;: true,
+      &quot;joints&quot;: [&quot;left_shoulder_pitch&quot;, &quot;left_shoulder_roll&quot;, &quot;left_shoulder_yaw&quot;, &quot;left_elbow&quot;, &quot;left_wrist_roll&quot;, &quot;left_wrist_pitch&quot;, &quot;left_wrist_yaw&quot;],
+      &quot;unit&quot;: &quot;rad&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    },
+    {
+      &quot;path&quot;: &quot;right_arm.joint_pos&quot;,
+      &quot;part&quot;: &quot;right_arm&quot;,
+      &quot;field&quot;: &quot;joint_pos&quot;,
+      &quot;dim&quot;: 7,
+      &quot;in_state&quot;: true,
+      &quot;in_action&quot;: true,
+      &quot;joints&quot;: [&quot;right_shoulder_pitch&quot;, &quot;right_shoulder_roll&quot;, &quot;right_shoulder_yaw&quot;, &quot;right_elbow&quot;, &quot;right_wrist_roll&quot;, &quot;right_wrist_pitch&quot;, &quot;right_wrist_yaw&quot;],
+      &quot;unit&quot;: &quot;rad&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    },
+    {
+      &quot;path&quot;: &quot;left_leg.joint_pos&quot;,
+      &quot;part&quot;: &quot;left_leg&quot;,
+      &quot;field&quot;: &quot;joint_pos&quot;,
+      &quot;dim&quot;: 6,
+      &quot;in_state&quot;: true,
+      &quot;in_action&quot;: true,
+      &quot;joints&quot;: [&quot;left_hip_pitch&quot;, &quot;left_hip_roll&quot;, &quot;left_hip_yaw&quot;, &quot;left_knee&quot;, &quot;left_ankle_pitch&quot;, &quot;left_ankle_roll&quot;],
+      &quot;unit&quot;: &quot;rad&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    },
+    {
+      &quot;path&quot;: &quot;right_leg.joint_pos&quot;,
+      &quot;part&quot;: &quot;right_leg&quot;,
+      &quot;field&quot;: &quot;joint_pos&quot;,
+      &quot;dim&quot;: 6,
+      &quot;in_state&quot;: true,
+      &quot;in_action&quot;: true,
+      &quot;joints&quot;: [&quot;right_hip_pitch&quot;, &quot;right_hip_roll&quot;, &quot;right_hip_yaw&quot;, &quot;right_knee&quot;, &quot;right_ankle_pitch&quot;, &quot;right_ankle_roll&quot;],
+      &quot;unit&quot;: &quot;rad&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    }
+  ],
+  &quot;camera_spec&quot;: {
+    &quot;head_rgb&quot;: {
+      &quot;view_type&quot;: &quot;ego&quot;,
+      &quot;mount_part&quot;: &quot;head&quot;,
+      &quot;resolution&quot;: [480, 640],
+      &quot;fps&quot;: 30
+    }
+  }
+}
+</code></pre>
+<h4><code>meta/episodes/</code></h4>
+<pre><code>{
+  &quot;episode_index&quot;: 105,
+  &quot;task_index&quot;: 2,
+  &quot;length&quot;: 300,
+  &quot;split&quot;: &quot;train&quot;,
+  &quot;eval_split_role&quot;: &quot;ood_visual&quot;,
+  &quot;generation_source&quot;: &quot;rl_policy&quot;,
+  &quot;controller_id&quot;: &quot;wbc_pd_v3&quot;,
+  &quot;sim_repro&quot;: {
+    &quot;seed&quot;: 4096,
+    &quot;scene_id&quot;: &quot;warehouse_aisle_02&quot;,
+    &quot;asset_manifest&quot;: &quot;meta/assets/asset_manifest.json&quot;
+  },
+  &quot;lineage&quot;: {
+    &quot;pair_group_id&quot;: &quot;grp_loco_0018&quot;,
+    &quot;variant_type&quot;: &quot;domain_randomized&quot;,
+    &quot;parent_episode_index&quot;: 100
+  },
+  &quot;verification&quot;: {
+    &quot;source_success&quot;: true,
+    &quot;return_source&quot;: 14.2,
+    &quot;replay_verified&quot;: true,
+    &quot;replay_engine&quot;: &quot;MuJoCo 3.2.0&quot;
+  }
+}
+</code></pre>
+</details>
+<details>
+<summary>Template C: Loco-Manipulation + Dexterous + Tactile + Annotations</summary>
+<h4><code>meta/dataset_card.json</code></h4>
+<pre><code>{
+  &quot;schema_version&quot;: &quot;OXS-Format-v1.0&quot;,
+  &quot;dataset_id&quot;: &quot;PartnerLab/omni_humanoid_dex_tactile&quot;,
+  &quot;submission_id&quot;: &quot;oxs-2026-0099&quot;,
+  &quot;display_name&quot;: &quot;Omni-Humanoid Dexterous &amp; Tactile Loco-Manipulation&quot;,
+  &quot;stage&quot;: &quot;1_eoi&quot;,
+  &quot;affiliation&quot;: &quot;Omni Embodied Lab&quot;,
+  &quot;contact_email&quot;: &quot;omni@partnerlab.edu&quot;,
+  &quot;submitter_account&quot;: &quot;GitHub · omni_lead&quot;,
+  &quot;authors&quot;: [
+    {&quot;name&quot;: &quot;Grace Zhao&quot;, &quot;email&quot;: &quot;grace@partnerlab.edu&quot;, &quot;openreview_id&quot;: &quot;~Grace_Zhao1&quot;}
+  ],
+  &quot;filed_at&quot;: &quot;2026-12-18T14:30:00Z&quot;,
+  &quot;updated_at&quot;: &quot;2026-12-24T12:00:00Z&quot;,
+  &quot;access_tier&quot;: &quot;gated&quot;,
+  &quot;license&quot;: &quot;CC-BY-NC-4.0&quot;,
+  &quot;physics_simulators&quot;: [{&quot;name&quot;: &quot;Isaac Lab&quot;, &quot;version&quot;: &quot;2.0&quot;}],
+  &quot;render_engines&quot;: [{&quot;name&quot;: &quot;Isaac Sim&quot;, &quot;version&quot;: &quot;5.1&quot;}],
+  &quot;domain_categories&quot;: [&quot;locomanipulation&quot;, &quot;humanoid&quot;, &quot;dexterous&quot;, &quot;tactile&quot;],
+  &quot;embodiment_types&quot;: [&quot;mobile_manipulator&quot;, &quot;dexterous_hand&quot;],
+  &quot;generation_sources&quot;: [&quot;teleop&quot;, &quot;agent&quot;, &quot;retargeted_human&quot;],
+  &quot;compliance_level&quot;: &quot;level_2&quot;,
+  &quot;statistics&quot;: {
+    &quot;total_episodes&quot;: 5000,
+    &quot;total_frames&quot;: 2000000,
+    &quot;total_duration_hours&quot;: 18.52,
+    &quot;success_rate&quot;: 0.85,
+    &quot;modalities_present&quot;: [
+      &quot;rgb&quot;, &quot;depth&quot;, &quot;array_tactile&quot;, &quot;force_torque&quot;,
+      &quot;joint_pos&quot;, &quot;base_vel&quot;, &quot;privileged_objects&quot;, &quot;subtasks&quot;, &quot;dialogues&quot;
+    ]
+  }
+}
+</code></pre>
+<h4><code>meta/episode_metadata.json</code></h4>
+<pre><code>{
+  &quot;robot_spec&quot;: {
+    &quot;robot_name&quot;: &quot;mobile_tower_dual_linkerhand_l20&quot;,
+    &quot;parts&quot;: {
+      &quot;base&quot;:       { &quot;joint_dim&quot;: 3,  &quot;control_dim&quot;: 3 },
+      &quot;lift&quot;:       { &quot;joint_dim&quot;: 1,  &quot;control_dim&quot;: 1 },
+      &quot;head&quot;:       { &quot;joint_dim&quot;: 2,  &quot;control_dim&quot;: 2 },
+      &quot;left_arm&quot;:   { &quot;joint_dim&quot;: 7,  &quot;control_dim&quot;: 7 },
+      &quot;left_hand&quot;:  { &quot;joint_dim&quot;: 20, &quot;control_dim&quot;: 16 },
+      &quot;right_arm&quot;:  { &quot;joint_dim&quot;: 7,  &quot;control_dim&quot;: 7 },
+      &quot;right_hand&quot;: { &quot;joint_dim&quot;: 20, &quot;control_dim&quot;: 16 }
+    }
+  },
+  &quot;control_mapping&quot;: [
+    {
+      &quot;path&quot;: &quot;base.base_vel&quot;,
+      &quot;part&quot;: &quot;base&quot;,
+      &quot;field&quot;: &quot;base_vel&quot;,
+      &quot;dim&quot;: 3,
+      &quot;in_state&quot;: true,
+      &quot;in_action&quot;: true,
+      &quot;reference_link&quot;: &quot;base_link&quot;,
+      &quot;unit&quot;: &quot;m_s_rad_s&quot;,
+      &quot;mode&quot;: &quot;velocity&quot;
+    },
+    {
+      &quot;path&quot;: &quot;lift.joint_pos&quot;,
+      &quot;part&quot;: &quot;lift&quot;,
+      &quot;field&quot;: &quot;joint_pos&quot;,
+      &quot;dim&quot;: 1,
+      &quot;in_state&quot;: true,
+      &quot;in_action&quot;: true,
+      &quot;joints&quot;: [&quot;torso_lift_joint&quot;],
+      &quot;unit&quot;: &quot;m&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    },
+    {
+      &quot;path&quot;: &quot;head.joint_pos&quot;,
+      &quot;part&quot;: &quot;head&quot;,
+      &quot;field&quot;: &quot;joint_pos&quot;,
+      &quot;dim&quot;: 2,
+      &quot;in_state&quot;: true,
+      &quot;in_action&quot;: true,
+      &quot;joints&quot;: [&quot;head_pan_joint&quot;, &quot;head_tilt_joint&quot;],
+      &quot;unit&quot;: &quot;rad&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    },
+    {
+      &quot;path&quot;: &quot;left_arm.joint_pos&quot;,
+      &quot;part&quot;: &quot;left_arm&quot;,
+      &quot;field&quot;: &quot;joint_pos&quot;,
+      &quot;dim&quot;: 7,
+      &quot;in_state&quot;: true,
+      &quot;in_action&quot;: true,
+      &quot;joints&quot;: [&quot;left_arm_j1&quot;, &quot;left_arm_j2&quot;, &quot;left_arm_j3&quot;, &quot;left_arm_j4&quot;, &quot;left_arm_j5&quot;, &quot;left_arm_j6&quot;, &quot;left_arm_j7&quot;],
+      &quot;unit&quot;: &quot;rad&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    },
+    {
+      &quot;path&quot;: &quot;left_hand.hand_joint_pos&quot;,
+      &quot;part&quot;: &quot;left_hand&quot;,
+      &quot;field&quot;: &quot;hand_joint_pos&quot;,
+      &quot;dim&quot;: 20,
+      &quot;in_state&quot;: true,
+      &quot;in_action&quot;: false,
+      &quot;unit&quot;: &quot;rad&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    },
+    {
+      &quot;path&quot;: &quot;left_hand.hand_actuator_pos&quot;,
+      &quot;part&quot;: &quot;left_hand&quot;,
+      &quot;field&quot;: &quot;hand_actuator_pos&quot;,
+      &quot;dim&quot;: 16,
+      &quot;in_state&quot;: false,
+      &quot;in_action&quot;: true,
+      &quot;unit&quot;: &quot;rad&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    },
+    {
+      &quot;path&quot;: &quot;right_arm.joint_pos&quot;,
+      &quot;part&quot;: &quot;right_arm&quot;,
+      &quot;field&quot;: &quot;joint_pos&quot;,
+      &quot;dim&quot;: 7,
+      &quot;in_state&quot;: true,
+      &quot;in_action&quot;: true,
+      &quot;joints&quot;: [&quot;right_arm_j1&quot;, &quot;right_arm_j2&quot;, &quot;right_arm_j3&quot;, &quot;right_arm_j4&quot;, &quot;right_arm_j5&quot;, &quot;right_arm_j6&quot;, &quot;right_arm_j7&quot;],
+      &quot;unit&quot;: &quot;rad&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    },
+    {
+      &quot;path&quot;: &quot;right_hand.hand_joint_pos&quot;,
+      &quot;part&quot;: &quot;right_hand&quot;,
+      &quot;field&quot;: &quot;hand_joint_pos&quot;,
+      &quot;dim&quot;: 20,
+      &quot;in_state&quot;: true,
+      &quot;in_action&quot;: false,
+      &quot;unit&quot;: &quot;rad&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    },
+    {
+      &quot;path&quot;: &quot;right_hand.hand_actuator_pos&quot;,
+      &quot;part&quot;: &quot;right_hand&quot;,
+      &quot;field&quot;: &quot;hand_actuator_pos&quot;,
+      &quot;dim&quot;: 16,
+      &quot;in_state&quot;: false,
+      &quot;in_action&quot;: true,
+      &quot;unit&quot;: &quot;rad&quot;,
+      &quot;mode&quot;: &quot;absolute&quot;
+    }
+  ],
+  &quot;camera_spec&quot;: {
+    &quot;head_rgbd&quot;: {
+      &quot;view_type&quot;: &quot;ego&quot;,
+      &quot;mount_part&quot;: &quot;head&quot;,
+      &quot;mount_link&quot;: &quot;head_link&quot;,
+      &quot;resolution&quot;: [720, 1280],
+      &quot;fps&quot;: 30,
+      &quot;depth_scale&quot;: 0.001
+    },
+    &quot;exterior_third_person&quot;: {
+      &quot;view_type&quot;: &quot;exterior&quot;,
+      &quot;mount_part&quot;: &quot;env&quot;,
+      &quot;resolution&quot;: [720, 1280],
+      &quot;fps&quot;: 30
+    }
+  },
+  &quot;tactile_spec&quot;: {
+    &quot;left_hand_array&quot;: {
+      &quot;type&quot;: &quot;array&quot;,
+      &quot;sensor_model_id&quot;: &quot;sharpa_tacmap_sim&quot;,
+      &quot;mount_part&quot;: &quot;left_hand&quot;,
+      &quot;mount_link&quot;: &quot;left_hand_palm&quot;,
+      &quot;shape&quot;: [120, 3],
+      &quot;sampling_hz&quot;: 200,
+      &quot;storage_mode&quot;: &quot;zarr_high_freq&quot;,
+      &quot;taxel_layout&quot;: &quot;meta/tactile_refs/left_hand_taxels_3d.json&quot;
+    },
+    &quot;right_hand_array&quot;: {
+      &quot;type&quot;: &quot;array&quot;,
+      &quot;sensor_model_id&quot;: &quot;sharpa_tacmap_sim&quot;,
+      &quot;mount_part&quot;: &quot;right_hand&quot;,
+      &quot;mount_link&quot;: &quot;right_hand_palm&quot;,
+      &quot;shape&quot;: [120, 3],
+      &quot;sampling_hz&quot;: 200,
+      &quot;storage_mode&quot;: &quot;zarr_high_freq&quot;,
+      &quot;taxel_layout&quot;: &quot;meta/tactile_refs/right_hand_taxels_3d.json&quot;
+    }
+  }
+}
+</code></pre>
+<h4><code>meta/annotations/subtasks.parquet</code></h4>
+<pre><code>{&quot;episode_index&quot;: 0, &quot;start_frame&quot;: 0,  &quot;end_frame&quot;: 85,  &quot;label&quot;: &quot;navigate_to_table&quot;,     &quot;description&quot;: {&quot;en&quot;: &quot;Move base to kitchen counter&quot;, &quot;zh&quot;: &quot;移动底盘至厨房台面前&quot;}}
+{&quot;episode_index&quot;: 0, &quot;start_frame&quot;: 86, &quot;end_frame&quot;: 140, &quot;label&quot;: &quot;adjust_lift_and_grasp&quot;, &quot;description&quot;: {&quot;en&quot;: &quot;Raise lift and grasp mug with tactile feedback&quot;, &quot;zh&quot;: &quot;升高立柱并借助触觉反馈抓起马克杯&quot;}}
+</code></pre>
+</details>
+
+<h2 id="zh-check">提交前检查怎么判定</h2>
+<p>检查由 OXS Verifier V1（DVC 1.2.1）在你的电脑上完成，不联网。每个问题有三种程度，<strong>只要出现任何一个，就不会生成 token</strong>。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>程度</th>
+<th>含义</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ERROR</code></td>
+<td>不符合标准</td>
+<td>FAIL</td>
+</tr>
+<tr>
+<td><code>WARN</code></td>
+<td>可能有问题，需要确认</td>
+<td>REVIEW</td>
+</tr>
+<tr>
+<td><code>GAP</code></td>
+<td>工具无法判断</td>
+<td>REVIEW</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>时长</strong>：每条轨迹取最后一帧与第一帧的时间差，全部相加，至少 7,200 秒，不四舍五入。多个相机或传感器不重复计时。数据集卡片里声明的时长也要达到 2 小时。</p>
+<p><strong>指纹</strong>：对文件夹里的每个文件记录路径、大小和 SHA-256，再合成一个 SHA-256。改名、修改、增删任何文件（包括 <code>.DS_Store</code>）都会改变指纹，需要重新检查。文件夹里不能有符号链接。</p>
+<p><strong>检查不了的内容</strong>：画面和动作是否真的对应、标注是否正确、坐标轴方向是否正确、外部链接是否有效、仿真能否重放。请自己抽几条轨迹看一看。</p>
+<h3 id="zh-limits">暂时无法完成检查的数据</h3>
+<p>下面这些情况标准允许，但当前版本的检查会给出 REVIEW，拿不到 token。请在上传前联系组织团队。</p>
+<ul>
+<li><code>modalities_present</code> 含 <code>depth</code>、<code>pointcloud</code> 或 <code>segmentation</code></li>
+<li>触觉或力觉用 <code>zarr_high_freq</code> 独立存储</li>
+<li><code>domain_categories</code> 含 <code>locomotion</code> 或 <code>navigation</code>，或者既没有 <code>manipulation</code> 也没有 <code>locomanipulation</code></li>
+<li>视频帧率与 <code>data/</code> 的记录频率不同</li>
+</ul>
+<p>另外，标注的 <code>end_frame</code> 要小于轨迹长度；等于长度时会给出 WARN。作者人数以 1 到 5 位为准，检查工具本身允许到 12 位，但网站提交时会拒绝超过 5 位的数据集。</p>
+<h2 id="zh-rules">全部检查规则</h2>
+<p>报告里的编号对应下表。标有 W 的情况是 WARN，标有 G 的是 GAP，其余是 ERROR。</p>
+<h3 id="zh-_6">文件与数据集卡片</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>编号</th>
+<th>检查什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td id="zh-FS01"><code>FS01</code></td>
+<td>必需的文件存在：<code>meta/dataset_card.json</code>、<code>meta/episode_metadata.json</code>、<code>meta/episodes/</code> 和 <code>data/</code> 里的 Parquet</td>
+</tr>
+<tr>
+<td id="zh-FS02"><code>FS02</code></td>
+<td>W：Parquet 路径写成 <code>chunk-000/file-000.parquet</code> 的形式</td>
+</tr>
+<tr>
+<td id="zh-FS03"><code>FS03</code></td>
+<td>文件能读取，字段类型符合预期。出现这条时，同一组的后续检查没有做完，先修好它</td>
+</tr>
+<tr>
+<td id="zh-MD01"><code>MD01</code></td>
+<td><code>schema_version</code> 是 <code>OXS-Format-v1.0</code>；<code>dataset_id</code> 是 <code>机构/数据集</code>，不含空格</td>
+</tr>
+<tr>
+<td id="zh-MD02"><code>MD02</code></td>
+<td><code>compliance_level</code> 是 <code>level_1</code> 或 <code>level_2</code>；<code>stage</code>、<code>access_tier</code> 是允许的值</td>
+</tr>
+<tr>
+<td id="zh-MD03"><code>MD03</code></td>
+<td>名称、机构、邮箱、许可证、两个日期都已填写，邮箱格式正确；可选字段类型正确</td>
+</tr>
+<tr>
+<td id="zh-MD04"><code>MD04</code></td>
+<td>日期是 ISO 8601。W：<code>updated_at</code> 早于 <code>filed_at</code></td>
+</tr>
+<tr>
+<td id="zh-MD05"><code>MD05</code></td>
+<td>每位作者有 <code>name</code>、<code>email</code>、<code>openreview_id</code>；每个物理引擎和渲染引擎有 <code>name</code>、<code>version</code></td>
+</tr>
+<tr>
+<td id="zh-MD06"><code>MD06</code></td>
+<td>领域、本体类型、生成方式、模态都不为空，且只用允许的值</td>
+</tr>
+<tr>
+<td id="zh-MD07"><code>MD07</code></td>
+<td>轨迹数和帧数是整数；<code>success_rate</code> 在 0 到 1 之间；时长是非负数</td>
+</tr>
+<tr>
+<td id="zh-MG01"><code>MG01</code></td>
+<td>W：用了旧字段 <code>verification.success_source</code>，应改为 <code>verification.source_success</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="zh-_7">机器人与控制映射</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>编号</th>
+<th>检查什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td id="zh-RB01"><code>RB01</code></td>
+<td>部件名在标准词表里，<code>joint_dim</code>、<code>control_dim</code> 是非负整数</td>
+</tr>
+<tr>
+<td id="zh-RB02"><code>RB02</code></td>
+<td><code>robot_spec.parts</code> 与 <code>control_mapping</code> 里的部件完全一致</td>
+</tr>
+<tr>
+<td id="zh-RB03"><code>RB03</code></td>
+<td><code>path</code> 等于 <code>part.field</code>，不带 <code>action.</code> 或 <code>observation.state.</code> 前缀</td>
+</tr>
+<tr>
+<td id="zh-RB04"><code>RB04</code></td>
+<td><code>dim</code> 大于 0；<code>in_state</code>、<code>in_action</code> 是布尔值且至少一个为真；<code>control_dim</code> 为 0 的部件没有动作；状态与动作维度不同时拆成两条</td>
+</tr>
+<tr>
+<td id="zh-RB05"><code>RB05</code></td>
+<td>同一列只映射一次；至少有一个状态列和一个动作列</td>
+</tr>
+<tr>
+<td id="zh-PH01"><code>PH01</code></td>
+<td>单位不是 <code>mm</code>、<code>cm</code>、<code>deg</code>，四元数不是 <code>xyzw</code></td>
+</tr>
+<tr>
+<td id="zh-PH02"><code>PH02</code></td>
+<td>单位为 <code>normalized</code> 的夹爪数值在 0 到 1 之间</td>
+</tr>
+<tr>
+<td id="zh-PH03"><code>PH03</code></td>
+<td><code>ee_pose</code>、<code>root_pose</code>、<code>imu_quat</code> 的最后四个数是四元数，不全为 0。W：长度与 1 相差超过 0.001</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="zh-_8">任务、轨迹和逐帧数据</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>编号</th>
+<th>检查什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td id="zh-IX01"><code>IX01</code></td>
+<td><code>tasks.parquet</code> 和 <code>tasks.jsonl</code> 恰好有一个；<code>task_index</code> 不重复。W：任务文字为空</td>
+</tr>
+<tr>
+<td id="zh-IX02"><code>IX02</code></td>
+<td><code>episode_index</code> 从 0 开始连续且不重复；<code>length</code> 大于 0；<code>split</code> 是 <code>train</code>、<code>val</code> 或 <code>test</code></td>
+</tr>
+<tr>
+<td id="zh-IX03"><code>IX03</code></td>
+<td><code>task_index</code> 在任务表里能找到</td>
+</tr>
+<tr>
+<td id="zh-IX04"><code>IX04</code></td>
+<td><code>source_success</code>、<code>replay_verified</code> 是布尔值，嵌套和展开两种写法不混用。W：有重放结果但没写 <code>replay_engine</code></td>
+</tr>
+<tr>
+<td id="zh-IX05"><code>IX05</code></td>
+<td><code>eval_split_role</code> 是允许的值。W：<code>generation_source</code> 没有列在数据集卡片里</td>
+</tr>
+<tr>
+<td id="zh-IX06"><code>IX06</code></td>
+<td><code>length</code> 等于 <code>data/</code> 里的实际行数；如填写起止行号，要与实际位置一致</td>
+</tr>
+<tr>
+<td id="zh-FR01"><code>FR01</code></td>
+<td>有 <code>episode_index</code>（int64）、<code>frame_index</code>（int64）、<code>timestamp</code>（float64），没有重复列</td>
+</tr>
+<tr>
+<td id="zh-FR02"><code>FR02</code></td>
+<td>映射的每一列都存在，也没有未映射的状态列或动作列。W：不是 float32</td>
+</tr>
+<tr>
+<td id="zh-FR03"><code>FR03</code></td>
+<td>每行的轨迹编号存在，帧号是整数，时间不为负</td>
+</tr>
+<tr>
+<td id="zh-FR04"><code>FR04</code></td>
+<td>每条轨迹内帧号和时间都递增。W：帧号跳号，或第一帧不是 0</td>
+</tr>
+<tr>
+<td id="zh-FR05"><code>FR05</code></td>
+<td>每行向量的长度等于 <code>dim</code></td>
+</tr>
+<tr>
+<td id="zh-FR06"><code>FR06</code></td>
+<td>没有 NaN、无穷或空值</td>
+</tr>
+<tr>
+<td id="zh-FR07"><code>FR07</code></td>
+<td><code>next.done</code>、<code>next.is_success_step</code> 是布尔值，<code>next.reward_source</code> 是数字</td>
+</tr>
+<tr>
+<td id="zh-ST01"><code>ST01</code></td>
+<td>卡片里的轨迹数和帧数与实际相同</td>
+</tr>
+<tr>
+<td id="zh-ST02"><code>ST02</code></td>
+<td>W：声明的模态与实际内容不一致，例如有视频但没写 <code>rgb</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="zh-_9">相机与视频</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>编号</th>
+<th>检查什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td id="zh-CA01"><code>CA01</code></td>
+<td>有 <code>rgb</code> 就要有 <code>camera_spec</code>；每台相机的 <code>view_type</code>、<code>mount_part</code>、<code>resolution</code>、<code>fps</code> 正确。W：<code>mount_part</code> 不是这台机器人的部件</td>
+</tr>
+<tr>
+<td id="zh-CA02"><code>CA02</code></td>
+<td>内参是 3 × 3，外参是 4 × 4 并写了 <code>mount_link</code>；外部固定相机的连杆是 <code>world</code> 或 <code>env</code>。W：外参的旋转部分不是标准旋转矩阵</td>
+</tr>
+<tr>
+<td id="zh-CA03"><code>CA03</code></td>
+<td>有深度图时填写了正的 <code>depth_scale</code></td>
+</tr>
+<tr>
+<td id="zh-CA04"><code>CA04</code></td>
+<td>每台相机恰好对应一个视频文件夹 <code>videos/observation.images.{camera_id}/</code>。视触觉缺少视频时为 G</td>
+</tr>
+<tr>
+<td id="zh-CA05"><code>CA05</code></td>
+<td>MP4 只有一条视频轨，编码是 H.264、H.265 或 AV1（视触觉只能用 H.264），每帧都能解码，分辨率与声明一致。W：帧率与声明相差超过 1%</td>
+</tr>
+<tr>
+<td id="zh-CA06"><code>CA06</code></td>
+<td>每条轨迹在 MP4 里的起止时间正确，视频帧与数据行一一对应，没有多余的帧。G：缺少起止时间、视频与数据频率不同，或含深度图、点云、分割</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="zh-_10">触觉与力觉</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>编号</th>
+<th>检查什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td id="zh-TC01"><code>TC01</code></td>
+<td><code>type</code>、<code>sensor_model_id</code>、<code>mount_part</code> 正确</td>
+</tr>
+<tr>
+<td id="zh-TC02"><code>TC02</code></td>
+<td>各类型的必填字段齐全。W：形状不常见，或引用的文件不存在</td>
+</tr>
+<tr>
+<td id="zh-TC03"><code>TC03</code></td>
+<td>采样率和存储方式正确；采样率高于控制频率时要写 <code>storage_mode</code>。G：无法得知控制频率</td>
+</tr>
+<tr>
+<td id="zh-TC04"><code>TC04</code></td>
+<td><code>observation.tactile.{sensor_id}</code> 每帧一个样本，形状与声明一致。G：找不到这一列，或使用 Zarr</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="zh-level-2">Level 2 扩展</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>编号</th>
+<th>检查什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td id="zh-LX01"><code>LX01</code></td>
+<td>同一 <code>pair_group_id</code> 的轨迹在同一个 <code>split</code></td>
+</tr>
+<tr>
+<td id="zh-LX02"><code>LX02</code></td>
+<td><code>variant_type</code> 是允许的值；父轨迹存在且不成环</td>
+</tr>
+<tr>
+<td id="zh-LX03"><code>LX03</code></td>
+<td>物体 <code>pose</code> 是 7 个数，<code>vel</code> 是 6 个数；接触标签有 <code>body_a</code>、<code>body_b</code> 和非负的 <code>force_norm</code>。G：其他特权列</td>
+</tr>
+<tr>
+<td id="zh-LX04"><code>LX04</code></td>
+<td>资产清单不为空，引用的轨迹和本地文件存在，URI 格式正确；不直接放入 USD、URDF、OBJ 等资产文件</td>
+</tr>
+<tr>
+<td id="zh-LX05"><code>LX05</code></td>
+<td>标注的轨迹、帧、相机和物体都存在，标签不为空。W：<code>end_frame</code> 等于轨迹长度。G：无法识别的标注格式</td>
+</tr>
+<tr>
+<td id="zh-LX06"><code>LX06</code></td>
+<td>声明 <code>level_2</code> 时至少有一种扩展数据</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="zh-_11">时长与领域</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>编号</th>
+<th>检查什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td id="zh-EL01"><code>EL01</code></td>
+<td>实测时长至少 7,200 秒</td>
+</tr>
+<tr>
+<td id="zh-EL02"><code>EL02</code></td>
+<td>G：没有声明时长，或实测已够但声明不足 2 小时</td>
+</tr>
+<tr>
+<td id="zh-EL03"><code>EL03</code></td>
+<td>G：时间轴有错，无法计算时长。先修好 IX02、IX06、FR01、FR03、FR04</td>
+</tr>
+<tr>
+<td id="zh-EL04"><code>EL04</code></td>
+<td>G：领域里没有操作类任务，或包含 <code>locomotion</code>、<code>navigation</code></td>
+</tr>
+</tbody>
+</table></div>
+  </article>
+</div>
+  </div>
+</main>
+<script src="assets/format/page.js?v=20261231a"></script>
+</body>
+</html>

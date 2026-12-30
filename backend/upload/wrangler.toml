@@ -1,0 +1,24 @@
+# The data submission service (README.md in this folder).
+name = "oxs-upload"
+main = "src/worker.js"
+compatibility_date = "2025-01-01"
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "upload.open-x-simulation.com", custom_domain = true }]
+
+# No ModelScope token: public repositories are read like any visitor reads them. The one secret is TEAM_KEY, for publish.py.
+[vars]
+SITE_ORIGIN = "https://open-x-simulation.com"
+# Same dates as STAGE3_* in ../wrangler.toml. The organising team can submit outside them, to try things out.
+UPLOAD_OPENS = "2027-01-01"
+UPLOAD_CLOSES = "2027-02-15"
+MIN_HOURS = "2"
+
+# The sign-in service's database: sessions, roles and expressions of interest are read from it.
+[[d1_databases]]
+binding = "DB"
+database_name = "oxs-auth"
+database_id = "c5a00367-a1bf-4a75-8116-1bf3852287b1"
+
+[observability]
+enabled = true

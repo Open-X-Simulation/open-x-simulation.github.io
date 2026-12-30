@@ -2,6 +2,8 @@
 
      http://localhost:8788   the site, with assets/auth.js pointed at the service below
      http://localhost:8789   the sign-in service (the real worker, an in-memory database)
+     http://localhost:8790   the data submission service (the real worker too; ModelScope is a stand-in;
+                             UPLOAD_PORT=8791 picks another port when 8790 is taken)
      http://localhost:8798   the site exactly as it is in the files (talks to whatever API in assets/auth.js names)
 
    GitHub and ModelScope are stand-ins: instead of their consent pages you get a plain page with a few choices.
@@ -11,23 +13,32 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import worker from '../src/worker.js';
+import uploader from '../upload/src/worker.js';
+import { standIn } from '../upload/test/hub.mjs';
+import { readFileSync } from 'node:fs';
 import { d1, freshDb, fakeFetch, makeEnv, people } from './run.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
-const SITE = 'http://localhost:8788', API = 'http://localhost:8789';
+const SITE = 'http://localhost:8788', API = 'http://localhost:8789', UPLOAD_PORT = Number(process.env.UPLOAD_PORT || 8790), UPLOAD = 'http://localhost:' + UPLOAD_PORT;
+// datasets are read from a stand-in in memory, or from the real ModelScope with REAL_MODELSCOPE=1
+const fake = await standIn(), hub = process.env.REAL_MODELSCOPE ? { MODELSCOPE_SITE: 'https://www.modelscope.cn' } : fake.settings;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
                 '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.bin': 'application/octet-stream' };
 
-globalThis.fetch = fakeFetch;
+globalThis.fetch = ((real) => (url, init) => (String(url).startsWith(hub.MODELSCOPE_SITE) ? real(url, init) : fakeFetch(url, init)))(globalThis.fetch);
 const db = freshDb();
+db.exec(readFileSync(new URL('../upload/schema.sql', import.meta.url), 'utf8'));
 const env = makeEnv(db, {
   SITE_ORIGIN: SITE,
   STAGE1_OPENS: '2026-12-08', STAGE1_CLOSES: '2027-02-15',
   STAGE2_OPENS: process.env.STAGE2_OPENS || '2027-01-01', STAGE2_CLOSES: '2027-02-15',
-  STAGE3_OPENS: '2027-01-01', STAGE3_CLOSES: '2027-02-15',
+  STAGE3_OPENS: process.env.STAGE3_OPENS || '2027-01-01', STAGE3_CLOSES: '2027-02-15',
   STAGE4_OPENS: '2027-02-16', STAGE4_CLOSES: '2027-02-28',
   STAGE5_OPENS: '2027-03-01', STAGE5_CLOSES: '2027-03-10',
 });
+
+const uploadEnv = { ...hub, SITE_ORIGIN: SITE, TEAM_KEY: 'dev-team-key-0123456789', UPLOAD_OPENS: process.env.STAGE3_OPENS || '2027-01-01', UPLOAD_CLOSES: '2027-02-15', MIN_HOURS: '2',
+  DB: { prepare: env.DB.prepare, async batch(list) { db.exec('BEGIN'); try { const out = []; for (const s of list) out.push(await s.all()); db.exec('COMMIT'); return out; } catch (e) { db.exec('ROLLBACK'); throw e; } } } };
 
 function site(connected) {
   return async (req, res) => {
@@ -38,6 +49,7 @@ function site(connected) {
       if (!file.startsWith(ROOT) || file.includes(sep + 'backend' + sep) || file.includes(sep + '.git' + sep)) throw new Error('outside');
       let body = await readFile(file);
       if (connected && path === '/assets/auth.js') body = Buffer.from(body.toString().replace(/var API = '[^']*';/, "var API = '" + API + "';"));
+      if (connected && path === '/assets/upload.js') body = Buffer.from(body.toString().replace(/var API = '[^']*';/, "var API = '" + UPLOAD + "';"));
       res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
       res.end(body);
     } catch (e) { res.writeHead(404); res.end('not found'); }
@@ -77,7 +89,20 @@ async function api(req, res) {
   res.end(Buffer.from(await r.arrayBuffer()));
 }
 
+async function upload(req, res) {
+  const parts = []; for await (const c of req) parts.push(c);
+  const body = Buffer.concat(parts);
+  // test help only: PUT /_push?repo=owner/name with { path: base64 } puts a public dataset on the stand-in
+  if (req.method === 'PUT' && req.url.startsWith('/_push?')) {
+    const files = Object.fromEntries(Object.entries(JSON.parse(body)).map(([p, v]) => [p, Buffer.from(v, 'base64')]));
+    res.end(fake.push(new URL(req.url, UPLOAD).searchParams.get('repo'), files)); return;
+  }
+  const r = await uploader.fetch(new Request(UPLOAD + req.url, { method: req.method, headers: req.headers, body: body.length ? body : undefined }), uploadEnv);
+  res.writeHead(r.status, Object.fromEntries(r.headers)).end(Buffer.from(await r.arrayBuffer()));
+}
+
+http.createServer((req, res) => upload(req, res).catch((e) => { res.writeHead(500); res.end(String(e)); })).listen(UPLOAD_PORT, '127.0.0.1');
 http.createServer(site(true)).listen(8788, '127.0.0.1');
 http.createServer((req, res) => api(req, res).catch((e) => { res.writeHead(500); res.end(String(e)); })).listen(8789, '127.0.0.1');
 http.createServer(site(false)).listen(8798, '127.0.0.1');
-console.log('site ' + SITE + '/login.html   service ' + API + '   site as shipped http://localhost:8798/login.html');
+console.log('site ' + SITE + '/login.html   service ' + API + '   site as shipped http://localhost:8798/login.html   ModelScope ' + hub.MODELSCOPE_SITE);

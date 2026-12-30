@@ -1,0 +1,20 @@
+/* The data page (upload.html). Loaded after pages.css and theme.css and built from the same variables. */
+.upload .stage-lead { max-width: 46em; }
+.upload .ways { margin-top: 28px; display: grid; gap: 16px; }
+.upload .way { min-width: 0; padding: 22px 22px 24px; border: 1px solid var(--line); border-radius: 12px; }
+.upload .way h3 { margin: 0; font-size: 1.05rem; }
+.upload .way p { margin: 8px 0 0; color: var(--muted); font-size: 14.5px; line-height: 1.65; }
+.upload .way .eoi-acts { margin-top: 16px; align-items: center; }
+.upload .way a.link-btn { text-decoration: none; }
+.upload p.form-err { margin: 14px 0 0; color: #ffa795; white-space: pre-line; overflow-wrap: anywhere; }
+:root[data-theme="light"] .upload p.form-err { color: #a83216; }
+.upload p[hidden] { display: none; }
+.upload .commands { margin: 6px 0 0; padding: 14px 16px; overflow-x: auto; border: 1px solid var(--line); border-radius: 9px; background: rgba(140, 170, 255, .05); color: var(--ink); font: 13px/1.75 var(--mono); }
+.upload .hand-in { margin-top: 18px; display: grid; gap: 18px; }
+.upload .hand-in .eoi-acts, .upload .hand-in p.form-err { margin: 0; }
+.upload .hand-in textarea { font: 13px/1.6 var(--mono); word-break: break-all; }
+.upload .again { margin-top: 24px; }
+.upload .again summary { cursor: pointer; font-weight: 600; }
+.upload .set-foot { margin-top: 20px; display: flex; justify-content: flex-end; }
+.upload .cmd-head { margin-top: 18px; display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--muted); }
+.upload .commands.is-prose { white-space: pre-wrap; overflow-wrap: anywhere; }

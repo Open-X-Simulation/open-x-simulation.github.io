@@ -64,11 +64,11 @@
 
   window.OXS_PORTAL = function (user) {
     var auth = window.OXS_AUTH;
-    // on the way to another page when asked to sign in: go there now ('oxs.next' is set by profile.js and admin.js)
+    // on the way to another page when asked to sign in: go there now ('oxs.next' is set by profile.js, admin.js, upload.js and early.html)
     try {
       var next = JSON.parse(window.sessionStorage.getItem('oxs.next') || 'null');
       window.sessionStorage.removeItem('oxs.next');
-      if (next && Date.now() - next.at < 15 * 60 * 1000 && /^(admin|profile)\.html$/.test(next.to)) {
+      if (next && Date.now() - next.at < 15 * 60 * 1000 && /^(admin|profile|upload|precheck|format)\.html$/.test(next.to)) {
         $('portal').hidden = true; window.location.replace(next.to); return;
       }
     } catch (e) {}

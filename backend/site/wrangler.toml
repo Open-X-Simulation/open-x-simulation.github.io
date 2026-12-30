@@ -22,4 +22,14 @@ binding = "ASSETS"
 # Addresses are served exactly as the files are named (login.html stays login.html, no redirect to /login).
 html_handling = "none"
 # Only these go through worker.js; every other file is served directly and does not count as a Worker request.
-run_worker_first = ["/", "/*.html", "/assets/gallery/*.mp4"]
+run_worker_first = ["/", "/*.html", "/assets/gallery/*.mp4", "/early", "/assets/precheck/*", "/assets/format/*", "/assets/upload.*", "/assets/text-upload.js"]
+
+# Until this day (UTC) only the organising team sees the data pages: worker.js, 4. The same day stands in index.html and
+# portal.html (data-from) and as UPLOAD_OPENS in ../upload/wrangler.toml.
+[vars]
+EARLY_UNTIL = "2027-01-01"
+
+# The sign-in service says who is on the team.
+[[services]]
+binding = "AUTH"
+service = "oxs-auth"

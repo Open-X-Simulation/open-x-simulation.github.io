@@ -102,13 +102,14 @@
     }, function () { return s.user || null; });
   }
   // A call on behalf of the signed-in visitor. Answers { status, body }; fails with 'signed_out' once the session is over.
+  // opt.api: another service of ours that takes the same session (assets/upload.js).
   function request(path, opt) {
     opt = opt || {};
     var s = read();
     if (!s || !s.token) return Promise.reject(new Error('signed_out'));
     var headers = { Authorization: 'Bearer ' + s.token };
     if (opt.body) headers['Content-Type'] = 'application/json';
-    return window.fetch(API + path, { method: opt.method || 'GET', headers: headers, body: opt.body ? JSON.stringify(opt.body) : undefined, cache: 'no-store' })
+    return window.fetch((opt.api || API) + path, { method: opt.method || 'GET', headers: headers, body: opt.body ? JSON.stringify(opt.body) : undefined, cache: 'no-store' })
       .then(function (r) {
         if (r.status === 401) { write(null); throw new Error('signed_out'); }
         return r.json().then(function (j) { return { status: r.status, body: j }; }, function () { return { status: r.status, body: null }; });
@@ -230,6 +231,13 @@
     bar.classList.remove('nav-cta');
     links.appendChild(account(inside.user || {}, pages(inside.user || {}).concat(bar)));
   }
+  // Links to pages that open on a day (data-from="2027-01-01", UTC) stay hidden until then, except for the organising team.
+  function early() {
+    var s = read(), team = !!(s && s.user && s.user.role), today = new Date().toISOString().slice(0, 10);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-from]'), function (e) { e.hidden = !team && today < e.getAttribute('data-from'); });
+  }
+  early(); ready.then(early);
+
   // A button that invites signing in (the last card of the home page) takes a signed-in visitor straight to the portal.
   var cta = document.querySelector('[data-auth-cta]');
   if (cta && OPEN && inside) {

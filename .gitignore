@@ -8,3 +8,4 @@
 /.wrangler/
 /backend/site/public/
 /backend/site/.wrangler/
+__pycache__/
