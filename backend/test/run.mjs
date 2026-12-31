@@ -27,6 +27,7 @@ export function d1(db) {
 export function freshDb() {
   const db = new DatabaseSync(':memory:');
   db.exec(readFileSync(new URL('../schema.sql', here), 'utf8'));
+  db.exec(readFileSync(new URL('../upload/schema.sql', here), 'utf8'));
   return db;
 }
 
@@ -383,6 +384,15 @@ if (import.meta.url === new URL(process.argv[1], 'file://').href) {
     eq(r.status, 200, 'an owner can read what was filed');
     const mine = j.eois.find((e) => e.dataset_name === 'Visible to the team');
     ok(mine && mine.account.login === 'octo_ms' && mine.account.provider === 'modelscope' && mine.authors[0].email === 'v@lab.example', 'each form comes with the account that filed it');
+    const same = (a, b, what) => eq(JSON.stringify(a), JSON.stringify(b), what);
+    same([mine.submission, mine.manager, j.managers], [null, null, []], 'no data handed in, nobody in charge yet');
+    db.prepare("INSERT INTO invites VALUES (?, 'team-one')").run(mine.id); db.prepare("INSERT INTO managers VALUES ('team-one', 'One', ?)").run(owner.id);
+    const look = async () => { const x = await (await get('/admin/eois', owner.t)).json(); return [x.eois.find((e) => e.id === mine.id), x]; };
+    let [now, all] = await look(); same([now.submission, now.manager, all.managers], [null, 'team-one', [{ account: 'team-one', name: 'One', user_id: owner.id }]], 'who was given it');
+    const put = db.prepare("INSERT OR REPLACE INTO submissions (id, eoi_id, user_id, dataset_id, repo, revision, digest, files, bytes, token, card, created_at, updated_at, invited) VALUES (7, ?, ?, 'Lab/x', 'v/x', 'abc', 'd', 3, 900, 'secret-token', ?, 5, 6, 'team-two')");
+    for (const [card, hours] of [['{"statistics":{"total_duration_hours":3.5}}', 3.5], ['{"total_duration_hours":4}', 4], ['{}', null], ['not json', null]]) { put.run(mine.id, visitor.id, card); [now, all] = await look(); same([now.submission.hours, now.submission.repo, now.submission.state, now.manager], [hours, 'v/x', 'submitted', 'team-two'], 'the data handed in, with its hours: ' + card); }
+    ok(!JSON.stringify(all).includes('secret-token'), 'but not the token'); eq(all.eois.filter((e) => e.id === mine.id).length, 1, 'once');
+    db.exec('DELETE FROM submissions; DELETE FROM invites; DELETE FROM managers');
     j = await (await get('/admin/users', owner.t)).json();
     ok(j.users.length >= 3 && j.users.every((u) => 'eois' in u && 'last_login_at' in u && 'role' in u), 'and the list of people, with roles and counts');
     ok(j.users.every((u) => u.profile && typeof u.profile.affiliation === 'string') && j.users.some((u) => u.profile.affiliation === 'Example University'), 'each person comes with what they put in their profile');

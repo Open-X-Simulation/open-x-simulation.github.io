@@ -51,48 +51,82 @@
     window.location.replace(to);
   }
 
-  var eois = [], users = [], stages = [], me = null;
+  var eois = [], users = [], stages = [], managers = [], me = null;
 
   // ── expressions of interest ──
   function authors(e) { return Array.isArray(e.authors) ? e.authors : []; }
   function matches(e, q) {
     if (!q) return true;
     var hay = ANSWERS.map(function (a) { return show(e[a[0]]); }).concat(authors(e).map(function (p) { return [p.name, p.email, p.openreview].join(' '); }),
-      [e.account.login, e.account.name || '']).join('\n');
+      [e.account.login, e.account.name || '', '#' + e.id, managerName(e.manager)], e.submission ? [e.submission.dataset_id, e.submission.repo] : []).join('\n');
     return hay.toLowerCase().indexOf(q) >= 0;
   }
-  // How far a submission has come: the place of its stage in the service's list. The service does not follow the
-  // later stages yet, so until it says otherwise (a `stage` on the submission) every one is at the first.
-  function stageOf(e) {
-    var at = 0;
-    stages.forEach(function (s, i) { if (e.stage && s.key === e.stage) at = i; });
-    return at;
+  // Where a submission stands: its data is still to come, was handed in, or was accepted (the submission service says).
+  var STATES = [['waiting', 'No data yet'], ['submitted', 'Data submitted'], ['accepted', 'Accepted']];
+  function stateOf(e) { return !e.submission ? 0 : e.submission.state === 'accepted' ? 2 : 1; }
+  function stateName(i) { return T('ad.s.' + STATES[i][0], STATES[i][1]); }
+  function changed(e) { return Math.max(e.updated_at, e.submission ? e.submission.updated_at : 0); }
+  // Each submission is managed by the person behind the ModelScope account it is to invite.
+  function managerOf(account) { return managers.filter(function (m) { return m.account === account; })[0]; }
+  function managerName(account) { var m = managerOf(account); return m ? m.name : account || ''; }
+  function isMine(e) { var m = managerOf(e.manager); return !!m && !!me && m.user_id === me.id; }
+  function size(n) {
+    var units = ['B', 'KB', 'MB', 'GB', 'TB'], i = 0;
+    while (n >= 1000 && i < units.length - 1) { n /= 1000; i++; }
+    return (i && n < 100 ? Math.round(n * 10) / 10 : Math.round(n)) + ' ' + units[i];
   }
   function stageName(i) { return stages[i] ? window.OXS_STAGE_NAME(stages[i].key) : ''; }
-  var sort = { by: 'filed', dir: -1 };                 // the column the list is in order of, and which way
+  var state = -1, sort = { by: 'changed', dir: -1 };                 // the column the list is in order of, and which way
   var ORDER = {
     dataset: function (e) { return String(e.dataset_name || '').toLowerCase(); },
     affiliation: function (e) { return String(e.affiliation || '').toLowerCase(); },
-    stage: stageOf,
-    filed: function (e) { return e.created_at; }
+    state: stateOf,
+    manager: function (e) { return managerName(e.manager).toLowerCase() || '\uffff'; },
+    changed: changed
   };
   var opened = {};                                     // the rows that are unfolded, by id: they stay so when the list is drawn again
-  // the stages to choose from, each with how many submissions are there, and the mark on the column in charge
+  // Who manages it: everybody, me, one of the others, nobody yet
+  function byManager(e) { var v = $('eoiManager').value; return !v || (v === 'mine' ? isMine(e) : v === 'none' ? !e.manager : 'a:' + e.manager === v); }
+  // the managers and the states to choose from, each with how many submissions there are, and the mark on the column in charge
   function drawTools() {
-    var pick = $('eoiStage'), was = pick.value, counts = stages.map(function () { return 0; });
-    eois.forEach(function (e) { counts[stageOf(e)]++; });
+    var pick = $('eoiManager'), was = pick.value, row = $('eoiStates'), names = managers.map(function (m) { return m.account; });
+    function many(f) { return ' (' + eois.filter(f).length + ')'; }
+    function option(value, text, f) { var o = el('option', null, text + many(f)); o.value = value; pick.appendChild(o); }
+    eois.forEach(function (e) { if (e.manager && names.indexOf(e.manager) < 0) names.push(e.manager); });
     pick.textContent = '';
-    var all = el('option', null, T('ad.allstages', 'All stages') + ' (' + eois.length + ')');
-    all.value = ''; pick.appendChild(all);
-    stages.forEach(function (s, i) {
-      var o = el('option', null, (i + 1) + ' · ' + stageName(i) + ' (' + counts[i] + ')');
-      o.value = s.key; pick.appendChild(o);
+    option('', T('ad.allmanagers', 'All managers'), function () { return true; });
+    if (managers.some(function (m) { return m.user_id === me.id; })) option('mine', T('ad.mine', 'Mine'), isMine);
+    names.forEach(function (a) { option('a:' + a, managerName(a), function (e) { return e.manager === a; }); });
+    option('none', T('ad.nomanager', 'Not assigned yet'), function (e) { return !e.manager; });
+    pick.value = was; if (pick.selectedIndex < 0) pick.value = '';
+    var mine = eois.filter(byManager), had = row.contains(document.activeElement);
+    row.textContent = '';
+    [-1, 0, 1, 2].forEach(function (i) {
+      var b = el('button', null, i < 0 ? T('ad.all', 'All') : stateName(i));
+      b.type = 'button'; b.setAttribute('aria-pressed', state === i ? 'true' : 'false');
+      b.appendChild(el('b', null, String(mine.filter(function (e) { return i < 0 || stateOf(e) === i; }).length)));
+      b.addEventListener('click', function () { state = i; drawEois(); });
+      row.appendChild(b);
+      if (had && state === i) b.focus();
     });
-    pick.value = was;
     Array.prototype.forEach.call(document.querySelectorAll('#eoiTable th[data-sort]'), function (th) {
       var on = th.getAttribute('data-sort') === sort.by;
       th.setAttribute('aria-sort', on ? (sort.dir > 0 ? 'ascending' : 'descending') : 'none');
     });
+  }
+  // the third stage: the data that was handed in
+  function handed(e) {
+    var s = e.submission, dl = el('dl'), at = raw('a', null, s.repo);
+    at.href = 'https://www.modelscope.cn/datasets/' + s.repo; at.target = '_blank'; at.rel = 'noopener';
+    function fact(key, name, v) { var dd = raw('dd'); if (v && v.nodeType) dd.appendChild(v); else dd.textContent = v; dl.appendChild(el('dt', null, T(key, name))); dl.appendChild(dd); }
+    fact('ad.f.repo', 'ModelScope', at);
+    fact('ad.f.id', 'Dataset ID', s.dataset_id);
+    if (s.hours !== null) fact('ad.f.hours', 'Hours', String(Math.round(s.hours * 100) / 100));
+    fact('ad.f.files', 'Files', s.files + ' · ' + size(s.bytes));
+    fact('ad.f.version', 'Version', s.revision);
+    fact('ad.f.invited', 'Invited account', s.invited);
+    fact('ad.th.filed', 'Submitted', dayOf(s.created_at) + (s.updated_at > s.created_at + 60000 ? T('d.changed', ', changed {date}', { date: dayOf(s.updated_at) }) : ''));
+    return dl;
   }
   // the answers of the first stage: the form as it was filed
   function answers(e, team) {
@@ -148,30 +182,30 @@
   function drawEois() {
     var body = $('eoiRows'), q = $('eoiSearch').value.trim().toLowerCase(), n = 0;
     drawTools();
-    var at = $('eoiStage').value, key = ORDER[sort.by] || ORDER.filed;
+    var key = ORDER[sort.by] || ORDER.changed;
     body.textContent = '';
-    eois.filter(function (e) { return matches(e, q) && (!at || (stages[stageOf(e)] || {}).key === at); }).sort(function (a, b) {
+    eois.filter(function (e) { return matches(e, q) && byManager(e) && (state < 0 || stateOf(e) === state); }).sort(function (a, b) {
       var x = key(a), y = key(b);
       return x < y ? -sort.dir : x > y ? sort.dir : b.id - a.id;
     }).forEach(function (e) {
       n++;
-      var tr = el('tr', 'row'), more = el('tr', 'more'), cell = el('td'), team = authors(e), who = el('td'), stage = el('td', 'nowrap'), si = stageOf(e);
-      who.appendChild(raw('span', null, team.length ? team[0].name : ''));
-      if (team.length > 1) who.appendChild(el('small', null, T('ad.more', '+ {n} more', { n: team.length - 1 })));
-      stage.appendChild(el('span', 'tag tag-on stage-at', (si + 1) + ' · ' + stageName(si)));
-      [raw('td', 'strong', e.dataset_name), stage, raw('td', null, e.affiliation), raw('td', 'nowrap', e.contact), raw('td', null, show(e.sim_type)), who,
-       el('td', 'nowrap', dayOf(e.created_at)), raw('td', 'mono', account(e.account))].forEach(function (td) { tr.appendChild(td); });
+      var tr = el('tr', 'row'), more = el('tr', 'more'), cell = el('td'), team = authors(e), name = raw('td', 'strong', e.dataset_name), st = el('td', 'nowrap'), who = el('td', 'nowrap'), si = stateOf(e);
+      name.appendChild(el('small', null, '#' + e.id));
+      st.appendChild(el('span', 'tag stage-at' + (si ? ' tag-on' : ''), stateName(si)));
+      if (e.manager) { who.appendChild(raw('span', null, managerName(e.manager))); if (managerOf(e.manager)) who.appendChild(raw('small', null, e.manager)); }
+      else who.appendChild(el('span', 'dim', '—'));
+      [name, raw('td', null, e.affiliation), st, who, el('td', 'nowrap', dayOf(changed(e)))].forEach(function (td) { tr.appendChild(td); });
       tr.tabIndex = 0;
-      cell.colSpan = 8;
+      cell.colSpan = 5;
       // unfolded: the row of stages of this submission, then what each stage holds
       var box = el('div', 'sub-more'), line = el('ol', 'stages'), acts = el('div', 'sub-acts'), rm = el('button', 'link-btn danger', T('ad.delete', 'Delete submission'));
       line.setAttribute('aria-label', T('st.aria', 'Stages of contributing'));
       window.OXS_STAGE_ROW(line, stages, true);
       box.appendChild(line);
       stages.forEach(function (s, i) {
-        var part = el('section', 'sub-stage');
+        var part = el('section', 'sub-stage' + (s.key === 'submission' && e.submission ? ' is-full' : ''));
         part.appendChild(el('h4', null, T('ad.stagen', 'Stage {n} · {name}', { n: i + 1, name: stageName(i) })));
-        part.appendChild(i === 0 ? answers(e, team) : el('p', 'dim', T('ad.nostage', 'Nothing for this stage yet.')));
+        part.appendChild(i === 0 ? answers(e, team) : s.key === 'submission' && e.submission ? handed(e) : el('p', 'dim', T('ad.nostage', 'Nothing for this stage yet.')));
         box.appendChild(part);
       });
       rm.type = 'button';
@@ -194,12 +228,13 @@
   function csv() {
     var most = eois.reduce(function (m, e) { return Math.max(m, authors(e).length); }, 0), head = ['ID'].concat(ANSWERS.map(function (a) { return a[1]; })), i;
     for (i = 1; i <= most; i++) PERSON.forEach(function (d) { head.push('Author ' + i + ' ' + d[1]); });
-    head.push('Filed', 'Changed', 'Account', 'Account name', 'Stage');
+    head.push('Filed', 'Changed', 'Account', 'Account name', 'Status', 'Manager', 'Invite account', 'ModelScope', 'Dataset ID', 'Hours', 'Files', 'Bytes', 'Data submitted');
     var rows = [head].concat(eois.map(function (e) {
       var row = [e.id].concat(ANSWERS.map(function (a) { return show(e[a[0]]); })), team = authors(e);
       for (var k = 0; k < most; k++) PERSON.forEach(function (d) { row.push((team[k] && team[k][d[0]]) || ''); });
       return row.concat([new Date(e.created_at).toISOString().slice(0, 10), new Date(e.updated_at).toISOString().slice(0, 10), account(e.account), e.account.name || '',
-        (stageOf(e) + 1) + ' ' + ((stages[stageOf(e)] || {}).key || '')]);
+        STATES[stateOf(e)][1], managerName(e.manager), e.manager || ''].concat(e.submission ? ['https://www.modelscope.cn/datasets/' + e.submission.repo, e.submission.dataset_id, e.submission.hours, e.submission.files, e.submission.bytes,
+        new Date(e.submission.updated_at).toISOString().slice(0, 10)] : ['', '', '', '', '', '']));
     }));
     var text = rows.map(function (r) {
       return r.map(function (v) {
@@ -270,12 +305,12 @@
   $('tab-eois').addEventListener('click', function () { tab('eois'); });
   $('tab-users').addEventListener('click', function () { tab('users'); });
   $('eoiSearch').addEventListener('input', drawEois);
-  $('eoiStage').addEventListener('change', drawEois);
+  $('eoiManager').addEventListener('change', drawEois);
   // a column heading puts the list in its order; a second click turns it round
   Array.prototype.forEach.call(document.querySelectorAll('#eoiTable th[data-sort] button'), function (b) {
     b.addEventListener('click', function () {
       var by = b.parentNode.getAttribute('data-sort');
-      sort = sort.by === by ? { by: by, dir: -sort.dir } : { by: by, dir: by === 'filed' ? -1 : 1 };
+      sort = sort.by === by ? { by: by, dir: -sort.dir } : { by: by, dir: by === 'changed' ? -1 : 1 };
       drawEois();
     });
   });
@@ -297,7 +332,7 @@
         return;
       }
       if (r[0].status !== 200 || r[1].status !== 200) throw new Error('unavailable');
-      eois = r[0].body.eois || []; users = r[1].body.users || []; me = r[1].body.me;
+      eois = r[0].body.eois || []; managers = r[0].body.managers || []; users = r[1].body.users || []; me = r[1].body.me;
       stages = (r[2].body && r[2].body.stages) || [];
       $('count-eois').textContent = String(eois.length); $('count-users').textContent = String(users.length);
       $('ownerNote').hidden = !(me && me.role === 'owner');

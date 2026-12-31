@@ -432,9 +432,16 @@ async function admin(request, env, method, what, id) {
 
   if (method === 'GET' && what === 'eois') {
     const r = await db.prepare(
-      'SELECT e.id, e.data, e.created_at, e.updated_at, u.id AS user_id, u.provider, u.login, u.name FROM eois e JOIN users u ON u.id = e.user_id ORDER BY e.id DESC LIMIT 5000'
+      'SELECT e.id, e.data, e.created_at, e.updated_at, u.id AS user_id, u.provider, u.login, u.name, i.account AS given, ' +
+      's.id AS sub_id, s.dataset_id, s.repo, s.revision, s.files, s.bytes, s.invited, s.state, s.created_at AS sub_created, s.updated_at AS sub_updated, ' +
+      "CASE WHEN json_valid(s.card) THEN json_extract(s.card, '$.total_duration_hours', '$.statistics.total_duration_hours') END AS hours " +
+      'FROM eois e JOIN users u ON u.id = e.user_id LEFT JOIN submissions s ON s.eoi_id = e.id LEFT JOIN invites i ON i.eoi_id = e.id ORDER BY e.id DESC LIMIT 5000'
     ).all();
-    return json(request, env, { eois: (r.results || []).map((row) => Object.assign(eoiOut(row), { account: { id: row.user_id, provider: row.provider, login: row.login, name: row.name } })) });
+    // the data that was handed in for it (the submission service writes these tables, ../upload), and which account manages it
+    const handed = (row) => row.sub_id ? { id: row.sub_id, dataset_id: row.dataset_id, repo: row.repo, revision: row.revision, files: row.files, bytes: row.bytes, hours: JSON.parse(row.hours || '[]').find((h) => typeof h === 'number') ?? null,
+      invited: row.invited, state: row.state, created_at: row.sub_created, updated_at: row.sub_updated } : null;
+    const managers = (await db.prepare('SELECT account, name, user_id FROM managers ORDER BY name').all()).results || [];
+    return json(request, env, { managers, eois: (r.results || []).map((row) => Object.assign(eoiOut(row), { submission: handed(row), manager: row.invited || row.given || null, account: { id: row.user_id, provider: row.provider, login: row.login, name: row.name } })) });
   }
   if (method === 'DELETE' && what === 'eois') {
     // The message is written first, from the row itself, so the submission is never gone without a record of it.

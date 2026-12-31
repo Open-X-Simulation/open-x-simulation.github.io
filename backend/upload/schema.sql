@@ -26,3 +26,11 @@ CREATE TABLE IF NOT EXISTS invites (
   eoi_id  INTEGER PRIMARY KEY,
   account TEXT    NOT NULL
 );
+
+-- Who is behind each of those ModelScope accounts, for the admin page. Filled in by hand (README.md); an account without a
+-- row is shown by its own name.
+CREATE TABLE IF NOT EXISTS managers (
+  account TEXT PRIMARY KEY,
+  name    TEXT NOT NULL,
+  user_id INTEGER                                          -- their account on this site: whose list "mine" is
+);
