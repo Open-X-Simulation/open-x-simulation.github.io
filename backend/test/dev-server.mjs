@@ -37,7 +37,7 @@ const env = makeEnv(db, {
   STAGE5_OPENS: '2027-03-01', STAGE5_CLOSES: '2027-03-10',
 });
 
-const uploadEnv = { ...hub, SITE_ORIGIN: SITE, TEAM_KEY: 'dev-team-key-0123456789', UPLOAD_OPENS: process.env.STAGE3_OPENS || '2027-01-01', UPLOAD_CLOSES: '2027-02-15', MIN_HOURS: '2', INVITE: 'matrix2018 gotobn8 zzyzzzz699 ChangUoA',
+const uploadEnv = { ...hub, SITE_ORIGIN: SITE, TEAM_KEY: 'dev-team-key-0123456789', UPLOAD_OPENS: process.env.STAGE3_OPENS || '2027-01-01', UPLOAD_CLOSES: '2027-02-15', MIN_HOURS: '2', INVITE: 'zhiyiJ6666 GorisB matrix2018 gotobn8 zzyzzzz699 ChangUoA',
   DB: { prepare: env.DB.prepare, async batch(list) { db.exec('BEGIN'); try { const out = []; for (const s of list) out.push(await s.all()); db.exec('COMMIT'); return out; } catch (e) { db.exec('ROLLBACK'); throw e; } } } };
 
 function site(connected) {

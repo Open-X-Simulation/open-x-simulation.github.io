@@ -11,10 +11,11 @@
    Before a dataset is accepted, publish.py runs the verifier again on the files themselves.
 
      signed-in contributors (the site's session token)
-       GET    /submissions               my datasets, and the codes my checks need (eoi_id: code)
+       GET    /submissions               my datasets, the codes my checks need (codes, eoi_id: code) and the account of
+                                         the team each is to invite (invite, eoi_id: account)
        POST   /submissions               { eoi_id, repo, token, invited }: hand one in, or again after a change.
-                                         invited: which account of the team (INVITE) they made a collaborator of the
-                                         repository. ModelScope does not show that to others, so it is taken as said
+                                         invited: the account they were given, once they made it a collaborator of
+                                         the repository. ModelScope does not show that to others, so it is taken as said
        DELETE /submissions/<id>          withdraw it, until it is accepted
      the organising team (TEAM_KEY, or an admin's session token)
        GET  /team/submissions            all of them, with their token
@@ -109,6 +110,22 @@ function readRepo(text) {
 
 const accounts = (env) => String(env.INVITE || '').split(/\s+/).filter(Boolean);
 
+// Which account each of these expressions of interest is to invite. One without an account, or whose account left INVITE,
+// gets the one that has the fewest, by chance among equals. One statement each, so that two at once cannot get the same.
+async function invites(env, ids) {
+  const list = JSON.stringify(accounts(env)), read = async () => Object.fromEntries((await env.DB.prepare(
+    'SELECT eoi_id, account FROM invites WHERE eoi_id IN (SELECT value FROM json_each(?1)) AND account IN (SELECT value FROM json_each(?2))'
+  ).bind(JSON.stringify(ids), list).all()).results.map((r) => [r.eoi_id, r.account]));
+  const has = await read(), without = ids.filter((id) => !has[id]);
+  if (!without.length) return has;
+  await env.DB.batch(without.map((id) => env.DB.prepare(
+    'INSERT INTO invites (eoi_id, account) SELECT ?1, a.value FROM json_each(?2) a WHERE true ' +
+    'ORDER BY (SELECT COUNT(*) FROM invites i JOIN eois e ON e.id = i.eoi_id WHERE i.account = a.value), RANDOM() LIMIT 1 ' +
+    'ON CONFLICT (eoi_id) DO UPDATE SET account = excluded.account WHERE account NOT IN (SELECT value FROM json_each(?2))'
+  ).bind(id, list)));
+  return read();
+}
+
 // ── the repository, read without signing in ──
 async function hub(env, path, query) {
   let r;
@@ -189,7 +206,8 @@ async function submit(user, body, env) {
   whileOpen(env, user.role);
   const db = env.DB, token = readToken(body.token, env), repo = readRepo(body.repo);
   if (!Number.isInteger(body.eoi_id) || !await db.prepare('SELECT id FROM eois WHERE id = ? AND user_id = ?').bind(body.eoi_id, user.id).first()) throw new Refuse(404, 'not_found');
-  if (!accounts(env).includes(body.invited)) throw new Refuse(400, 'not_invited');
+  const account = (await invites(env, [body.eoi_id]))[body.eoi_id];
+  if (!account || body.invited !== account) throw new Refuse(400, 'not_invited', { account });
   if (token.code !== await codeOf(body.eoi_id)) throw new Refuse(409, 'other_submission');
   const had = await db.prepare('SELECT state FROM submissions WHERE eoi_id = ?').bind(body.eoi_id).first();
   if (had && had.state === 'accepted') throw new Refuse(409, 'accepted');
@@ -216,7 +234,7 @@ async function submit(user, body, env) {
       'INSERT INTO submissions (eoi_id, user_id, dataset_id, repo, revision, digest, files, bytes, token, card, created_at, updated_at, invited) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?11, ?12) ' +
       'ON CONFLICT (eoi_id) DO UPDATE SET dataset_id = excluded.dataset_id, repo = excluded.repo, revision = excluded.revision, digest = excluded.digest, files = excluded.files, bytes = excluded.bytes, ' +
       "invited = excluded.invited, token = excluded.token, card = excluded.card, updated_at = excluded.updated_at WHERE state = 'submitted' RETURNING " + FIELDS
-    ).bind(body.eoi_id, user.id, token.dataset_id, repo, revision, token.digest, set.length, bytes, token.raw, card, now, body.invited).first();
+    ).bind(body.eoi_id, user.id, token.dataset_id, repo, revision, token.digest, set.length, bytes, token.raw, card, now, account).first();
   } catch (e) {
     if (/UNIQUE/i.test(e.message)) throw new Refuse(409, 'taken');      // the ID, repository or files belong to another submission
     throw e;
@@ -258,7 +276,9 @@ async function route(request, env, method, path) {
   if (method === 'GET' && path === '/submissions') {
     const user = await person(request, env);
     const mine = (await env.DB.prepare('SELECT id FROM eois WHERE user_id = ?').bind(user.id).all()).results;
-    return { opens: env.UPLOAD_OPENS, closes: env.UPLOAD_CLOSES, invite: accounts(env), codes: Object.fromEntries(await Promise.all(mine.map(async (e) => [e.id, await codeOf(e.id)]))),
+    let open = true;
+    try { whileOpen(env, user.role); } catch (e) { open = false; }      // accounts are given out only to who can submit
+    return { opens: env.UPLOAD_OPENS, closes: env.UPLOAD_CLOSES, invite: open ? await invites(env, mine.map((e) => e.id)) : {}, codes: Object.fromEntries(await Promise.all(mine.map(async (e) => [e.id, await codeOf(e.id)]))),
       submissions: (await env.DB.prepare('SELECT ' + FIELDS + ' FROM submissions WHERE user_id = ? ORDER BY id').bind(user.id).all()).results };
   }
   if (method === 'POST' && path === '/submissions') return submit(await person(request, env), await readBody(request), env);

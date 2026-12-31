@@ -74,7 +74,9 @@ function dataset(id, submission, extra = {}, change = {}) {
 }
 const ann = person('ann'), bob = person('bob'), boss = person('boss', 'admin');
 const a1 = eoi(ann, 'one'), a2 = eoi(ann, 'two'), b1 = eoi(bob, 'bob');
-const url = 'https://www.modelscope.cn/datasets/', send = (who, eoi_id, repo, token, e) => post('/submissions', who.session, { eoi_id, repo, token, invited: 'team-one' }, e);
+const url = 'https://www.modelscope.cn/datasets/', given = (id) => (db.prepare('SELECT account FROM invites WHERE eoi_id = ?').get(id) || {}).account;
+const whom = async (who, e) => (await call('GET', '/submissions', who.session, null, e)).body.invite;
+const send = async (who, eoi_id, repo, token, e) => post('/submissions', who.session, { eoi_id, repo, token, invited: given(eoi_id) || (await whom(who))[eoi_id] }, e);
 const error = (r) => [r.status, r.body.error];
 
 console.log('handing in');
@@ -91,11 +93,29 @@ for (const [what, own] of [['README.md', { 'README.md': 'my own' }], ['.gitattri
 await send(ann, a1, 'ann/one', one.token);
 eq(hub.credentials, 0, 'ModelScope is asked without any credential');
 
-r = await post('/submissions', ann.session, { eoi_id: a1, repo: 'ann/one', token: one.token, invited: 'team-two' }); eq([r.status, r.body.invited], [200, 'team-two'], 'which account was invited is noted, and can change');
-eq((await call('GET', '/submissions', ann.session)).body.invite, ['team-one', 'team-two'], 'the page is told whom to invite');
+console.log('whom to invite');
+{
+  const TEAM = ['team-one', 'team-two', 'team-three', 'team-four'], many = { ...env, INVITE: TEAM.join(' ') }, spread = () => TEAM.map((t) => db.prepare('SELECT COUNT(*) n FROM invites i JOIN eois e ON e.id = i.eoi_id WHERE account = ?').get(t).n);
+  const before = await whom(ann, many); eq(Object.keys(before), [String(a1), String(a2)], 'one account for each of mine, and only mine');
+  const people = Array.from({ length: 21 }, (_, i) => person('p' + i)), theirs = people.map((p) => eoi(p, 'x'));
+  await Promise.all(people.map((p) => whom(p, many)));
+  let n = spread(); ok(Math.max(...n) - Math.min(...n) <= 1 && n.reduce((a, b) => a + b) >= 23, 'evenly, also when all come at once: ' + n);
+  eq(await whom(ann, many), before, 'and it stays');
+  const held = db.prepare('SELECT eoi_id, account FROM invites ORDER BY eoi_id').all();
+  eq(Object.values(await whom(person('new'), many)), [], 'nobody without a submission');
+  const late = person('late'), l1 = eoi(late, 'late'); eq(await whom(late, { ...many, UPLOAD_OPENS: day(5) }), {}, 'none before the opening'); eq(given(l1), undefined, 'and none is used up');
+  const three = { ...many, INVITE: TEAM.slice(0, 3).join(' ') }; for (const p of [ann, ...people]) await whom(p, three);
+  n = spread(); ok(n[3] === 0 && Math.max(...n.slice(0, 3)) - Math.min(...n.slice(0, 3)) <= 2, 'an account that left is replaced: ' + n);
+  ok(held.every((h) => h.account === 'team-four' || given(h.eoi_id) === h.account), 'the others keep theirs');
+  for (const p of people) db.prepare('DELETE FROM users WHERE id = ?').run(p.id); db.prepare('DELETE FROM eois WHERE id IN (' + theirs.join() + ')').run(); db.prepare('DELETE FROM invites').run();
+  r = await send(ann, a1, 'ann/one', one.token); eq([r.status, r.body.invited], [200, given(a1)], 'the account is noted with the dataset');
+  const other = given(a1) === 'team-one' ? 'team-two' : 'team-one'; r = await post('/submissions', ann.session, { eoi_id: a1, repo: 'ann/one', token: one.token, invited: other });
+  eq([...error(r), r.body.account], [400, 'not_invited', given(a1)], 'not one of my choice; the answer names the right one');
+  db.prepare('DELETE FROM invites WHERE eoi_id = ?').run(a1); eq(error(await post('/submissions', bob.session, { eoi_id: a1, repo: 'ann/one', token: one.token, invited: 'team-one' })), [404, 'not_found'], "nothing for somebody else's submission"); eq(given(a1), undefined, 'and nothing given out'); await whom(ann);
+}
 
 console.log('refusing');
-for (const invited of [undefined, '', 'someone', 'team-one team-two', ['team-one']]) eq(error(await post('/submissions', ann.session, { eoi_id: a1, repo: 'ann/one', token: one.token, invited })), [400, 'not_invited'], 'nobody of the team invited: ' + JSON.stringify(invited));
+for (const invited of [undefined, null, '', true, 'someone', 'team-one team-two', [given(a1)]]) eq(error(await post('/submissions', ann.session, { eoi_id: a1, repo: 'ann/one', token: one.token, invited })), [400, 'not_invited'], 'not a yes: ' + JSON.stringify(invited));
 eq(error(await send(ann, a1, 'ann/one', 'hello')), [400, 'bad_token'], 'not a token');
 for (const bad of [one.token.slice(0, 200), one.token.split('.').slice(0, 2).join('.'), sign([]), sign({ version: CHECKER[1] }), 'a.b.c']) eq(error(await send(ann, a1, 'ann/one', bad)), [400, 'bad_token'], 'half a token');
 for (const [change, wanted] of [[{ version: 'OXS-DVC-1.2.1' }, 'old_checker'], [{ version: 'constructor' }, 'old_checker'], [{ bundle_sha256: 'f'.repeat(64) }, 'old_checker'], [{ mode: 'preflight' }, 'not_passed'], [{ status: 'REVIEW' }, 'not_passed'], [{ eligibility: { status: 'ELIGIBLE', measured_seconds: 7199 } }, 'not_passed'], [{ eligibility: null }, 'not_passed'], [{ exp: 1 }, 'expired'], [{ nonce: null }, 'other_submission']]) eq(error(await send(ann, a1, 'ann/one', dataset('LabA/one', a1, {}, change).token)), [409, wanted], JSON.stringify(change));
@@ -161,7 +181,7 @@ if (spawnSync('uv', ['--version']).status === 0) {
   const token = readFileSync(join(tmp, 'out/token.txt'), 'utf8');
   const files = Object.fromEntries(readdirSync(set, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => { const p = join(f.parentPath, f.name); return [p.slice(set.length + 1), readFileSync(p)]; }));
   hub.push('ann/drawer', { 'README.md': 'made by ModelScope', '.gitattributes': 'x', ...files, 'oxs_token.txt': token });
-  r = await post('/submissions', ann.session, { eoi_id: c1, repo: 'ann/drawer', token, invited: 'team-one' }); eq([r.status, r.body.dataset_id, r.body.files], [200, 'ExampleLab/drawer', 8], 'its token is accepted here');
+  r = await send(ann, c1, 'ann/drawer', token); eq([r.status, r.body.dataset_id, r.body.files], [200, 'ExampleLab/drawer', 8], 'its token is accepted here');
   const compare = (repo) => new Promise((done) => execFile('python3', [file('../../../assets/precheck/oxs_compare.py'), join(tmp, 'out/local/manifest.json'), repo, '--site', hub.site], (e, out, err) => done({ status: e ? e.code : 0, out: out + err })));       // not spawnSync: the stand-in runs in this process
   run = await compare('ann/drawer'); eq([run.status, /same/.test(run.out)], [0, true], 'the comparison agrees  ' + run.out);
   const { 'meta/tasks.jsonl': gone, ...fewer } = files; hub.push('ann/drawer', { ...fewer, 'data/new': 'x', 'meta/dataset_card.json': '{}' });

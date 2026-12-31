@@ -20,3 +20,9 @@ CREATE TABLE IF NOT EXISTS submissions (
   updated_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS submissions_user ON submissions (user_id);
+
+-- Which of the team's ModelScope accounts (INVITE) each expression of interest is asked to invite. Given once, evenly.
+CREATE TABLE IF NOT EXISTS invites (
+  eoi_id  INTEGER PRIMARY KEY,
+  account TEXT    NOT NULL
+);

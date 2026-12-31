@@ -34,7 +34,10 @@ A new release of the verifier: replace the zip and its `.sha256`, the checksum a
 ## The invitation
 
 Contributors invite one of the team's ModelScope accounts (`INVITE` in `wrangler.toml`) as a collaborator of their dataset, so
-that the team can bring it into the organisation, and say on the data page which one. ModelScope does not show collaborators to
+that the team can bring it into the organisation. The service picks the account: when a contributor first opens the data page,
+each of their submissions gets the account that has the fewest, by chance among equals, and keeps it (table `invites`). Take an
+account out of `INVITE` and its submissions get another one; add one and it gets the next ones until it has caught up.
+The page shows only that account and asks whether it was invited; without a yes nothing is handed in. ModelScope does not show collaborators to
 others: the service only notes the answer, and `publish.py` lists it. That account sees whether the invitation came.
 A collaborator may be able to change files, so keep those accounts' access tokens private.
 

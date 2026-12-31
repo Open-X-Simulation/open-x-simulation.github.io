@@ -47,7 +47,7 @@
       case 'closed': return T('ul.e.closed', 'Data submission is open from {from} to {to}.', { from: day(m.opens), to: day(m.closes) });
       case 'bad_token': return T('ul.e.bad_token', 'This is not a complete token. Copy the whole content of token.txt.');
       case 'bad_repo': return T('ul.e.bad_repo', 'Enter the address of a dataset on modelscope.cn, such as https://www.modelscope.cn/datasets/owner/name.');
-      case 'not_invited': return T('ul.e.not_invited', 'Choose the OXS account you invited to your dataset.');
+      case 'not_invited': return T('ul.e.not_invited', 'First invite {name} to your dataset on ModelScope, then choose Yes.', { name: m.account });
       case 'old_checker': return T('ul.e.old_checker', 'This token comes from another version of the Skill. Download the current one and run the check again.');
       case 'not_passed': return T('ul.e.not_passed', 'This token is not from a passed submission check. Correct what the report lists and run it again.');
       case 'expired': return T('ul.e.expired', 'This token is older than seven days. Run the check again; if the files are unchanged, only the token has to be uploaded again.');
@@ -84,23 +84,19 @@
   function link(cls, text, href, away) { var a = el('a', cls, text); a.href = href; if (away) { a.target = '_blank'; a.rel = 'noopener'; } return a; }
 
   var unfolded = {};                                       // what is open, kept when the page is drawn again
-  function commands(key, title, text, list) {              // list: { name, text, prose }
+  function commands(key, title, text, code) {
     var box = el('details', 'more'); box.appendChild(el('summary', null, title)); box.open = !!unfolded[key];
     box.addEventListener('toggle', function () { unfolded[key] = box.open; });
     if (text) box.appendChild(el('p', null, text));
-    list.forEach(function (c) {
-      var bar = el('div', 'cmd-head'); bar.appendChild(el('span', null, c.name || ''));
-      if (navigator.clipboard) bar.appendChild(copier(c.text));
-      var pre = raw('pre', 'commands' + (c.prose ? ' is-prose' : ''), c.text);
-      if (c.prose) window.OXS_MARK(pre);
-      box.appendChild(bar); box.appendChild(pre);
-    });
+    var bar = el('div', 'cmd-head'); bar.appendChild(el('span'));
+    if (navigator.clipboard) bar.appendChild(copier(code));
+    box.appendChild(bar); box.appendChild(raw('pre', 'commands', code));
     return box;
   }
   function copier(text) { return button('link-btn', T('ul.copy', 'Copy'), function (b) { navigator.clipboard.writeText(text).then(function () { b.textContent = T('ul.copied', 'Copied'); }, function () {}); }); }
   function acts(list) { var a = el('div', 'eoi-acts'); list.forEach(function (x) { a.appendChild(x); }); return a; }
   function handIn(eoi, sub) {
-    var draft = drafts[eoi.id] = drafts[eoi.id] || { repo: sub ? 'https://www.modelscope.cn/datasets/' + sub.repo : '', token: '', invited: sub ? sub.invited : '' };
+    var account = data.invite[eoi.id], draft = drafts[eoi.id] = drafts[eoi.id] || { repo: sub ? 'https://www.modelscope.cn/datasets/' + sub.repo : '', token: '', invited: sub && sub.invited === account ? account : null };      // null: not answered yet
     var form = el('form', 'hand-in'), err = errLine();
     function field(key, name, input, hint) {
       var l = el('label', 'field'); l.appendChild(el('span', null, name)); l.appendChild(input);
@@ -108,11 +104,11 @@
       input.addEventListener('input', function () { draft[key] = input.value; }); form.appendChild(l);
     }
     field('repo', T('ul.repo', 'ModelScope address'), raw('input'), 'https://www.modelscope.cn/datasets/owner/name');
-    var who = el('fieldset', 'field invited'); who.appendChild(el('legend', null, T('ul.invited', 'Account you invited')));
-    data.invite.forEach(function (name) {
-      var l = el('label'), box = el('input'); box.type = 'radio'; box.name = 'invited'; box.value = name; box.checked = draft.invited === name;
-      box.addEventListener('change', function () { draft.invited = name; });
-      l.appendChild(box); l.appendChild(raw('span', null, name)); who.appendChild(l);
+    var who = el('fieldset', 'field invited'); who.appendChild(el('legend', null, T('ul.didyou', 'Did you invite {name}?', { name: account })));
+    [[account, T('ul.y', 'Yes')], ['', T('ul.n', 'No')]].forEach(function (o) {
+      var l = el('label'), box = el('input'); box.type = 'radio'; box.name = 'invited'; box.value = o[0]; box.checked = draft.invited === o[0];
+      box.addEventListener('change', function () { draft.invited = o[0]; });
+      l.appendChild(box); l.appendChild(el('span', null, o[1])); who.appendChild(l);
     });
     form.appendChild(who);
     var area = raw('textarea'); area.rows = 3; field('token', T('ul.token', 'Token'), area, 'eyJhbGciOi…');
@@ -133,31 +129,23 @@
     });
     return form;
   }
-  function steps(eoi, sub) {                               // the five steps (upload.html, stepsT), with what is to be done in each
+  function steps(eoi, sub) {                               // the four steps (upload.html, stepsT), with what is to be done in each
     var list = document.getElementById('stepsT').content.querySelector('ol').cloneNode(true), code = data.codes[eoi.id];
-    var review = stages.filter(function (s) { return s.key === 'verification'; })[0], names = el('ul', 'accounts');
     function slot(name) { return list.querySelector('[data-slot=' + name + ']'); }
     Array.prototype.forEach.call(list.querySelectorAll('[data-i18n]'), function (e) { e.textContent = T(e.getAttribute('data-i18n'), e.textContent); });
-    slot('check').parentNode.querySelector('.g-text').appendChild(acts([link('btn btn-line', T('v.download', 'Download Skill'), 'assets/precheck/oxs-validate-supplier-v1.zip?v=130'), link('link-btn', T('ul.guide', 'Guide to the check'), 'precheck.html?s=' + eoi.id + '#submission')]));
-    slot('check').appendChild(commands(eoi.id + ' check', T('ug.m1', 'Show the prompt'), '', [
-      { name: T('ul.agent', 'For your AI agent'), text: T('v.prompt', '').replace('YOUR_CODE', code), prose: true }
-    ]));
+    slot('prompt').parentNode.parentNode.querySelector('.g-text').appendChild(acts([link('btn btn-line', T('v.download', 'Download Skill'), 'assets/precheck/oxs-validate-supplier-v1.zip?v=130'), link('link-btn', T('ul.guide', 'Guide to the check'), 'precheck.html?s=' + eoi.id + '#submission')]));
+    var ask1 = raw('pre', 'commands is-prose', T('v.prompt', '').replace('YOUR_CODE', code)), head = slot('prompt');
+    window.OXS_MARK(ask1); if (navigator.clipboard) head.appendChild(copier(ask1.textContent)); head.parentNode.insertBefore(ask1, head.nextSibling);
     slot('upload').parentNode.querySelector('.g-text').appendChild(acts([link('btn btn-line', T('ul.create', 'Create a dataset on ModelScope'), 'https://modelscope.cn/datasets/create', true)]));
-    slot('upload').appendChild(commands(eoi.id + ' upload', T('ug.m2', 'Show the upload commands'), T('ul.2t', 'Replace OWNER/NAME and the two paths. The folder goes first, then the token.'), [
-      { text: 'uvx --from modelscope-hub ms login\nuvx --from modelscope-hub ms upload OWNER/NAME /path/to/dataset --repo-type dataset --sync\nuvx --from modelscope-hub ms upload OWNER/NAME /path/to/result/token.txt oxs_token.txt --repo-type dataset' }
-    ]));
-    data.invite.forEach(function (name) {
-      var li = el('li'), at = link(null, name, 'https://www.modelscope.cn/profile/' + name, true); at.setAttribute('translate', 'no'); li.appendChild(at);
-      if (navigator.clipboard) li.appendChild(copier(name));
-      names.appendChild(li);
-    });
-    slot('accounts').appendChild(el('span', 'g-label', T('ug.3a', 'Any one of these'))); slot('accounts').appendChild(names);
+    slot('upload').appendChild(commands(eoi.id + ' upload', T('ug.m2', 'Show the upload commands'), T('ul.2t', 'Replace OWNER/NAME and the two paths. The folder goes first, then the token.'),
+      'uvx --from modelscope-hub ms login\nuvx --from modelscope-hub ms upload OWNER/NAME /path/to/dataset --repo-type dataset --sync\nuvx --from modelscope-hub ms upload OWNER/NAME /path/to/result/token.txt oxs_token.txt --repo-type dataset'));
+    var name = data.invite[eoi.id], who = el('div', 'account'), at = link(null, name, 'https://www.modelscope.cn/profile/' + name, true); at.setAttribute('translate', 'no');
+    who.appendChild(at); if (navigator.clipboard) who.appendChild(copier(name)); slot('account').appendChild(who);
     slot('form').appendChild(handIn(eoi, sub));
-    if (review && review.opens && review.closes) slot('dates').textContent = day(review.opens) + ' – ' + day(review.closes);
     return list;
   }
   function card(eoi) {
-    var sub = data.submissions.filter(function (s) { return s.eoi_id === eoi.id; })[0], open = isOpen() && !(sub && sub.state === 'accepted');
+    var sub = data.submissions.filter(function (s) { return s.eoi_id === eoi.id; })[0], open = isOpen() && !!data.invite[eoi.id] && !(sub && sub.state === 'accepted');
     var box = el('section', 'stage-card' + (open ? ' is-open' : '')), state = !sub ? T('ul.s.none', 'Data not submitted yet') : sub.state === 'accepted' ? T('ul.s.accepted', 'Accepted') : T('ul.s.submitted', 'Submitted, waiting for review');
     box.setAttribute('data-eoi', eoi.id);
     box.appendChild(el('span', 'tag' + (sub ? ' tag-on' : ''), state));

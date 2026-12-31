@@ -12,10 +12,10 @@
 <link rel="stylesheet" href="assets/style.css?v=20261208z6">
 <link rel="stylesheet" href="assets/pages.css?v=20261231b">
 <link rel="stylesheet" href="assets/theme.css?v=20261208zi">
-<link rel="stylesheet" href="assets/upload.css?v=20261231f">
+<link rel="stylesheet" href="assets/upload.css?v=20261231g">
 <script src="assets/prefs.js?v=20261211a"></script>
 <script src="assets/text-portal.js?v=20261211a"></script>
-<script src="assets/text-upload.js?v=20261231h"></script>
+<script src="assets/text-upload.js?v=20261231i"></script>
 <script src="assets/precheck/text.js?v=20261231j"></script>
 </head>
 <body class="sub">
@@ -37,7 +37,7 @@
       <div>
         <p class="eyebrow" data-i18n="p.eyebrow">Contributors</p>
         <h1 data-i18n="ul.h">Submit your dataset</h1>
-        <p class="stage-lead" data-i18n="ul.lead">The files stay in your own ModelScope account. Check them, upload them there, invite one of our accounts, then give us the address and the token.</p>
+        <p class="stage-lead" data-i18n="ul.lead">The files stay in your own ModelScope account. Check them, upload them there, invite the OXS account shown below, then give us the address and the token.</p>
       </div>
     </div>
     <ol class="stages" id="stages" aria-label="Stages of contributing" data-i18n-attr="aria-label:st.aria" hidden></ol>
@@ -49,22 +49,20 @@
 <!-- The steps of one submission. assets/upload.js copies them, translates them and fills in what can be done. -->
 <template id="stepsT">
   <ol class="guide-steps">
-    <li><span class="g-n" aria-hidden="true">1</span><div class="g-text"><h3 data-i18n="ug.1">Check your data</h3><p class="g-where" data-i18n="ug.1w">On your computer</p><p data-i18n="ug.1t">Download the Skill. Open the prompt below, copy it to your AI agent and replace the highlighted path with your dataset folder. Your code is already filled in. You need at least 2 hours of data.</p></div>
-      <div class="g-pic" aria-hidden="true"><span class="g-label" data-i18n="ug.1a">Copy to your AI agent</span><span class="g-box" data-i18n="ug.1p">Use $oxs-validate to create the V1 token for /path/to/dataset. My challenge code is 3f9a…</span><span class="g-then" data-i18n="ug.1r">After a PASS</span><span class="g-box"><span class="g-file"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 3h5l2 2h7v9H1z"/></svg><span data-i18n="ug.1f">result folder</span></span><span class="g-file in"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1h7l3 3v11H3zM10 1v3h3"/></svg><code translate="no"><mark>token.txt</mark></code></span></span></div><div class="g-do" data-slot="check"></div></li>
+    <li><span class="g-n" aria-hidden="true">1</span><div class="g-text"><h3 data-i18n="ug.1">Check your data</h3><p class="g-where" data-i18n="ug.1w">On your computer</p><p data-i18n="ug.1t">Download the Skill and give your AI agent this prompt. Replace the highlighted path with your dataset folder. You need at least 2 hours of data.</p></div>
+      <div class="g-pic"><div class="cmd-head" data-slot="prompt"><span data-i18n="ug.1a">Copy to your AI agent</span></div><span class="g-then" data-i18n="ug.1r">After a PASS</span><span class="g-box"><span class="g-file"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1h7l3 3v11H3zM10 1v3h3"/></svg><code translate="no"><mark>token.txt</mark></code></span></span></div></li>
     <li><span class="g-n" aria-hidden="true">2</span><div class="g-text"><h3 data-i18n="ug.2">Upload to your own ModelScope</h3><p class="g-where" data-i18n="ug.2w">On modelscope.cn</p><p data-i18n="ug.2t">Create a public dataset and upload your folder. Then upload token.txt under the name oxs_token.txt, next to the folders. Do not change the data after the check.</p></div>
       <div class="g-pic" aria-hidden="true"><span class="g-label" data-i18n="ug.2a">It should look like this</span><span class="g-box"><span class="g-file"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 3h5l2 2h7v9H1z"/></svg><code translate="no">your-account/my-dataset</code></span><span class="g-file in"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 3h5l2 2h7v9H1z"/></svg><code translate="no">meta</code></span><span class="g-file in"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 3h5l2 2h7v9H1z"/></svg><code translate="no">data</code></span><span class="g-file in"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 3h5l2 2h7v9H1z"/></svg><code translate="no">videos</code></span><span class="g-file in"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1h7l3 3v11H3zM10 1v3h3"/></svg><code translate="no"><mark>oxs_token.txt</mark></code></span></span></div><div class="g-do" data-slot="upload"></div></li>
-    <li><span class="g-n" aria-hidden="true">3</span><div class="g-text"><h3 data-i18n="ug.3">Invite one of our accounts</h3><p class="g-where" data-i18n="ug.3w">On modelscope.cn, in the settings of your dataset</p><p data-i18n="ug.3t">Choose any one of them and invite it as a collaborator, so that we can bring your dataset into OXS.</p></div>
-      <div class="g-pic" data-slot="accounts"></div></li>
-    <li><span class="g-n" aria-hidden="true">4</span><div class="g-text"><h3 data-i18n="ug.4">Submit it here</h3><p class="g-where" data-i18n="ug.4w">On this page</p><p data-i18n="ug.4t">Fill in three things: the address of your dataset, the whole token, and the account you invited.</p></div>
+    <li><span class="g-n" aria-hidden="true">3</span><div class="g-text"><h3 data-i18n="ug.3">Invite this OXS account</h3><p class="g-where" data-i18n="ug.3w">On modelscope.cn, in the settings of your dataset</p><p data-i18n="ug.3t">Add it as a collaborator, so that we can bring your dataset into OXS.</p></div>
+      <div class="g-pic" data-slot="account"><span class="g-label" data-i18n="ug.3a">ModelScope account</span></div></li>
+    <li><span class="g-n" aria-hidden="true">4</span><div class="g-text"><h3 data-i18n="ug.4">Submit it here</h3><p class="g-where" data-i18n="ug.4w">On this page</p><p data-i18n="ug.4t">After submitting, keep the dataset public and unchanged.</p></div>
       <div class="g-form" data-slot="form"></div></li>
-    <li><span class="g-n" aria-hidden="true">5</span><div class="g-text"><h3 data-i18n="ug.5">We review it</h3><p class="g-where" data-i18n="ug.5w">Nothing for you to do</p><p data-i18n="ug.5t">The site compares your files with the token right away. Later we run the check again and look at samples. Keep the dataset public and unchanged until then.</p></div>
-      <div class="g-pic" aria-hidden="true"><span class="g-box g-line"><span data-i18n="ug.5a">Files match the token</span><small data-i18n="ug.5b">at once</small></span><span class="g-box g-line"><span data-i18n="ug.5c">Second check and samples</span><small data-slot="dates"></small></span><span class="g-box g-line"><b data-i18n="ug.5d">Accepted into OXS</b></span></div></li>
   </ol>
 </template>
 
 <script src="assets/auth.js?v=20261231b"></script>
 <script src="assets/pages.js?v=20261208y"></script>
 <script src="assets/stages.js?v=20261231b"></script>
-<script src="assets/upload.js?v=20261231h"></script>
+<script src="assets/upload.js?v=20261231i"></script>
 </body>
 </html>
