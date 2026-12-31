@@ -27,7 +27,7 @@ run_worker_first = ["/", "/*.html", "/assets/gallery/*.mp4", "/early", "/assets/
 # Until this day (UTC) only the organising team sees the data pages: worker.js, 4. The same day stands in index.html and
 # portal.html (data-from) and as UPLOAD_OPENS in ../upload/wrangler.toml.
 [vars]
-EARLY_UNTIL = "2027-01-01"
+EARLY_UNTIL = "2026-12-31"
 
 # The sign-in service says who is on the team.
 [[services]]

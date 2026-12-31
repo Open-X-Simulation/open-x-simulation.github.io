@@ -10,7 +10,7 @@ routes = [{ pattern = "upload.open-x-simulation.com", custom_domain = true }]
 [vars]
 SITE_ORIGIN = "https://open-x-simulation.com"
 # Same dates as STAGE3_* in ../wrangler.toml. The organising team can submit outside them, to try things out.
-UPLOAD_OPENS = "2027-01-01"
+UPLOAD_OPENS = "2026-12-31"
 UPLOAD_CLOSES = "2027-02-15"
 MIN_HOURS = "2"
 # ModelScope accounts of the team. Each submission is given one of them, evenly, to invite as a collaborator of its dataset.

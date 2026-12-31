@@ -33,7 +33,7 @@
 (function () {
   'use strict';
   var h = document.getElementById('when'), auth = window.OXS_AUTH, page = (/([a-z]+\.html)$/.exec(window.location.pathname) || [])[1], one = (/[?&](s=\d{1,12})\b/.exec(window.location.search) || [])[1];
-  function say() { h.textContent = window.OXS_T('hero.opens', 'Opens {date}', { date: window.OXS_PREFS.date('2027-01-01') }); }
+  function say() { h.textContent = window.OXS_T('hero.opens', 'Opens {date}', { date: window.OXS_PREFS.date('2026-12-31') }); }
   say(); document.addEventListener('oxs:lang', say);
   var s = auth && auth.session(), tried = 'oxs.early.' + page;
   // signing in from here leads back here
