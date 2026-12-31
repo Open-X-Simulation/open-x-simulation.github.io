@@ -14,10 +14,24 @@
     if (m) a.setAttribute('href', m[1] + '.html?s=' + id + (m[2] || ''));
   });
   if (!row) return;
+  // the commands on precheck.html, with the code of this submission in them (codeOf in backend/upload/src/worker.js)
+  function fillCode() {
+    var places = ['prompt', 'terminal'].map(function (x) { return document.getElementById(x); }), hint = document.querySelector('[data-i18n="v.nonce"]');
+    if (!places[0] || !places[1] || !window.crypto || !window.crypto.subtle) return;
+    window.crypto.subtle.digest('SHA-256', new TextEncoder().encode('oxs-submission:' + id)).then(function (d) {
+      var code = Array.prototype.map.call(new Uint8Array(d), function (b) { return (b + 256).toString(16).slice(1); }).join('').slice(0, 48);
+      function fill() {
+        places.forEach(function (e) { e.textContent = e.textContent.replace('YOUR_CODE', code); });
+        if (hint) { hint.setAttribute('data-i18n', 'v.noncein'); hint.textContent = window.OXS_T('v.noncein'); }
+      }
+      fill(); document.addEventListener('oxs:lang', fill);
+    }).catch(function () {});
+  }
   auth.request('/eois').then(function (r) {
     if (r.status !== 200 || !(r.body.eois || []).some(function (e) { return e.id === id; })) return;
     window.OXS_STAGE_SEEN(id);
     function draw() { window.OXS_STAGE_ROW(row, r.body.stages || [], true, { id: id, team: team(), here: 'precheck' }); row.hidden = false; }
     draw(); document.addEventListener('oxs:lang', draw);
+    fillCode();
   }).catch(function () {});
 })();
