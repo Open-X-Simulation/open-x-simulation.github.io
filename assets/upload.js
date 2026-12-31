@@ -91,7 +91,9 @@
     list.forEach(function (c) {
       var bar = el('div', 'cmd-head'); bar.appendChild(el('span', null, c.name || ''));
       if (navigator.clipboard) bar.appendChild(copier(c.text));
-      box.appendChild(bar); box.appendChild(raw('pre', 'commands' + (c.prose ? ' is-prose' : ''), c.text));
+      var pre = raw('pre', 'commands' + (c.prose ? ' is-prose' : ''), c.text);
+      if (c.prose) window.OXS_MARK(pre);
+      box.appendChild(bar); box.appendChild(pre);
     });
     return box;
   }
@@ -137,10 +139,8 @@
     function slot(name) { return list.querySelector('[data-slot=' + name + ']'); }
     Array.prototype.forEach.call(list.querySelectorAll('[data-i18n]'), function (e) { e.textContent = T(e.getAttribute('data-i18n'), e.textContent); });
     slot('check').parentNode.querySelector('.g-text').appendChild(acts([link('btn btn-line', T('v.download', 'Download Skill'), 'assets/precheck/oxs-validate-supplier-v1.zip?v=130'), link('link-btn', T('ul.guide', 'Guide to the check'), 'precheck.html?s=' + eoi.id + '#submission')]));
-    slot('check').appendChild(commands(eoi.id + ' check', T('ug.m1', 'Show the prompt and the commands'), '', [
-      { name: T('ul.agent', 'For your AI agent'), text: T('v.prompt', '').replace('YOUR_CODE', code), prose: true },
-      { name: T('ul.self', 'In the terminal'), text: 'python -m pip install -r scripts/requirements.txt\n[ -e "$HOME/.oxs-supplier-key" ] || python scripts/oxs.py keygen "$HOME/.oxs-supplier-key"\n' +
-        'python scripts/oxs.py run "/path/to/dataset" \\\n  --key "$HOME/.oxs-supplier-key/private.pem" \\\n  --nonce ' + code + ' \\\n  --out "$HOME/oxs-v1-$(date +%s)"' }
+    slot('check').appendChild(commands(eoi.id + ' check', T('ug.m1', 'Show the prompt'), '', [
+      { name: T('ul.agent', 'For your AI agent'), text: T('v.prompt', '').replace('YOUR_CODE', code), prose: true }
     ]));
     slot('upload').parentNode.querySelector('.g-text').appendChild(acts([link('btn btn-line', T('ul.create', 'Create a dataset on ModelScope'), 'https://modelscope.cn/datasets/create', true)]));
     slot('upload').appendChild(commands(eoi.id + ' upload', T('ug.m2', 'Show the upload commands'), T('ul.2t', 'Replace OWNER/NAME and the two paths. The folder goes first, then the token.'), [

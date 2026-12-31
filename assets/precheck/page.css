@@ -40,13 +40,10 @@
 .pre h2 { margin:0 0 18px;gap:12px;font-size:clamp(21px,2.1vw,26px);line-height:1.3;text-align:left;letter-spacing:-.025em; }
 .idx { color:var(--gold);font-weight:600;font-size:14px;letter-spacing:.06em; }
 .pre button { cursor:pointer; }
-.switch { display:inline-flex;background:var(--card);border:1px solid var(--line);padding:4px;gap:4px;border-radius:10px;margin-bottom:13px; }
-.switch button,.cmd-bar button { background:none;border:0;color:var(--muted);font:550 13px/1.5 var(--sans);border-radius:7px;padding:5px 15px; }
-.switch button[aria-pressed=true] { background:color-mix(in srgb,var(--blue) 17%, transparent);color:var(--ink); }
-.switch button:hover,.cmd-bar button:hover { color:var(--ink); }
 .command { margin-top:15px;background:var(--bg-2);border:1px solid var(--line);border-radius:13px;overflow:hidden; }
 .cmd-bar { display:flex;align-items:center;justify-content:space-between;padding:8px 12px 8px 18px;border-bottom:1px solid var(--line);font-size:11px;letter-spacing:.1em;color:var(--muted); }
-.cmd-bar button { color:var(--blue);gap:6px;padding:3px 6px; }
+.cmd-bar button { background:none;border:0;border-radius:7px;color:var(--blue);font:550 13px/1.5 var(--sans);gap:6px;padding:3px 6px; }
+.cmd-bar button:hover { color:var(--ink); }
 .pre .cmd-bar svg { width:15px;height:15px; }
 .pre pre { margin:0;padding:15px 18px 17px;white-space:pre-wrap;overflow-wrap:anywhere; }
 .pre pre,.pre code { font:13.5px/1.66 var(--mono); }
@@ -103,16 +100,9 @@
 .do > li { counter-increment:do;min-width:0;padding-left:44px;position:relative; }
 .do > li::before { content:counter(do);position:absolute;left:0;top:-2px;width:28px;height:28px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;color:var(--gold);font:600 13px/1 var(--mono); }
 .do p { margin:12px 0 0;font-size:15px;line-height:1.56;color:var(--muted); }
-.do .switch { margin:14px 0 0; }
 .do .downloads { margin:14px 0 0; }
 .do .integrity { position:relative; }
 .do .hashbox { z-index:3;width:360px;max-width:80vw; }
-.kinds { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px;max-width:720px; }
-.kinds button { padding:14px 18px;border:1px solid var(--line);border-radius:12px;background:none;color:var(--ink);text-align:left;font:15px/1.5 var(--sans); }
-.kinds b,.kinds span { display:block; }
-.kinds span { margin-top:3px;color:var(--muted);font-size:14px; }
-.kinds button:hover { border-color:var(--blue); }
-.kinds button[aria-pressed=true] { border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold); }
 .outcomes { width:100%;margin:20px 0 8px;border-collapse:collapse;font-size:15px;line-height:1.55; }
 .outcomes th,.outcomes td { padding:14px 18px 14px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;font-weight:400; }
 .outcomes thead th { padding-top:0;color:var(--muted);font-size:13.5px; }
@@ -124,15 +114,10 @@
 .outcomes a { color:var(--blue);font-weight:550; }
 .part .notice { margin-top:28px; }
 .part h3.got + .downloads { margin:12px 0 0; }
-.chapters { margin:22px 0 28px;padding:0;list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 28px; }
-.chapters a { display:block;padding:12px 0;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:15px; }
-.chapters a:hover { color:var(--blue); }
-.part > .btn { white-space:normal;max-width:100%; }
+.part > .btn { margin-top:22px;white-space:normal;max-width:100%; }
 @media(max-width:800px){
-  .chapters { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 @media(max-width:650px){
-  .kinds { grid-template-columns:minmax(0,1fr); }
   .do > li { padding-left:0; }
   .do > li > h3 { padding-left:40px;min-height:28px; }
   .outcomes thead { display:none; }
@@ -210,3 +195,5 @@
   .robot,.axes,.idcard { grid-template-columns:minmax(0,1fr); }
   .files { padding:12px; } .files .l1 { padding-left:12px; } .files .l2 { padding-left:24px; }
 }
+.command mark { padding:2px 6px;border-radius:5px;background:var(--gold);color:#151515;font-weight:600; }
+:root[data-theme=light] .command mark { background:#ffd37a; }

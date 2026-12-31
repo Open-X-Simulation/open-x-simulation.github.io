@@ -10,10 +10,10 @@
 <link rel="stylesheet" href="assets/style.css?v=20261221">
 <link rel="stylesheet" href="assets/pages.css?v=20261231b">
 <link rel="stylesheet" href="assets/theme.css?v=20261208zm">
-<link rel="stylesheet" href="assets/precheck/page.css?v=20261231f">
+<link rel="stylesheet" href="assets/precheck/page.css?v=20261231g">
 <script src="assets/prefs.js?v=20261211a"></script>
 <script src="assets/text-portal.js?v=20261211a"></script>
-<script src="assets/precheck/text.js?v=20261231i"></script>
+<script src="assets/precheck/text.js?v=20261231j"></script>
 </head>
 <body class="sub pre">
 <header class="nav is-solid" id="nav">
@@ -72,50 +72,27 @@
           </div>
         </li>
         <li>
-          <h3 data-i18n="q.2">Choose a check</h3>
-          <div class="kinds" role="group" aria-label="Check type">
-            <button type="button" data-profile="preflight" aria-pressed="true"><b data-i18n="v.preview">Try the format</b><span data-i18n="p.pre">Any length. Makes no token.</span></button>
-            <button type="button" data-profile="submission" aria-pressed="false"><b data-i18n="v.formal">Check for submission</b><span data-i18n="p.form">At least 2 hours of data. A pass makes your token.</span></button>
-          </div>
-        </li>
-        <li>
           <h3 data-i18n="q.3">Run it</h3>
-          <div class="switch" role="group" aria-label="Run mode">
-            <button type="button" aria-pressed="true" data-mode="agent" data-i18n="v.agent">AI agent</button>
-            <button type="button" aria-pressed="false" data-mode="terminal" data-i18n="v.terminal">Terminal</button>
-          </div>
-          <p id="agentHelp" data-i18n="v.install">Unzip the Skill into your agent’s skills folder. Replace the dataset path in this prompt.</p>
-          <p id="terminalHelp" hidden data-i18n="v.shell">From the extracted oxs-validate folder, use Python 3.12 in a virtual environment. Replace the dataset path before running.</p>
-        <div class="command">
-          <div class="cmd-bar"><span id="codeType">PROMPT</span>
+          <p data-i18n="v.install">Unzip it into your agent’s skills folder. Copy this prompt, replace the highlighted path with the folder of your dataset, and send it to your AI agent. You need at least 2 hours of data.</p>
+          <div class="command">
+            <div class="cmd-bar"><span>PROMPT</span>
             <button type="button" id="copyCmd">
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg><span data-i18n="v.copy">Copy</span>
             </button>
+            </div>
+            <pre><code id="prompt" data-i18n="v.prompt">Use $oxs-validate to make the V1 Token for /path/to/dataset with the challenge YOUR_CODE. Do not upload any files. Start with a clickable link to local/report.html.</code></pre>
           </div>
-          <pre><code id="samplePrompt" data-i18n="v.samplePrompt">Use $oxs-validate to run preflight on /path/to/dataset. Report format and duration separately. Do not sign or upload. Start with a clickable link to local/report.html.</code><code id="sampleTerminal" hidden>python -m pip install -r scripts/requirements.txt
-python scripts/oxs.py preflight "/path/to/dataset" \
-  --out "$HOME/oxs-format-$(date +%s)"</code><code hidden id="prompt" data-i18n="v.prompt">Use $oxs-validate to make the V1 Token for /path/to/dataset with the challenge YOUR_CODE. Do not upload any files. Start with a clickable link to local/report.html.</code><code id="terminal" hidden translate="no">python -m pip install -r scripts/requirements.txt
-KEY="$HOME/.oxs-supplier-key"
-if [ ! -e "$KEY" ]; then
-  python scripts/oxs.py keygen "$KEY"
-fi
-python scripts/oxs.py run "/path/to/dataset" \
-  --key "$KEY/private.pem" \
-  --nonce YOUR_CODE \
-  --out "$HOME/oxs-v1-$(date +%s)"</code></pre>
-        </div>
           <span id="copyResult" role="status"></span>
-          <p hidden data-for="submission" data-i18n="v.nonce">Replace YOUR_CODE with the code of your submission. It is on the data page, after you sign in.</p>
+          <p data-i18n="v.nonce">Replace YOUR_CODE with the code of your submission. It is on the data page, after you sign in.</p>
         </li>
       </ol>
       <h3 class="got" data-i18n="p.got">What you get</h3>
-      <p class="lead" data-i18n="p.gott">Every check writes a report, local/report.html. It stays on your computer. Only a passed check for submission makes a token.</p>
+      <p class="lead" data-i18n="p.gott">Every check writes a report, local/report.html. It stays on your computer. Only a passed check makes a token.</p>
       <table class="outcomes">
         <thead><tr><th scope="col" data-i18n="p.c1">Result</th><th scope="col" data-i18n="p.c2">You get</th><th scope="col" data-i18n="p.c3">What to do next</th></tr></thead>
         <tbody>
-          <tr class="pass"><th scope="row"><span class="mark-pass" translate="no">PASS</span><span data-i18n="r.1">Format passed</span></th><td><span data-i18n="r.1g">Report, no token</span></td><td><span data-i18n="r.1n">Collect at least 2 hours of data, then run the check for submission.</span></td></tr>
-          <tr class="pass"><th scope="row"><span class="mark-pass" translate="no">PASS</span><span data-i18n="r.2">Check for submission passed</span></th><td><span data-i18n="r.2g">Report and token.txt</span></td><td><span data-i18n="r.2n">Upload the data and the token to ModelScope and submit them. The token is valid for seven days.</span> <a href="upload.html" data-i18n="v.next">Go to data submission</a></td></tr>
-          <tr class="fail"><th scope="row"><span class="mark-fail" translate="no">FAIL</span><span data-i18n="r.3">Not passed</span></th><td><span data-i18n="r.3g">Report with the place and rule number of every problem</span></td><td><span data-i18n="r.3n">Correct the data and check again. Less than 2 hours also fails the check for submission.</span></td></tr>
+          <tr class="pass"><th scope="row"><span class="mark-pass" translate="no">PASS</span><span data-i18n="r.2">Passed</span></th><td><span data-i18n="r.2g">Report and token.txt</span></td><td><span data-i18n="r.2n">Upload the data and the token to ModelScope and submit them. The token is valid for seven days.</span> <a href="upload.html" data-i18n="v.next">Go to data submission</a></td></tr>
+          <tr class="fail"><th scope="row"><span class="mark-fail" translate="no">FAIL</span><span data-i18n="r.3">Not passed</span></th><td><span data-i18n="r.3g">Report with the place and rule number of every problem</span></td><td><span data-i18n="r.3n">Correct the data and check again. Less than 2 hours of data also fails.</span></td></tr>
           <tr class="review"><th scope="row"><span class="mark-review" translate="no">REVIEW</span><span data-i18n="r.4">Cannot be decided</span></th><td><span data-i18n="r.4g">Report, no token</span></td><td><span data-i18n="r.4n">Write to the organising team before you upload.</span></td></tr>
         </tbody>
       </table>
@@ -192,16 +169,6 @@ videos/observation.images.head/to_timestamp      25.0667</code></pre></details><
     <section class="part" id="standard">
       <h2><span class="idx">3</span><span data-i18n="p.3">The full standard</span></h2>
       <p class="lead" data-i18n="p.3t">How to write every field, and how every rule decides. Look up the rule numbers of your report here.</p>
-      <ul class="chapters">
-        <li><a href="format.html#storage" data-i18n="s.1">Folders</a></li>
-        <li><a href="format.html#card" data-i18n="s.2">Dataset card</a></li>
-        <li><a href="format.html#robot" data-i18n="s.3">Robot parts</a></li>
-        <li><a href="format.html#data" data-i18n="s.4">One row per frame</a></li>
-        <li><a href="format.html#camera" data-i18n="s.5">Videos</a></li>
-        <li><a href="format.html#tactile" data-i18n="p.tac">Touch and force</a></li>
-        <li><a href="format.html#templates" data-i18n="p.tpl">Complete templates</a></li>
-        <li><a href="format.html#rules" data-i18n="p.rules">All rules</a></li>
-      </ul>
       <a class="btn btn-gold" href="format.html" data-i18n="s.full">Read the full standard and every check</a>
     </section>
     <footer><span>Open X-Simulation</span><span>OXS-DVC 1.3.0 · V1</span></footer>
@@ -209,8 +176,8 @@ videos/observation.images.head/to_timestamp      25.0667</code></pre></details><
 </main>
 <script src="assets/auth.js?v=20261231b"></script>
 <script src="assets/stages.js?v=20261231b"></script>
-<script src="assets/flow.js?v=20261231d"></script>
-<script src="assets/precheck/page.js?v=20261231b"></script>
+<script src="assets/flow.js?v=20261231e"></script>
+<script src="assets/precheck/page.js?v=20261231c"></script>
 <script src="assets/bodies.js?v=20261208y"></script>
 </body>
 </html>

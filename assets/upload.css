@@ -12,6 +12,7 @@
 .upload .set-foot { margin-top: 20px; display: flex; justify-content: flex-end; }
 .upload .cmd-head { margin-top: 18px; display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--muted); }
 .upload .commands.is-prose { white-space: pre-wrap; overflow-wrap: anywhere; }
+.upload .commands mark { padding: 2px 6px; border-radius: 5px; background: #ffc861; color: #151515; font-weight: 600; }
 .upload .accounts { margin: 14px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 10px; }
 .upload .accounts li { display: flex; align-items: center; gap: 12px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 9px; font: 14px/1.5 var(--mono); }
 .upload .accounts a { color: var(--ink); }

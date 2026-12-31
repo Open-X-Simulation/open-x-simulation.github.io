@@ -1,39 +1,18 @@
 (function () {
   'use strict';
-  const byId = id => document.getElementById(id);
-  const modes = Array.from(document.querySelectorAll('[data-mode]'));
-  const notice = byId('copyResult');
-  const profiles = Array.from(document.querySelectorAll('[data-profile]'));
-  let active = 'agent', profile = 'preflight', clear;
-  function selectedId() {
-    if (profile === 'preflight') return active === 'agent' ? 'samplePrompt' : 'sampleTerminal';
-    return active === 'agent' ? 'prompt' : 'terminal';
-  }
-  function render() {
-    modes.forEach(tab => {
-      const selected = tab.dataset.mode === active;
-      tab.setAttribute('aria-pressed', String(selected));
-      byId(tab.dataset.mode+'Help').hidden = !selected;
-    });
-    profiles.forEach(tab => tab.setAttribute('aria-pressed',String(tab.dataset.profile === profile)));
-    document.querySelectorAll('[data-for]').forEach(node => {node.hidden = node.dataset.for !== profile;});
-    for (const id of ['prompt','terminal','samplePrompt','sampleTerminal']) byId(id).hidden = id !== selectedId();
-    byId('codeType').textContent = active === 'agent' ? 'PROMPT' : 'BASH';
-    notice.textContent = '';
-  }
-  modes.forEach(button => button.addEventListener('click', () => { active = button.dataset.mode; render(); }));
-  profiles.forEach(button => button.addEventListener('click', () => { profile = button.dataset.profile; render(); }));
-  if (location.hash === '#submission') profile = 'submission';
-  render();
-  byId('copyCmd').addEventListener('click', async () => {
-    const node = byId(selectedId());
+  const prompt = document.getElementById('prompt'), notice = document.getElementById('copyResult');
+  let clear;
+  const mark = () => window.OXS_MARK(prompt);
+  document.addEventListener('DOMContentLoaded', mark);       // prefs.js translates the page then; it was there first
+  document.addEventListener('oxs:lang', mark);
+  document.getElementById('copyCmd').addEventListener('click', async () => {
     let copied = false;
     try {
-      await navigator.clipboard.writeText(node.textContent);
+      await navigator.clipboard.writeText(prompt.textContent);
       copied = true;
     } catch {
       const selection = window.getSelection();
-      selection.selectAllChildren(node);
+      selection.selectAllChildren(prompt);
       try { copied = document.execCommand('copy'); } catch {}
       if (copied) selection.removeAllRanges();
     }
