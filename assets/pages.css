@@ -437,3 +437,23 @@ a.me:focus-visible { outline: 2px solid var(--gold); outline-offset: 6px; }
 .stages li a:hover .n { box-shadow: 0 0 0 5px rgba(255, 200, 97, .22), 0 0 26px rgba(255, 200, 97, .5); }
 .stages li a:focus-visible { outline: 2px solid var(--gold); outline-offset: 6px; border-radius: 10px; }
 .stages li.is-here b { text-decoration: underline; text-decoration-color: var(--gold); text-decoration-thickness: 2px; text-underline-offset: 6px; }
+
+/* the way on and back at the end of a stage's page */
+.stage-nav, .step-acts { align-items: center; }
+.stage-nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin: 28px 0 36px; }
+.stage-nav[hidden] { display: none; }
+.stage-nav > :only-child { margin-left: auto; }
+.stage-nav .later { color: var(--muted); font-size: 14.5px; }
+.stage-nav .btn, .step-acts .btn { white-space: normal; text-align: center; }
+.step-acts .back { margin-right: auto; }
+.form-ok { margin: 0; color: var(--gold); font-size: 14.5px; font-weight: 600; }
+.form-ok[hidden] { display: none; }
+@media (max-width: 560px) {
+  .stage-nav, .step-acts { flex-direction: column-reverse; align-items: stretch; }
+  .stage-nav .later { text-align: center; }
+  .step-acts .back { margin-right: 0; }
+}
+/* on a phone the row of stages scrolls inside itself where its names are too long, instead of widening the page */
+@media (max-width: 600px) {
+  .stages { overflow-x: auto; padding: 8px 0 6px; }
+}

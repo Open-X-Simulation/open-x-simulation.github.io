@@ -73,7 +73,8 @@
       }
     } catch (e) {}
     var form = $('eoiForm'), row = $('stageRow'), note = $('eoiNote'), ferr = $('eoiErr');
-    var submit = form.querySelector('[type=submit]'), cancel = $('eoiCancel');
+    var save = $('eoiSave'), onward = $('eoiNext'), cancel = $('eoiCancel'), done = $('eoiOk');
+    var filled = null;                            // the open form as it was filled in or last saved, to tell whether something was typed since
     var people = $('people'), personAdd = $('personAdd');
     // This page is about one submission: `changing` is the one being changed (portal.html#edit=<id>), null for a new one.
     var eois = [], stages = [], profile = {}, editing = null;   // editing: the id the open form saves to, 0 for a new one, null when the form is shut
@@ -143,6 +144,9 @@
       $('choose').hidden = !choosing; row.hidden = choosing; $('stage1').hidden = choosing;
       if (choosing) drawChoice(); else drawStages();
       heads();
+      // the open form has its own buttons for the way on and back
+      var nav = $('stageNav'), shut = !choosing && !!changing && !(stages[0] && stages[0].state === 'open');
+      nav.hidden = true; if (shut) window.OXS_STAGE_NAV(nav, 'eoi', changing.id, stages);
     }
 
     // ── the authors: one row per person ──
@@ -236,17 +240,27 @@
       team.forEach(addPerson);
       changing = e || null; titles();
       cancel.hidden = !eois.length;          // with nothing filed there is nowhere to go back to
-      form.hidden = false;
+      form.hidden = false; done.hidden = true;
+      filled = JSON.stringify(read());
     }
+    function touched() { return filled !== null && JSON.stringify(read()) !== filled; }
+    // leaving with something typed and not saved: the browser asks first
+    window.addEventListener('beforeunload', function (ev) { if (touched()) { ev.preventDefault(); ev.returnValue = ''; } });
+    form.addEventListener('input', function () { done.hidden = true; });
+    function goOn(id) { filled = null; window.location.href = 'precheck.html?s=' + id; }
     // what the open form is called and what its button says
     function titles() {
       $('eoiFormTitle').textContent = changing ? T('pt.change', 'Change “{name}”', { name: changing.dataset_name }) : T('pt.yours', 'Your dataset');
-      if (!submit.disabled) submit.textContent = changing ? T('pt.save', 'Save changes') : T('pt.submit', 'Submit expression of interest');
+      save.hidden = !changing;
+      if (!onward.disabled) onward.textContent = changing ? T('pt.savenext', 'Save and continue →') : T('pt.submit', 'Submit and continue →');
     }
 
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
-      clearMarks();
+      if (onward.disabled) return;
+      var stay = ev.submitter === save && !!editing;       // "Save changes" stays here, the other button goes on to the check
+      clearMarks(); done.hidden = true;
+      if (editing && !stay && !touched()) { goOn(editing); return; }      // nothing to save
       var data = read(), bad = null;
       ['dataset_name', 'affiliation', 'contact', 'sim_type', 'description', 'authors'].forEach(function (n) {
         if (!data[n] || !data[n].length) { mark(n, 'required'); bad = bad || n; }
@@ -258,12 +272,15 @@
         if (!EMAIL.test(p.email)) { markPerson(i, 'email'); bad = bad || 'authors'; }
       });
       if (bad) { focusField(bad); return; }
-      var was = submit.textContent, id = editing;
-      submit.disabled = true; submit.textContent = T('pt.sending', 'Sending…');
+      var b = stay ? save : onward, was = b.textContent, id = editing;
+      function free() { save.disabled = onward.disabled = false; b.textContent = was; }
+      save.disabled = onward.disabled = true; b.textContent = T('pt.sending', 'Sending…');
       auth.request(id ? '/eois/' + id : '/eois', { method: id ? 'PUT' : 'POST', body: data }).then(function (r) {
-        submit.disabled = false; submit.textContent = was;
+        free();
         if (r.status === 200 || r.status === 201) {
-          window.location.href = LIST;             // back to the choice, where this one now shows among those to resume
+          if (!stay) { goOn(r.body.eoi.id); return; }
+          changing = r.body.eoi; eois = eois.map(function (x) { return x.id === changing.id ? changing : x; });
+          filled = JSON.stringify(data); draw(); titles(); done.hidden = false;
           return;
         }
         if (r.status === 400 && r.body && r.body.fields) {
@@ -281,7 +298,7 @@
         else if (r.body && r.body.error === 'too_many') say('say.most', 'That is the most one account can file. Write to us if you need more.');
         else say('say.failed', 'That did not go through. Please try again.');
       }, function (e) {
-        submit.disabled = false; submit.textContent = was;
+        free();
         if (e && e.message === 'signed_out') { window.location.replace('login.html'); return; }
         say('say.unreachable', 'The service could not be reached. Check your connection and try again.');
       });

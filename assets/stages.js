@@ -11,6 +11,10 @@
                 once the page of the check was opened for this submission (OXS_STAGE_SEEN(id) notes that, in this
                 browser). team: of the organising team, who get there before the day. here: the stage of this page
 
+     OXS_STAGE_NAV(box, here, id, stages)
+       "previous" and "next" at the end of the page of a stage, for whoever does not see that the row on top can be
+       clicked. id: the submission, or 0 on a page opened without one; stages as above, or nothing
+
      OXS_STAGE_NAME(key)        the name of a stage in the visitor's language
      OXS_NOTICES(box, notices, auth)
        shows the messages the organising team left this person (so far one kind: a submission of theirs was
@@ -104,6 +108,29 @@
     if (key === 'submission' && begun && seen(one.id)) return 'upload.html?s=' + one.id;
     return '';
   }
+
+  var PAGE = [['eoi', 'portal.html'], ['precheck', 'precheck.html'], ['submission', 'upload.html'], ['verification', ''], ['authorship', '']];
+  window.OXS_STAGE_NAV = function (box, here, id, stages) {
+    var P = window.OXS_PREFS || {}, at = PAGE.map(function (p) { return p[0]; }).indexOf(here);
+    box.textContent = ''; box.setAttribute('aria-label', T('st.aria', 'Stages of contributing'));
+    function step(to, cls, key, fallback) {
+      if (!to) return;
+      var name = window.OXS_STAGE_NAME(to[0]), e = document.createElement(to[1] ? 'a' : 'span');
+      if (to[1]) {
+        e.className = 'btn ' + cls; e.textContent = T(key, fallback, { stage: name });
+        e.href = to[1] + (!id ? '' : to[0] === 'eoi' ? '#edit=' + id : '?s=' + id);
+      } else {                                    // nothing to do there yet: when it is
+        var st = (stages || []).filter(function (s) { return s.key === to[0]; })[0] || {}, fb = (P.stageDates || {})[to[0]] || {};
+        var opens = st.opens || fb.opens, closes = st.closes || fb.closes;
+        e.className = 'later';
+        e.textContent = T('nv.later', 'Next: {stage}', { stage: name }) + (opens && closes && P.range ? ' · ' + P.range(opens, closes) : '');
+      }
+      box.appendChild(e);
+    }
+    step(PAGE[at - 1], 'btn-line', 'nv.prev', '← Previous: {stage}');
+    step(PAGE[at + 1], 'btn-gold', 'nv.next', 'Next: {stage} →');
+    box.hidden = false;
+  };
 
   window.OXS_STAGE_ROW = function (ol, stages, filed, one) {
     var P = window.OXS_PREFS || {}, fbAll = P.stageDates || {};

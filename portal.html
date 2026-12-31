@@ -10,10 +10,10 @@
 <meta name="theme-color" content="#03050b">
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=20261208d">
 <link rel="stylesheet" href="assets/style.css?v=20261208z6">
-<link rel="stylesheet" href="assets/pages.css?v=20261231c">
+<link rel="stylesheet" href="assets/pages.css?v=20270101b">
 <link rel="stylesheet" href="assets/theme.css?v=20261208zi">
 <script src="assets/prefs.js?v=20261211a"></script>
-<script src="assets/text-portal.js?v=20261231a"></script>
+<script src="assets/text-portal.js?v=20270101b"></script>
 </head>
 <body class="sub">
 
@@ -99,18 +99,21 @@
           <small class="err" hidden></small></div>
 
         <p class="form-err full" id="eoiErr" role="alert" hidden></p>
-        <div class="eoi-acts full">
-          <button class="btn btn-gold" type="submit">Submit expression of interest</button>
-          <button class="btn btn-line" type="button" id="eoiCancel" data-i18n="b.cancel" hidden>Cancel</button>
+        <p class="form-ok full" id="eoiOk" role="status" data-i18n="pt.saved" hidden>Saved.</p>
+        <div class="eoi-acts step-acts full">
+          <button class="btn btn-line back" type="button" id="eoiCancel" data-i18n="pt.back" hidden>← Your submissions</button>
+          <button class="btn btn-line" type="submit" id="eoiSave" data-i18n="pt.save" hidden>Save changes</button>
+          <button class="btn btn-gold" type="submit" id="eoiNext">Submit and continue →</button>
         </div>
       </form>
     </section>
+    <nav class="stage-nav" id="stageNav" hidden></nav>
   </div>
 </main>
 
 <script src="assets/auth.js?v=20261231b"></script>
-<script src="assets/stages.js?v=20261231b"></script>
-<script src="assets/portal.js?v=20261231b"></script>
+<script src="assets/stages.js?v=20270101b"></script>
+<script src="assets/portal.js?v=20270101b"></script>
 <script src="assets/pages.js?v=20261208y"></script>
 </body>
 </html>

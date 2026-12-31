@@ -4,6 +4,10 @@
   'use strict';
   var auth = window.OXS_AUTH, id = +(/[?&]s=(\d{1,12})\b/.exec(window.location.search) || [])[1], row = document.getElementById('stages');
   var out = document.getElementById('signOut'), admin = document.getElementById('adminLink'), s = auth && auth.session();
+  // the way on and back, for everybody; with ?s= it keeps the submission
+  var nav = document.getElementById('stageNav');
+  function drawNav() { window.OXS_STAGE_NAV(nav, 'precheck', s ? id || 0 : 0); }
+  if (nav) { drawNav(); document.addEventListener('oxs:lang', drawNav); }
   if (!s) return;
   if (out) out.addEventListener('click', function () { out.disabled = true; auth.signOut().then(function () { window.location.href = 'index.html'; }); });
   function team() { return !!((auth.session() || s).user || {}).role; }

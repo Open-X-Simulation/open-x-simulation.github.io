@@ -183,6 +183,8 @@
     body.textContent = '';
     row.hidden = !only || !eois.length;
     if (!row.hidden) window.OXS_STAGE_ROW(row, stages, true, { id: only, team: !!user.role, here: 'submission' });
+    var nav = document.getElementById('stageNav');
+    nav.hidden = true; if (eois.length === 1) window.OXS_STAGE_NAV(nav, 'submission', eois[0].id, stages);
     if (!isOpen()) body.appendChild(note(T('ul.e.closed', 'Data submission is open from {from} to {to}.', { from: day(data.opens), to: day(data.closes) })));
     eois.forEach(function (e) { body.appendChild(card(e)); });
     if (!eois.length) body.appendChild(note(T('ul.none', 'First tell us which dataset you plan to bring. Then you can submit it here.'), 'portal.html#new', T('pf.first', 'Start a submission')));
