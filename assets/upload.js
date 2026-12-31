@@ -83,21 +83,23 @@
   function errLine() { var e = el('p', 'form-err'); e.setAttribute('role', 'alert'); e.hidden = true; return e; }
   function link(cls, text, href, away) { var a = el('a', cls, text); a.href = href; if (away) { a.target = '_blank'; a.rel = 'noopener'; } return a; }
 
-  function step(title, text, commands, more) {
-    var way = el('div', 'way'), acts = el('div', 'eoi-acts');
-    way.appendChild(el('h3', null, title)); way.appendChild(el('p', null, text));
-    (commands || []).forEach(function (c) {             // { name, text, prose }
+  var unfolded = {};                                       // what is open, kept when the page is drawn again
+  function commands(key, title, text, list) {              // list: { name, text, prose }
+    var box = el('details', 'more'); box.appendChild(el('summary', null, title)); box.open = !!unfolded[key];
+    box.addEventListener('toggle', function () { unfolded[key] = box.open; });
+    if (text) box.appendChild(el('p', null, text));
+    list.forEach(function (c) {
       var bar = el('div', 'cmd-head'); bar.appendChild(el('span', null, c.name || ''));
-      if (navigator.clipboard) bar.appendChild(button('link-btn', T('ul.copy', 'Copy'), function (b) { navigator.clipboard.writeText(c.text).then(function () { b.textContent = T('ul.copied', 'Copied'); }, function () {}); }));
-      way.appendChild(bar); way.appendChild(raw('pre', 'commands' + (c.prose ? ' is-prose' : ''), c.text));
+      if (navigator.clipboard) bar.appendChild(copier(c.text));
+      box.appendChild(bar); box.appendChild(raw('pre', 'commands' + (c.prose ? ' is-prose' : ''), c.text));
     });
-    (more || []).forEach(function (a) { acts.appendChild(a); });
-    if (acts.children.length) way.appendChild(acts);
-    return way;
+    return box;
   }
+  function copier(text) { return button('link-btn', T('ul.copy', 'Copy'), function (b) { navigator.clipboard.writeText(text).then(function () { b.textContent = T('ul.copied', 'Copied'); }, function () {}); }); }
+  function acts(list) { var a = el('div', 'eoi-acts'); list.forEach(function (x) { a.appendChild(x); }); return a; }
   function handIn(eoi, sub) {
     var draft = drafts[eoi.id] = drafts[eoi.id] || { repo: sub ? 'https://www.modelscope.cn/datasets/' + sub.repo : '', token: '', invited: sub ? sub.invited : '' };
-    var way = step(T('ul.4', '4. Submit'), T('ul.3t', 'We compare the token with the files on ModelScope; they must match exactly. Keep the dataset public and unchanged while we review it.')), form = el('form', 'hand-in'), err = errLine();
+    var form = el('form', 'hand-in'), err = errLine();
     function field(key, name, input, hint) {
       var l = el('label', 'field'); l.appendChild(el('span', null, name)); l.appendChild(input);
       input.name = key; input.value = draft[key]; input.placeholder = hint; input.spellcheck = false; input.autocomplete = 'off';
@@ -112,8 +114,8 @@
     });
     form.appendChild(who);
     var area = raw('textarea'); area.rows = 3; field('token', T('ul.token', 'Token'), area, 'eyJhbGciOi…');
-    var acts = el('div', 'eoi-acts'), go = el('button', 'btn btn-gold', T('ul.send', 'Submit dataset'));
-    go.type = 'submit'; acts.appendChild(go); form.noValidate = true; form.appendChild(err); form.appendChild(acts);
+    var go = el('button', 'btn btn-gold', T('ul.send', 'Submit dataset'));
+    go.type = 'submit'; form.noValidate = true; form.appendChild(err); form.appendChild(acts([go]));
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
       if (go.disabled) return;
@@ -127,28 +129,32 @@
           .then(function () { delete drafts[eoi.id]; return refresh(); }, function (e) { go.textContent = T('ul.send', 'Submit dataset'); throw e; });
       });
     });
-    way.appendChild(form);
-    return way;
+    return form;
   }
-  function steps(eoi, sub) {
-    var ways = el('div', 'ways'), code = data.codes[eoi.id];
-    ways.appendChild(step(T('ul.1', '1. Check'), T('ul.1t', 'Download the Skill and let your AI agent run it, or run it yourself in its folder. After a PASS, the result folder holds token.txt.'), [
+  function steps(eoi, sub) {                               // the five steps (upload.html, stepsT), with what is to be done in each
+    var list = document.getElementById('stepsT').content.querySelector('ol').cloneNode(true), code = data.codes[eoi.id];
+    var review = stages.filter(function (s) { return s.key === 'verification'; })[0], names = el('ul', 'accounts');
+    function slot(name) { return list.querySelector('[data-slot=' + name + ']'); }
+    Array.prototype.forEach.call(list.querySelectorAll('[data-i18n]'), function (e) { e.textContent = T(e.getAttribute('data-i18n'), e.textContent); });
+    slot('check').parentNode.querySelector('.g-text').appendChild(acts([link('btn btn-line', T('v.download', 'Download Skill'), 'assets/precheck/oxs-validate-supplier-v1.zip?v=130'), link('link-btn', T('ul.guide', 'Guide to the check'), 'precheck.html?s=' + eoi.id + '#submission')]));
+    slot('check').appendChild(commands(eoi.id + ' check', T('ug.m1', 'Show the prompt and the commands'), '', [
       { name: T('ul.agent', 'For your AI agent'), text: T('v.prompt', '').replace('YOUR_CODE', code), prose: true },
       { name: T('ul.self', 'In the terminal'), text: 'python -m pip install -r scripts/requirements.txt\n[ -e "$HOME/.oxs-supplier-key" ] || python scripts/oxs.py keygen "$HOME/.oxs-supplier-key"\n' +
         'python scripts/oxs.py run "/path/to/dataset" \\\n  --key "$HOME/.oxs-supplier-key/private.pem" \\\n  --nonce ' + code + ' \\\n  --out "$HOME/oxs-v1-$(date +%s)"' }
-    ], [link('btn btn-line', T('v.download', 'Download Skill'), 'assets/precheck/oxs-validate-supplier-v1.zip?v=130'), link('link-btn', T('ul.guide', 'Guide to the check'), 'precheck.html?s=' + eoi.id + '#submission')]));
-    ways.appendChild(step(T('ul.2', '2. Upload to ModelScope'), T('ul.2t', 'Create a public dataset in your own account. Upload the folder first, then the token. Replace OWNER/NAME and the two paths.'), [
+    ]));
+    slot('upload').parentNode.querySelector('.g-text').appendChild(acts([link('btn btn-line', T('ul.create', 'Create a dataset on ModelScope'), 'https://modelscope.cn/datasets/create', true)]));
+    slot('upload').appendChild(commands(eoi.id + ' upload', T('ug.m2', 'Show the upload commands'), T('ul.2t', 'Replace OWNER/NAME and the two paths. The folder goes first, then the token.'), [
       { text: 'uvx --from modelscope-hub ms login\nuvx --from modelscope-hub ms upload OWNER/NAME /path/to/dataset --repo-type dataset --sync\nuvx --from modelscope-hub ms upload OWNER/NAME /path/to/result/token.txt oxs_token.txt --repo-type dataset' }
-    ], [link('link-btn', T('ul.create', 'Create a dataset on ModelScope'), 'https://modelscope.cn/datasets/create', true)]));
-    var invite = step(T('ul.3', '3. Invite us'), T('ul.invite', 'In the settings of your dataset on ModelScope, invite one of these accounts as a collaborator. We need this to bring your dataset into the OXS organisation.')), names = el('ul', 'accounts');
+    ]));
     data.invite.forEach(function (name) {
-      var li = el('li'), at = raw('a', null, name); at.href = 'https://www.modelscope.cn/profile/' + name; at.target = '_blank'; at.rel = 'noopener'; li.appendChild(at);
-      if (navigator.clipboard) li.appendChild(button('link-btn', T('ul.copy', 'Copy'), function (b) { navigator.clipboard.writeText(name).then(function () { b.textContent = T('ul.copied', 'Copied'); }, function () {}); }));
+      var li = el('li'), at = link(null, name, 'https://www.modelscope.cn/profile/' + name, true); at.setAttribute('translate', 'no'); li.appendChild(at);
+      if (navigator.clipboard) li.appendChild(copier(name));
       names.appendChild(li);
     });
-    invite.appendChild(names); ways.appendChild(invite);
-    ways.appendChild(handIn(eoi, sub));
-    return ways;
+    slot('accounts').appendChild(el('span', 'g-label', T('ug.3a', 'Any one of these'))); slot('accounts').appendChild(names);
+    slot('form').appendChild(handIn(eoi, sub));
+    if (review && review.opens && review.closes) slot('dates').textContent = day(review.opens) + ' – ' + day(review.closes);
+    return list;
   }
   function card(eoi) {
     var sub = data.submissions.filter(function (s) { return s.eoi_id === eoi.id; })[0], open = isOpen() && !(sub && sub.state === 'accepted');
@@ -165,6 +171,7 @@
       box.appendChild(dl);
     }
     if (!open) return box;
+    if (eois.length > 1) { box.appendChild(acts([link('btn btn-line', T('ul.open', 'Continue'), 'upload.html?s=' + eoi.id)])); return box; }      // several: each has its own page
     if (!sub) { box.appendChild(steps(eoi)); return box; }
     var more = el('details', 'again'); more.appendChild(el('summary', null, T('ul.again', 'Change the dataset')));
     more.open = !!(drafts[eoi.id] && drafts[eoi.id].shown);
@@ -183,20 +190,8 @@
     if (href) { var acts = el('div', 'eoi-acts'); acts.style.marginTop = '18px'; acts.appendChild(link('btn btn-gold', label, href)); box.appendChild(acts); }
     return box;
   }
-  // the five steps in pictures: their text is in upload.html, the names and days come from the services
-  var guide = document.getElementById('guide');
-  try { guide.open = window.localStorage.getItem('oxs.guide') !== 'closed'; } catch (e) {}
-  guide.addEventListener('toggle', function () { try { window.localStorage.setItem('oxs.guide', guide.open ? 'open' : 'closed'); } catch (e) {} });
-  function drawGuide() {
-    var names = document.getElementById('guideNames'), review = stages.filter(function (s) { return s.key === 'verification'; })[0];
-    names.textContent = ''; data.invite.forEach(function (name) { names.appendChild(raw('span', null, name)); });
-    document.getElementById('guidePick').textContent = data.invite[0] || '';
-    document.getElementById('guideDates').textContent = review && review.opens && review.closes ? day(review.opens) + ' – ' + day(review.closes) : '';
-    guide.hidden = false;
-  }
   function draw() {
     if (!data) return;
-    drawGuide();
     body.textContent = '';
     row.hidden = !only || !eois.length;
     if (!row.hidden) window.OXS_STAGE_ROW(row, stages, true, { id: only, team: !!user.role, here: 'submission' });

@@ -1,11 +1,5 @@
 /* The data page (upload.html). Loaded after pages.css and theme.css and built from the same variables. */
 .upload .stage-lead { max-width: 46em; }
-.upload .ways { margin-top: 28px; display: grid; gap: 16px; }
-.upload .way { min-width: 0; padding: 22px 22px 24px; border: 1px solid var(--line); border-radius: 12px; }
-.upload .way h3 { margin: 0; font-size: 1.05rem; }
-.upload .way p { margin: 8px 0 0; color: var(--muted); font-size: 14.5px; line-height: 1.65; }
-.upload .way .eoi-acts { margin-top: 16px; align-items: center; }
-.upload .way a.link-btn { text-decoration: none; }
 .upload p.form-err { margin: 14px 0 0; color: #ffa795; white-space: pre-line; overflow-wrap: anywhere; }
 :root[data-theme="light"] .upload p.form-err { color: #a83216; }
 .upload p[hidden] { display: none; }
@@ -26,14 +20,10 @@
 .upload .invited legend { margin-bottom: 8px; padding: 0; color: var(--gold); font: 600 11.5px/1.4 var(--mono); letter-spacing: .14em; text-transform: uppercase; }
 .upload .invited label { display: flex; align-items: center; gap: 8px; cursor: pointer; font: 14px/1.5 var(--mono); }
 .upload .invited input { width: 16px; height: 16px; margin: 0; padding: 0; accent-color: var(--gold); }
-/* the five steps in pictures, above the submissions */
-.upload .guide-steps { margin: 26px 0 30px; padding: 22px 24px; border: 1px solid var(--line); border-radius: 14px; }
-.upload .guide-steps summary { cursor: pointer; }
-.upload .guide-steps h2 { display: inline; margin: 0 0 0 6px; font-size: 1.2rem; }
-.upload .guide-steps h2::before, .upload .guide-steps h2::after { content: none; }
-.upload .guide-steps ol { margin: 20px 0 0; padding: 0; list-style: none; }
-.upload .guide-steps li { display: grid; grid-template-columns: 32px minmax(0, 1fr) minmax(0, 1fr); gap: 0 18px; padding: 24px 0; border-top: 1px solid var(--line); }
-.upload .guide-steps li:last-child { padding-bottom: 4px; }
+/* the five steps of a submission */
+.upload .guide-steps { margin: 26px 0 0; padding: 0; list-style: none; }
+.upload .guide-steps > li { display: grid; grid-template-columns: 32px minmax(0, 1fr) minmax(0, 1fr); gap: 0 18px; padding: 24px 0; border-top: 1px solid var(--line); }
+.upload .guide-steps > li:last-child { padding-bottom: 4px; }
 .upload .g-n { width: 32px; height: 32px; border: 1px solid var(--gold); border-radius: 50%; display: grid; place-items: center; color: var(--gold); font: 600 14px/1 var(--mono); }
 .upload .g-text h3 { margin: 3px 0 0; font-size: 1.05rem; line-height: 1.45; }
 .upload .g-text p { margin: 8px 0 0; font-size: 15px; line-height: 1.65; }
@@ -52,10 +42,21 @@
 .upload .g-file.in { padding-left: 22px; }
 .upload .g-file svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4; }
 .upload .g-pic mark { padding: 2px 6px; border: 1.5px solid var(--gold); border-radius: 5px; background: none; color: inherit; font-weight: 600; }
-.upload .g-pic > .g-names { display: flex; flex-wrap: wrap; gap: 4px 18px; font: 13px/1.6 var(--mono); }
 .upload .g-pic > .g-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; }
+.upload .g-do { grid-column: 2 / -1; min-width: 0; }
+.upload .g-text .eoi-acts { margin-top: 18px; align-items: center; }
+.upload .g-text .btn { white-space: normal; }
+.upload .g-text a.link-btn { text-decoration: none; }
+.upload .more { margin-top: 16px; }
+.upload .more summary { width: fit-content; cursor: pointer; color: var(--blue); font-size: 14.5px; font-weight: 600; }
+.upload .more p { margin: 10px 0 0; color: var(--muted); font-size: 14.5px; }
+.upload .g-form { min-width: 0; }
+.upload .g-form .hand-in { margin-top: 0; }
+.upload .g-pic .accounts { margin: 0; }
+.upload .stage-card > .eoi-acts { margin-top: 18px; }
 @media (max-width: 720px) {
-  .upload .guide-steps { padding: 18px 16px; }
-  .upload .guide-steps li { grid-template-columns: 32px minmax(0, 1fr); gap: 0 14px; }
+  .upload .guide-steps > li { grid-template-columns: 32px minmax(0, 1fr); gap: 0 14px; }
   .upload .g-pic { grid-column: 1 / -1; margin-top: 16px; }
+  .upload .g-form, .upload .g-do { grid-column: 1 / -1; }
+  .upload .g-form { margin-top: 20px; }
 }

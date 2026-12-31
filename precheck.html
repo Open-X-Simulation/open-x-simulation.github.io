@@ -10,10 +10,10 @@
 <link rel="stylesheet" href="assets/style.css?v=20261221">
 <link rel="stylesheet" href="assets/pages.css?v=20261231b">
 <link rel="stylesheet" href="assets/theme.css?v=20261208zm">
-<link rel="stylesheet" href="assets/precheck/page.css?v=20261231b">
+<link rel="stylesheet" href="assets/precheck/page.css?v=20261231d">
 <script src="assets/prefs.js?v=20261211a"></script>
 <script src="assets/text-portal.js?v=20261211a"></script>
-<script src="assets/precheck/text.js?v=20261231g"></script>
+<script src="assets/precheck/text.js?v=20261231h"></script>
 </head>
 <body class="sub pre">
 <header class="nav is-solid" id="nav">
@@ -33,17 +33,12 @@
       <div class="overview-text">
         <p class="overline"><i></i><span data-i18n="hero.s2">Pre-submission check</span></p>
         <h1 id="title">OXS Verifier <small>V1</small></h1>
-        <p class="summary" data-i18n="v.summary">Check a small OXS sample or prepare a submission with at least two hours of manipulation data. The Skill runs locally and uploads nothing.</p>
-        <div class="downloads">
-          <a id="skillDownload" class="btn btn-gold" href="assets/precheck/oxs-validate-supplier-v1.zip?v=130" download="oxs-validate-supplier-v1.zip?v=130">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span data-i18n="v.download">Download Skill</span>
-          </a>
-          <a class="guide" href="format.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg><span data-i18n="v.guide">Full standard</span></a>
-        </div>
-        <div class="integrity"><span>ZIP · 43.3 KiB</span><details><summary data-i18n="v.checksum">ZIP checksum</summary>
-          <div class="hashbox"><code id="zipHash" translate="no">a2fd2c110d5fc8102f58ac041897ddf9e906fc2a7d3d9ffa76d447cd1af66000</code>
-            <a download href="assets/precheck/oxs-validate-supplier-v1.zip.sha256">SHA-256 ↓</a></div>
-        </details></div>
+        <p class="summary" data-i18n="v.summary">Check your dataset on your own computer. Nothing is uploaded.</p>
+        <ol class="parts">
+          <li><a href="#check"><span data-i18n="p.1">Download and check</span></a></li>
+          <li><a href="#format"><span data-i18n="p.2">What is checked</span></a></li>
+          <li><a href="#standard"><span data-i18n="p.3">The full standard</span></a></li>
+        </ol>
       </div>
       <div class="arm" aria-hidden="true">
         <div class="guides"></div>
@@ -60,19 +55,37 @@
         <div class="hint"><svg viewBox="0 0 24 24"><path d="M4 14C1 10 6 6 12 6s10 2 10 6-5 6-12 6m4-4-4 4 4 4"/></svg><span data-i18n="v.drag">Drag to rotate</span></div>
       </div>
     </section>
-    <div class="switch profiles" role="group" aria-label="Check type">
-      <button type="button" data-profile="preflight" aria-pressed="true"><span data-i18n="v.preview">Format preview</span></button>
-      <button type="button" data-profile="submission" aria-pressed="false"><span data-i18n="v.formal">Submission · 2 h+</span></button>
-    </div>
-    <div class="instructions">
-      <section class="run">
-        <h2><span class="idx">01</span><span data-i18n="v.run">Run a local check</span></h2>
-        <div class="switch" role="group" aria-label="Run mode">
-          <button type="button" aria-pressed="true" data-mode="agent" data-i18n="v.agent">AI agent</button>
-          <button type="button" aria-pressed="false" data-mode="terminal" data-i18n="v.terminal">Terminal</button>
-        </div>
-        <p id="agentHelp" data-i18n="v.install">Unzip the Skill into your agent’s skills folder. Replace the dataset path in this prompt.</p>
-        <p id="terminalHelp" hidden data-i18n="v.shell">From the extracted oxs-validate folder, use Python 3.12 in a virtual environment. Replace the dataset path before running.</p>
+
+    <section class="part" id="check">
+      <h2><span class="idx">1</span><span data-i18n="p.1">Download and check</span></h2>
+      <ol class="do">
+        <li>
+          <h3 data-i18n="q.1">Download</h3>
+          <div class="downloads">
+            <a id="skillDownload" class="btn btn-gold" href="assets/precheck/oxs-validate-supplier-v1.zip?v=130" download="oxs-validate-supplier-v1.zip?v=130">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span data-i18n="v.download">Download Skill</span>
+          </a>
+            <div class="integrity"><span>ZIP · 43.3 KiB</span><details><summary data-i18n="v.checksum">ZIP checksum</summary>
+          <div class="hashbox"><code id="zipHash" translate="no">a2fd2c110d5fc8102f58ac041897ddf9e906fc2a7d3d9ffa76d447cd1af66000</code>
+            <a download href="assets/precheck/oxs-validate-supplier-v1.zip.sha256">SHA-256 ↓</a></div>
+        </details></div>
+          </div>
+        </li>
+        <li>
+          <h3 data-i18n="q.2">Choose a check</h3>
+          <div class="kinds" role="group" aria-label="Check type">
+            <button type="button" data-profile="preflight" aria-pressed="true"><b data-i18n="v.preview">Try the format</b><span data-i18n="p.pre">Any length. Makes no token.</span></button>
+            <button type="button" data-profile="submission" aria-pressed="false"><b data-i18n="v.formal">Check for submission</b><span data-i18n="p.form">At least 2 hours of data. A pass makes your token.</span></button>
+          </div>
+        </li>
+        <li>
+          <h3 data-i18n="q.3">Run it</h3>
+          <div class="switch" role="group" aria-label="Run mode">
+            <button type="button" aria-pressed="true" data-mode="agent" data-i18n="v.agent">AI agent</button>
+            <button type="button" aria-pressed="false" data-mode="terminal" data-i18n="v.terminal">Terminal</button>
+          </div>
+          <p id="agentHelp" data-i18n="v.install">Unzip the Skill into your agent’s skills folder. Replace the dataset path in this prompt.</p>
+          <p id="terminalHelp" hidden data-i18n="v.shell">From the extracted oxs-validate folder, use Python 3.12 in a virtual environment. Replace the dataset path before running.</p>
         <div class="command">
           <div class="cmd-bar"><span id="codeType">PROMPT</span>
             <button type="button" id="copyCmd">
@@ -91,40 +104,39 @@ python scripts/oxs.py run "/path/to/dataset" \
   --nonce YOUR_CODE \
   --out "$HOME/oxs-v1-$(date +%s)"</code></pre>
         </div>
-        <span id="copyResult" role="status"></span>
-        <p class="aside" data-for="preflight"><span data-i18n="v.sampleNote">Any duration. No signing key or challenge needed.</span></p>
-        <p hidden class="aside" data-for="submission" data-i18n="v.nonce">Replace YOUR_CODE with the code of your submission. It is on the data page, after you sign in.</p>
-      </section>
-      <section class="results" data-for="preflight">
-        <h2><span class="idx">02</span><span data-i18n="v.report">Read the local report</span></h2>
-        <p data-i18n="v.overview">The report separates training data, optional scene assets and submission eligibility. For training files alone, use preflight --training-only.</p>
-        <div class="file"><svg viewBox="0 0 32 36" aria-hidden="true"><path d="M6 2h13l8 8v23H6zM19 2v9h8M11 22l4 4 7-8"/></svg><div><code>local/report.html</code><p data-i18n="v.html">Open the agent’s link to review format, duration and fixes offline.</p></div></div>
-        <div class="file"><svg viewBox="0 0 32 36" aria-hidden="true"><path d="M6 2h13l8 8v23H6zM19 2v9h8M11 22l4 4 7-8"/></svg><div><code>local/report.json</code><p data-i18n="v.inspect">See rule IDs, locations, video timing, tactile samples and Level 2 checks.</p></div></div>
-        <div class="file"><svg viewBox="0 0 32 36" aria-hidden="true"><path d="M6 2h13l8 8v23H6zM19 2v9h8M11 22l4 4 7-8"/></svg><div><code>local/manifest.json</code><p data-i18n="v.keep">Keep the snapshot manifest with the report.</p></div></div>
-        <p class="aside"><span data-i18n="v.unsigned">This makes no token. For one, select Submission above.</span></p>
-      </section>
-      <section hidden class="results" data-for="submission">
-        <h2><span class="idx">02</span><span data-i18n="v.files">Hand in the token</span></h2>
-        <p data-i18n="v.pass">After a PASS, the result folder holds these two files.</p>
-        <div class="file">
-          <svg viewBox="0 0 32 36" aria-hidden="true"><path d="M6 2h13l8 8v23H6zM19 2v9h8M11 22l4 4 7-8"/></svg>
-          <div><code>token.txt</code><p data-i18n="v.token">Upload it with the dataset as oxs_token.txt and paste it on the data page. Valid for seven days.</p></div>
-        </div>
-        <div class="file">
-          <svg viewBox="0 0 32 36" aria-hidden="true"><path d="M6 2h13l8 8v23H6zM19 2v9h8M11 20h11m-12 5h11m-6-8-2 11m7-11-2 11"/></svg>
-          <div><code>fingerprint.sha256</code><p data-i18n="v.fp">The dataset’s fingerprint. The token already contains it.</p></div>
-        </div>
-        <p class="aside"><a class="btn btn-gold" href="upload.html" data-i18n="v.next">Go to data submission</a></p>
-        <p class="aside" data-i18n="v.stay">The report stays on your computer. The OXS team runs the check again before it accepts a dataset.</p>
-      </section>
-    </div>
-    <section class="brief" id="format">
-      <h2 data-i18n="s.h">The format in brief</h2>
-      <p class="brief-lead" data-i18n="s.lead">Six things to get right. The example is ten seconds long and passes the format check, so you can start from it.</p>
-      <div class="facts-grid">
-        <article class="fact">
-          <h3><span class="idx">1</span><span data-i18n="s.1">Folders</span></h3>
-          <p data-i18n="s.1t">Many episodes share one Parquet file and one MP4 file.</p>
+          <span id="copyResult" role="status"></span>
+          <p hidden data-for="submission" data-i18n="v.nonce">Replace YOUR_CODE with the code of your submission. It is on the data page, after you sign in.</p>
+        </li>
+      </ol>
+      <h3 class="got" data-i18n="p.got">What you get</h3>
+      <p class="lead" data-i18n="p.gott">Every check writes a report, local/report.html. It stays on your computer. Only a passed check for submission makes a token.</p>
+      <table class="outcomes">
+        <thead><tr><th scope="col" data-i18n="p.c1">Result</th><th scope="col" data-i18n="p.c2">You get</th><th scope="col" data-i18n="p.c3">What to do next</th></tr></thead>
+        <tbody>
+          <tr class="pass"><th scope="row"><span class="mark-pass" translate="no">PASS</span><span data-i18n="r.1">Format passed</span></th><td><span data-i18n="r.1g">Report, no token</span></td><td><span data-i18n="r.1n">Collect at least 2 hours of data, then run the check for submission.</span></td></tr>
+          <tr class="pass"><th scope="row"><span class="mark-pass" translate="no">PASS</span><span data-i18n="r.2">Check for submission passed</span></th><td><span data-i18n="r.2g">Report and token.txt</span></td><td><span data-i18n="r.2n">Upload the data and the token to ModelScope and submit them. The token is valid for seven days.</span> <a href="upload.html" data-i18n="v.next">Go to data submission</a></td></tr>
+          <tr class="fail"><th scope="row"><span class="mark-fail" translate="no">FAIL</span><span data-i18n="r.3">Not passed</span></th><td><span data-i18n="r.3g">Report with the place and rule number of every problem</span></td><td><span data-i18n="r.3n">Correct the data and check again. Less than 2 hours also fails the check for submission.</span></td></tr>
+          <tr class="review"><th scope="row"><span class="mark-review" translate="no">REVIEW</span><span data-i18n="r.4">Cannot be decided</span></th><td><span data-i18n="r.4g">Report, no token</span></td><td><span data-i18n="r.4n">Write to the organising team before you upload.</span></td></tr>
+        </tbody>
+      </table>
+      <details class="key-help">
+      <summary data-i18n="v.differ">The site says the files differ?</summary>
+      <p data-i18n="v.differt">This lists what differs between the check and ModelScope. Usually the upload was not finished: run it again.</p>
+      <pre class="line" translate="no"><code>curl -O https://open-x-simulation.com/assets/precheck/oxs_compare.py
+python oxs_compare.py path/to/result/local/manifest.json OWNER/NAME</code></pre>
+    </details>
+      <details class="key-help">
+      <summary data-i18n="v.key">What is the key for?</summary>
+      <p data-i18n="v.keyt">The Skill makes a key on first use and signs the token with it. You need not hand in or register the key, even though the guide inside the package says so. Keep private.pem on your device and never share it.</p>
+    </details>
+    </section>
+
+    <section class="part" id="format">
+      <h2><span class="idx">2</span><span data-i18n="p.2">What is checked</span></h2>
+      <p class="lead" data-i18n="p.2t">These six things must all be right.</p>
+      <div class="six">
+        <div class="tree">
+          <h3><span data-i18n="s.1">Folders</span></h3><p data-i18n="s.1t">Many episodes share one Parquet file and one MP4 file.</p>
           <pre translate="no"><code>my-dataset/
 ├─ meta/
 │  ├─ dataset_card.json
@@ -134,88 +146,77 @@ python scripts/oxs.py run "/path/to/dataset" \
 ├─ data/chunk-000/file-000.parquet
 └─ videos/observation.images.exterior_front/
    └─ chunk-000/file-000.mp4</code></pre>
-        </article>
-        <article class="fact">
-          <h3><span class="idx">2</span><span data-i18n="s.2">Dataset card</span></h3>
-          <p data-i18n="s.2t">Who made it and what is in it: 1 to 5 authors, licence, simulator, robot type, totals. The totals must agree with the data, with at least 2 hours.</p>
-          <pre translate="no"><code>"dataset_id": "ExampleLab/drawer",
+        </div>
+        <ul>
+          <li><h3><span data-i18n="s.2">Dataset card</span></h3><p data-i18n="s.2t">Who made it and what is in it: 1 to 5 authors, licence, simulator, robot type, totals. The totals must agree with the data, with at least 2 hours.</p>
+            <details><summary data-i18n="p.ex">Show an example</summary><pre translate="no"><code>"dataset_id": "ExampleLab/drawer",
 "authors": [{"name": …, "email": …,
              "openreview_id": …}],
 "license": "CC-BY-4.0",
 "physics_simulators": [{"name": "MuJoCo",
                         "version": "3.2.0"}],
 "statistics": {"total_episodes": 1200,
-               "total_duration_hours": 3.33, …}</code></pre>
-        </article>
-        <article class="fact">
-          <h3><span class="idx">3</span><span data-i18n="s.3">Robot parts</span></h3>
-          <p data-i18n="s.3t">List the parts and the columns that belong to them. If state and command differ in size, as in most grippers, write two entries.</p>
-          <pre translate="no"><code>"parts": {"gripper": {"joint_dim": 2,
+               "total_duration_hours": 3.33, …}</code></pre></details></li>
+          <li><h3><span data-i18n="s.3">Robot parts</span></h3><p data-i18n="s.3t">List the parts and the columns that belong to them. If state and command differ in size, as in most grippers, write two entries.</p>
+            <details><summary data-i18n="p.ex">Show an example</summary><pre translate="no"><code>"parts": {"gripper": {"joint_dim": 2,
                       "control_dim": 1}}
 
 gripper.joint_pos    dim 2  in_state
 → observation.state.gripper.joint_pos
 
 gripper.gripper_pos  dim 1  in_action
-→ action.gripper.gripper_pos</code></pre>
-        </article>
-        <article class="fact">
-          <h3><span class="idx">4</span><span data-i18n="s.4">One row per frame</span></h3>
-          <p data-i18n="s.4t">Time is in seconds and starts at 0 in every episode. States and actions are float32.</p>
-          <pre translate="no"><code>episode_index  frame_index  timestamp  …
+→ action.gripper.gripper_pos</code></pre></details></li>
+          <li><h3><span data-i18n="s.4">One row per frame</span></h3><p data-i18n="s.4t">Time is in seconds and starts at 0 in every episode. States and actions are float32.</p>
+            <details><summary data-i18n="p.ex">Show an example</summary><pre translate="no"><code>episode_index  frame_index  timestamp  …
 0              0            0.0
 0              1            0.1
 0              2            0.2
 1              0            0.0
-1              1            0.1</code></pre>
-        </article>
-        <article class="fact">
-          <h3><span class="idx">5</span><span data-i18n="s.5">Videos</span></h3>
-          <p data-i18n="s.5t">One video frame per data row, at the same rate. The episode table says where each episode starts and ends in the MP4.</p>
-          <pre translate="no"><code>videos/observation.images.exterior_front/…
+1              1            0.1</code></pre></details></li>
+          <li><h3><span data-i18n="s.5">Videos</span></h3><p data-i18n="s.5t">One video frame per data row, at the same rate. The episode table says where each episode starts and ends in the MP4.</p>
+            <details><summary data-i18n="p.ex">Show an example</summary><pre translate="no"><code>videos/observation.images.exterior_front/…
 
 chunk_index      0
 file_index       0
 from_timestamp   5.1
-to_timestamp    10.2</code></pre>
-        </article>
-        <article class="fact">
-          <h3><span class="idx">6</span><span data-i18n="s.6">Units</span></h3>
-          <p data-i18n="s.6t">Metres, radians, newtons. x points forward, y left, z up. Quaternions start with w. Gripper: 1 is open, 0 is closed.</p>
-          <pre translate="no"><code>m   rad   N   N·m
+to_timestamp    10.2</code></pre></details></li>
+          <li><h3><span data-i18n="s.6">Units</span></h3><p data-i18n="s.6t">Metres, radians, newtons. x points forward, y left, z up. Quaternions start with w. Gripper: 1 is open, 0 is closed.</p>
+            <details><summary data-i18n="p.ex">Show an example</summary><pre translate="no"><code>m   rad   N   N·m
 +x →   +y ←   +z ↑
-[qw, qx, qy, qz]</code></pre>
-        </article>
+[qw, qx, qy, qz]</code></pre></details></li>
+        </ul>
       </div>
+      <div class="notice"><strong data-i18n="s.not">No token yet for some data</strong><p data-i18n="s.nott">Segmentation masks, locomotion and navigation cannot be checked to the end yet, so the result is REVIEW. Depth, point clouds and touch can be checked; the full standard shows their layout.</p></div>
+      <h3 class="got" data-i18n="p.exh">Examples to start from</h3>
       <div class="downloads">
-        <a class="btn btn-gold" href="format.html" data-i18n="s.full">Read the full standard and every check</a>
         <a class="guide" href="assets/precheck/oxs-example.zip" download data-i18n="s.example">Small example (10 s, 10 KB)</a>
         <a class="guide" href="assets/precheck/oxs-example-fr3.zip" download data-i18n="s.real">Simulated robot example (Franka FR3, 6 MB)</a>
       </div>
-      <p class="aside" data-i18n="s.realt">The robot example has five episodes, 62 seconds in all, with two cameras and force data. It passes the format check but is too short for a token. It is for trying out the format only. Its author, contact and licence are placeholders, so put your own in your dataset.</p>
-      <div class="notice"><strong data-i18n="s.not">No token yet for some data</strong><p data-i18n="s.nott">Segmentation masks and datasets with locomotion or navigation cannot be checked to the end yet. Depth, point clouds and separate Zarr streams can, in the layout of the full standard. If the result is REVIEW, write to the organising team before you upload.</p></div>
+      <p class="lead" data-i18n="s.realt">The robot example has five episodes, 62 seconds in all, with two cameras and force data. It passes the format check but is too short for a token. It is for trying out the format only. Its author, contact and licence are placeholders, so put your own in your dataset.</p>
     </section>
-    <details class="key-help">
-      <summary data-i18n="v.first">The check did not pass?</summary>
-      <p data-i18n="v.details">Open local/report.html: it lists each problem with a rule number and the place. Correct the data and run the check again. The full standard explains every rule.</p>
-    </details>
-    <details class="key-help">
-      <summary data-i18n="v.differ">The site says the files differ?</summary>
-      <p data-i18n="v.differt">This lists what differs between the check and ModelScope. Usually the upload was not finished: run it again.</p>
-      <pre class="line" translate="no"><code>curl -O https://open-x-simulation.com/assets/precheck/oxs_compare.py
-python oxs_compare.py path/to/result/local/manifest.json OWNER/NAME</code></pre>
-    </details>
-    <details class="key-help">
-      <summary data-i18n="v.key">What is the key for?</summary>
-      <p data-i18n="v.keyt">The Skill makes a key on first use and signs the token with it. You need not hand in or register the key, even though the guide inside the package says so. Keep private.pem on your device and never share it.</p>
-    </details>
+
+    <section class="part" id="standard">
+      <h2><span class="idx">3</span><span data-i18n="p.3">The full standard</span></h2>
+      <p class="lead" data-i18n="p.3t">How to write every field, and how every rule decides. Look up the rule numbers of your report here.</p>
+      <ul class="chapters">
+        <li><a href="format.html#storage" data-i18n="s.1">Folders</a></li>
+        <li><a href="format.html#card" data-i18n="s.2">Dataset card</a></li>
+        <li><a href="format.html#robot" data-i18n="s.3">Robot parts</a></li>
+        <li><a href="format.html#data" data-i18n="s.4">One row per frame</a></li>
+        <li><a href="format.html#camera" data-i18n="s.5">Videos</a></li>
+        <li><a href="format.html#tactile" data-i18n="p.tac">Touch and force</a></li>
+        <li><a href="format.html#templates" data-i18n="p.tpl">Complete templates</a></li>
+        <li><a href="format.html#rules" data-i18n="p.rules">All rules</a></li>
+      </ul>
+      <a class="btn btn-gold" href="format.html" data-i18n="s.full">Read the full standard and every check</a>
+    </section>
     <footer><span>Open X-Simulation</span><span>OXS-DVC 1.3.0 · V1</span></footer>
   </div>
 </main>
 <script src="assets/auth.js?v=20261231b"></script>
 <script src="assets/stages.js?v=20261231b"></script>
 <script src="assets/flow.js?v=20261231d"></script>
-<script src="assets/precheck/page.js?v=20261231a"></script>
+<script src="assets/precheck/page.js?v=20261231b"></script>
 <script src="assets/bodies.js?v=20261208y"></script>
 </body>
 </html>
