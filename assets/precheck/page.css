@@ -57,6 +57,7 @@
 .pre pre,.pre code { font:13.5px/1.66 var(--mono); }
 #copyResult:not(:empty) { color:var(--blue);font-size:14px; }
 .instructions .aside { font-size:13.5px;margin-top:14px; }
+.brief > .aside { font-size:14px;color:var(--muted);max-width:760px;margin:0 0 22px; }
 .file { display:flex;align-items:center;gap:16px;padding:19px 0;border-bottom:1px solid var(--line); }
 .file div { min-width:0; }
 .pre .file svg { width:30px;height:36px;flex-shrink:0;color:var(--blue); }

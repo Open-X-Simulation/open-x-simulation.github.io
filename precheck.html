@@ -10,10 +10,10 @@
 <link rel="stylesheet" href="assets/style.css?v=20261221">
 <link rel="stylesheet" href="assets/pages.css?v=20261231b">
 <link rel="stylesheet" href="assets/theme.css?v=20261208zm">
-<link rel="stylesheet" href="assets/precheck/page.css?v=20261231a">
+<link rel="stylesheet" href="assets/precheck/page.css?v=20261231b">
 <script src="assets/prefs.js?v=20261211a"></script>
 <script src="assets/text-portal.js?v=20261211a"></script>
-<script src="assets/precheck/text.js?v=20261231e"></script>
+<script src="assets/precheck/text.js?v=20261231f"></script>
 </head>
 <body class="sub pre">
 <header class="nav is-solid" id="nav">
@@ -189,8 +189,10 @@ to_timestamp    10.2</code></pre>
       </div>
       <div class="downloads">
         <a class="btn btn-gold" href="format.html" data-i18n="s.full">Read the full standard and every check</a>
-        <a class="guide" href="assets/precheck/oxs-example.zip" download data-i18n="s.example">Download the example</a>
+        <a class="guide" href="assets/precheck/oxs-example.zip" download data-i18n="s.example">Small example (10 s, 10 KB)</a>
+        <a class="guide" href="assets/precheck/oxs-example-fr3.zip" download data-i18n="s.real">Simulated robot example (Franka FR3, 6 MB)</a>
       </div>
+      <p class="aside" data-i18n="s.realt">The robot example has five episodes, 62 seconds in all, with two cameras and force data. It passes the format check but is too short for a token. It is for trying out the format only. Its author, contact and licence are placeholders, so put your own in your dataset.</p>
       <div class="notice"><strong data-i18n="s.not">No token yet for some data</strong><p data-i18n="s.nott">Segmentation masks and datasets with locomotion or navigation cannot be checked to the end yet. Depth, point clouds and separate Zarr streams can, in the layout of the full standard. If the result is REVIEW, write to the organising team before you upload.</p></div>
     </section>
     <details class="key-help">
