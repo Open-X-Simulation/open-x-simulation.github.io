@@ -10,10 +10,10 @@
 <link rel="stylesheet" href="assets/style.css?v=20261221">
 <link rel="stylesheet" href="assets/pages.css?v=20261231b">
 <link rel="stylesheet" href="assets/theme.css?v=20261208zm">
-<link rel="stylesheet" href="assets/precheck/page.css?v=20261231d">
+<link rel="stylesheet" href="assets/precheck/page.css?v=20261231f">
 <script src="assets/prefs.js?v=20261211a"></script>
 <script src="assets/text-portal.js?v=20261211a"></script>
-<script src="assets/precheck/text.js?v=20261231h"></script>
+<script src="assets/precheck/text.js?v=20261231i"></script>
 </head>
 <body class="sub pre">
 <header class="nav is-solid" id="nav">
@@ -133,59 +133,53 @@ python oxs_compare.py path/to/result/local/manifest.json OWNER/NAME</code></pre>
 
     <section class="part" id="format">
       <h2><span class="idx">2</span><span data-i18n="p.2">What is checked</span></h2>
-      <p class="lead" data-i18n="p.2t">These six things must all be right.</p>
-      <div class="six">
-        <div class="tree">
-          <h3><span data-i18n="s.1">Folders</span></h3><p data-i18n="s.1t">Many episodes share one Parquet file and one MP4 file.</p>
-          <pre translate="no"><code>my-dataset/
-├─ meta/
-│  ├─ dataset_card.json
-│  ├─ episode_metadata.json
-│  ├─ tasks.jsonl
-│  └─ episodes/chunk-000/file-000.parquet
-├─ data/chunk-000/file-000.parquet
-└─ videos/observation.images.exterior_front/
-   └─ chunk-000/file-000.mp4</code></pre>
-        </div>
-        <ul>
-          <li><h3><span data-i18n="s.2">Dataset card</span></h3><p data-i18n="s.2t">Who made it and what is in it: 1 to 5 authors, licence, simulator, robot type, totals. The totals must agree with the data, with at least 2 hours.</p>
-            <details><summary data-i18n="p.ex">Show an example</summary><pre translate="no"><code>"dataset_id": "ExampleLab/drawer",
-"authors": [{"name": …, "email": …,
-             "openreview_id": …}],
+      <p class="lead" data-i18n="p.2t">These six things must all be right. The pictures of the robot come from the example you can download below.</p>
+      <ol class="six">
+        <li>
+          <div class="say"><h3 data-i18n="s.1">Folders</h3><p data-i18n="s.1t">Many episodes share one Parquet file and one MP4 file per camera.</p></div>
+          <div class="fig"><ul class="files"><li class="l0"><svg viewBox="0 0 16 16"><path d="M1 3h5l2 2h7v9H1z"/></svg><code translate="no">my-dataset</code></li><li class="l1"><svg viewBox="0 0 16 16"><path d="M1 3h5l2 2h7v9H1z"/></svg><code translate="no">meta</code></li><li class="l2"><svg viewBox="0 0 16 16"><path d="M3 1h7l3 3v11H3zM10 1v3h3"/></svg><code translate="no">dataset_card.json</code><span data-i18n="x.card">who made it, totals</span></li><li class="l2"><svg viewBox="0 0 16 16"><path d="M3 1h7l3 3v11H3zM10 1v3h3"/></svg><code translate="no">episode_metadata.json</code><span data-i18n="x.meta">robot, cameras, control</span></li><li class="l2"><svg viewBox="0 0 16 16"><path d="M1 3h14v10H1zM1 7h14M1 10h14M6 3v10"/></svg><code translate="no">tasks.parquet</code><span data-i18n="x.tasks">what the robot is told</span></li><li class="l2"><svg viewBox="0 0 16 16"><path d="M1 3h14v10H1zM1 7h14M1 10h14M6 3v10"/></svg><code translate="no">episodes/chunk-000/file-000.parquet</code><span data-i18n="x.eps">where each episode starts and ends</span></li><li class="l1"><svg viewBox="0 0 16 16"><path d="M1 3h5l2 2h7v9H1z"/></svg><code translate="no">data</code></li><li class="l2"><svg viewBox="0 0 16 16"><path d="M1 3h14v10H1zM1 7h14M1 10h14M6 3v10"/></svg><code translate="no">chunk-000/file-000.parquet</code><span data-i18n="x.data">one row per frame</span></li><li class="l1"><svg viewBox="0 0 16 16"><path d="M1 3h5l2 2h7v9H1z"/></svg><code translate="no">videos</code></li><li class="l2"><svg viewBox="0 0 16 16"><path d="M1 3h14v10H1zM6.5 5.5v5l4-2.5z"/></svg><code translate="no">observation.images.head/chunk-000/file-000.mp4</code><span data-i18n="x.video">one video per camera</span></li><li class="l2"><svg viewBox="0 0 16 16"><path d="M1 3h14v10H1zM6.5 5.5v5l4-2.5z"/></svg><code translate="no">observation.images.hand/chunk-000/file-000.mp4</code><span data-i18n="x.video">one video per camera</span></li></ul></div>
+        </li>
+        <li>
+          <div class="say"><h3 data-i18n="s.2">Dataset card</h3><p data-i18n="s.2t">Who made it and what is in it: 1 to 5 authors, licence, simulator, robot type, totals. The totals must agree with the data, with at least 2 hours.</p></div>
+          <div class="fig"><div class="idcard" translate="no"><img src="assets/precheck/fr3-frame-2.webp" width="320" height="180" alt="" loading="lazy"><div><b>ExampleLab/block-to-tray</b><dl><div><dt>authors</dt><dd>Ana Li, Ben Okafor</dd></div><div><dt>license</dt><dd>CC-BY-4.0</dd></div><div><dt>physics_simulators</dt><dd>PhysX 5.6</dd></div><div><dt>embodiment_types</dt><dd>single_arm</dd></div><div><dt>total_episodes</dt><dd>1200</dd></div><div><dt>total_duration_hours</dt><dd>3.33</dd></div></dl></div></div>
+              <details><summary data-i18n="p.ex">Show how it is written</summary><pre translate="no"><code>"dataset_id": "ExampleLab/block-to-tray",
+"authors": [{"name": …, "email": …, "openreview_id": …}, …],
 "license": "CC-BY-4.0",
-"physics_simulators": [{"name": "MuJoCo",
-                        "version": "3.2.0"}],
-"statistics": {"total_episodes": 1200,
-               "total_duration_hours": 3.33, …}</code></pre></details></li>
-          <li><h3><span data-i18n="s.3">Robot parts</span></h3><p data-i18n="s.3t">List the parts and the columns that belong to them. If state and command differ in size, as in most grippers, write two entries.</p>
-            <details><summary data-i18n="p.ex">Show an example</summary><pre translate="no"><code>"parts": {"gripper": {"joint_dim": 2,
-                      "control_dim": 1}}
+"physics_simulators": [{"name": "PhysX", "version": "5.6"}],
+"embodiment_types": ["single_arm"],
+"statistics": {"total_episodes": 1200, "total_duration_hours": 3.33, …}</code></pre></details></div>
+        </li>
+        <li>
+          <div class="say"><h3 data-i18n="s.3">Robot parts</h3><p data-i18n="s.3t">List the parts and the columns that belong to them. If state and command differ in size, as in most grippers, write two entries.</p></div>
+          <div class="fig"><div class="robot"><svg viewBox="0 0 480 560" translate="no"><image href="assets/precheck/fr3-parts.webp" width="480" height="560"/><g class="arm7"><circle cx="209" cy="253" r="11"/><text x="209" y="258">1</text><circle cx="209" cy="182" r="11"/><text x="209" y="187">2</text><circle cx="183" cy="79" r="11"/><text x="183" y="84">3</text><circle cx="202" cy="113" r="11"/><text x="202" y="118">4</text><circle cx="271" cy="253" r="11"/><text x="271" y="258">5</text><circle cx="314" cy="366" r="11"/><text x="314" y="371">6</text><circle cx="363" cy="404" r="11"/><text x="363" y="409">7</text></g><g class="grip"><ellipse cx="352" cy="462" rx="72" ry="44" transform="rotate(28 352 462)"/></g></svg><div><div class="pt is-arm"><b translate="no">left_arm</b><p><span data-i18n="x.state">state</span><span class="dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><code translate="no">observation.state.left_arm.joint_pos [7]</code></p><p><span data-i18n="x.cmd">command</span><span class="dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><code translate="no">action.left_arm.joint_pos [7]</code></p></div><div class="pt is-grip"><b translate="no">left_gripper</b><p><span data-i18n="x.state">state</span><span class="dots"><i></i><i></i></span><code translate="no">observation.state.left_gripper.joint_vel [2]</code></p><p><span data-i18n="x.cmd">command</span><span class="dots"><i></i></span><code translate="no">action.left_gripper.gripper_pos [1]</code></p></div></div></div>
+              <details><summary data-i18n="p.ex">Show how it is written</summary><pre translate="no"><code>"parts": {"left_arm":     {"joint_dim": 7, "control_dim": 7},
+          "left_gripper": {"joint_dim": 2, "control_dim": 1}}
 
-gripper.joint_pos    dim 2  in_state
-→ observation.state.gripper.joint_pos
+"path": "left_arm.joint_pos",       "dim": 7, "in_state": true,  "in_action": true
+"path": "left_gripper.joint_vel",   "dim": 2, "in_state": true,  "in_action": false
+"path": "left_gripper.gripper_pos", "dim": 1, "in_state": false, "in_action": true</code></pre></details></div>
+        </li>
+        <li class="is-wide">
+          <div class="say"><h3 data-i18n="s.4">One row per frame</h3><p data-i18n="s.4t">Each video frame has one row of numbers. Time is in seconds and starts at 0 in every episode. States and actions are float32.</p></div>
+          <div class="fig"><div class="strip" tabindex="0"><table class="frames" translate="no"><tr><td></td><td><img src="assets/precheck/fr3-frame-0.webp" width="320" height="180" alt="" loading="lazy"></td><td><img src="assets/precheck/fr3-frame-1.webp" width="320" height="180" alt="" loading="lazy"></td><td><img src="assets/precheck/fr3-frame-2.webp" width="320" height="180" alt="" loading="lazy"></td><td><img src="assets/precheck/fr3-frame-3.webp" width="320" height="180" alt="" loading="lazy"></td><td><img src="assets/precheck/fr3-frame-4.webp" width="320" height="180" alt="" loading="lazy"></td><td class="new"><img src="assets/precheck/fr3-frame-5.webp" width="320" height="180" alt="" loading="lazy"></td></tr><tr><th scope="row">episode_index</th><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td class="new">1</td></tr><tr><th scope="row">frame_index</th><td>0</td><td>95</td><td>190</td><td>285</td><td>379</td><td class="new">0</td></tr><tr><th scope="row">timestamp</th><td>0.0</td><td>3.1667</td><td>6.3333</td><td>9.5</td><td>12.6333</td><td class="new">0.0</td></tr><tr><th scope="row">action…gripper_pos</th><td>0.08</td><td>0.08</td><td>0.00</td><td>0.00</td><td>0.08</td><td class="new">0.08</td></tr></table></div></div>
+        </li>
+        <li class="is-wide">
+          <div class="say"><h3 data-i18n="s.5">Videos</h3><p data-i18n="s.5t">The episodes follow each other in one MP4. The episode table says where each one starts and ends. The video has as many frames as the data has rows.</p></div>
+          <div class="fig"><div class="strip" tabindex="0"><div class="mp4" translate="no"><code>videos/observation.images.head/chunk-000/file-000.mp4</code><ol><li><img src="assets/precheck/fr3-episode-0.webp" width="320" height="180" alt="" loading="lazy"><b>episode 0</b><span>0.00 – 12.67 s</span><span>380 frames = 380 rows</span></li><li><img src="assets/precheck/fr3-episode-1.webp" width="320" height="180" alt="" loading="lazy"><b>episode 1</b><span>12.67 – 25.07 s</span><span>372 frames = 372 rows</span></li><li><img src="assets/precheck/fr3-episode-2.webp" width="320" height="180" alt="" loading="lazy"><b>episode 2</b><span>25.07 – 37.73 s</span><span>380 frames = 380 rows</span></li><li><img src="assets/precheck/fr3-episode-3.webp" width="320" height="180" alt="" loading="lazy"><b>episode 3</b><span>37.73 – 50.20 s</span><span>374 frames = 374 rows</span></li><li><img src="assets/precheck/fr3-episode-4.webp" width="320" height="180" alt="" loading="lazy"><b>episode 4</b><span>50.20 – 62.63 s</span><span>373 frames = 373 rows</span></li></ol></div></div>
+              <details><summary data-i18n="p.ex">Show how it is written</summary><pre translate="no"><code>meta/episodes/chunk-000/file-000.parquet
 
-gripper.gripper_pos  dim 1  in_action
-→ action.gripper.gripper_pos</code></pre></details></li>
-          <li><h3><span data-i18n="s.4">One row per frame</span></h3><p data-i18n="s.4t">Time is in seconds and starts at 0 in every episode. States and actions are float32.</p>
-            <details><summary data-i18n="p.ex">Show an example</summary><pre translate="no"><code>episode_index  frame_index  timestamp  …
-0              0            0.0
-0              1            0.1
-0              2            0.2
-1              0            0.0
-1              1            0.1</code></pre></details></li>
-          <li><h3><span data-i18n="s.5">Videos</span></h3><p data-i18n="s.5t">One video frame per data row, at the same rate. The episode table says where each episode starts and ends in the MP4.</p>
-            <details><summary data-i18n="p.ex">Show an example</summary><pre translate="no"><code>videos/observation.images.exterior_front/…
-
-chunk_index      0
-file_index       0
-from_timestamp   5.1
-to_timestamp    10.2</code></pre></details></li>
-          <li><h3><span data-i18n="s.6">Units</span></h3><p data-i18n="s.6t">Metres, radians, newtons. x points forward, y left, z up. Quaternions start with w. Gripper: 1 is open, 0 is closed.</p>
-            <details><summary data-i18n="p.ex">Show an example</summary><pre translate="no"><code>m   rad   N   N·m
-+x →   +y ←   +z ↑
-[qw, qx, qy, qz]</code></pre></details></li>
-        </ul>
-      </div>
+episode_index                                    1
+length                                           372
+videos/observation.images.head/chunk_index       0
+videos/observation.images.head/file_index        0
+videos/observation.images.head/from_timestamp    12.6667
+videos/observation.images.head/to_timestamp      25.0667</code></pre></details></div>
+        </li>
+        <li>
+          <div class="say"><h3 data-i18n="s.6">Units</h3><p data-i18n="s.6t">Metres, radians, newtons. x points forward, y left, z up. Quaternions start with w. A gripper in the unit normalized is 1 when open and 0 when closed.</p></div>
+          <div class="fig"><div class="axes"><svg viewBox="0 0 480 390"><defs><marker id="tip-ax" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z"/></marker><marker id="tip-ay" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z"/></marker><marker id="tip-az" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs><image href="assets/precheck/fr3-axes.webp" width="480" height="390"/><g class="ax"><path d="M209 185L209 335" marker-end="url(#tip-ax)"/><text x="226" y="340">+x <tspan data-i18n="x.fwd">forward</tspan></text></g><g class="ay"><path d="M209 185L370 185" marker-end="url(#tip-ay)"/><text x="384" y="191">+y <tspan data-i18n="x.left">left</tspan></text></g><g class="az"><path d="M209 185L209 65" marker-end="url(#tip-az)"/><text x="226" y="70">+z <tspan data-i18n="x.up">up</tspan></text></g></svg><div><p class="chips" translate="no"><code>m</code><code>rad</code><code>N</code><code>N·m</code></p><p class="quat" translate="no"><code class="w">w</code><code>x</code><code>y</code><code>z</code></p><p class="grips"><span class="grp"><svg viewBox="0 0 70 60"><path d="M10 6h50v14H10zM12 20h10v30h-10zM48 20h10v30h-10z"/></svg><b translate="no">1.0</b><span data-i18n="x.open">open</span></span><span class="grp"><svg viewBox="0 0 70 60"><path d="M10 6h50v14H10zM25 20h10v30h-10zM35 20h10v30h-10z"/></svg><b translate="no">0.0</b><span data-i18n="x.closed">closed</span></span></p></div></div></div>
+        </li>
+      </ol>
       <div class="notice"><strong data-i18n="s.not">No token yet for some data</strong><p data-i18n="s.nott">Segmentation masks, locomotion and navigation cannot be checked to the end yet, so the result is REVIEW. Depth, point clouds and touch can be checked; the full standard shows their layout.</p></div>
       <h3 class="got" data-i18n="p.exh">Examples to start from</h3>
       <div class="downloads">

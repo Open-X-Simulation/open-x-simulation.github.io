@@ -14,7 +14,7 @@ for (const p of ['/precheck.html', '/format.html', '/upload.html', '/%70recheck.
   eq(await get(p), [403, 'file /early.html'], p + ' for a visitor'); eq(await get(p, user), [403, 'file /early.html'], p + ' for a contributor'); eq(await get(p, 'z'.repeat(43)), [403, 'file /early.html'], p + ' with an old session');
   for (const t of [admin, owner]) eq((await get(p, t))[0], 200, p + ' for the team');
 }
-for (const p of ['/assets/precheck/oxs-validate-supplier-v1.zip', '/assets/precheck/oxs-example-fr3.zip', '/assets/format/oxs-format-v1.0.zh.md', '/assets/upload.js', '/assets/text-upload.js', '/assets%2Fprecheck/text.js']) { eq((await get(p))[0], 404, p); eq((await get(p, admin))[0], 200, p + ' for the team'); }
+for (const p of ['/assets/precheck/oxs-validate-supplier-v1.zip', '/assets/precheck/oxs-example-fr3.zip', '/assets/precheck/fr3-parts.webp', '/assets/format/oxs-format-v1.0.zh.md', '/assets/upload.js', '/assets/text-upload.js', '/assets%2Fprecheck/text.js']) { eq((await get(p))[0], 404, p); eq((await get(p, admin))[0], 200, p + ' for the team'); }
 for (const p of ['/', '/index.html', '/portal.html', '/assets/gallery/a.mp4']) eq((await get(p))[0], 200, p + ' stays public');
 for (const p of ['/precheck.html', '/assets/precheck/text.js']) eq(await get(p, '', { ...env, EARLY_UNTIL: '2020-01-01' }), [200, 'file ' + p], p + ' once open');
 const enter = (t, method = 'POST') => worker.fetch(new Request('https://open-x-simulation.com/early', { method, headers: { Authorization: 'Bearer ' + t } }), env);
