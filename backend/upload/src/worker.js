@@ -85,7 +85,11 @@ function whileOpen(env, role) {
 
 // ── the token of the OXS Verifier: a JWS (header.claims.signature, base64url), made by `oxs.py run` ──
 // A new release of the verifier has another version and another digest over its scripts: add it here.
-const CHECKERS = { 'OXS-DVC-1.3.0': '6d1a5def4f50c1375456d87dcb870fc3a67bd193bddf361910386c9bf857a822' };
+// 1.3.1 only stops refusing AV1 video, so what 1.3.0 passed is still good.
+const CHECKERS = {
+  'OXS-DVC-1.3.1': 'd55fef45350509aca7071160cbfda1a766e6d68c763d01e1f23618da8c042cb1',
+  'OXS-DVC-1.3.0': '6d1a5def4f50c1375456d87dcb870fc3a67bd193bddf361910386c9bf857a822',
+};
 const DATASET_ID = /^[A-Za-z0-9][\w.-]{0,63}\/[A-Za-z0-9][\w.-]{0,95}$/;
 // What the verifier takes as --nonce. It is no secret: it ties a token to one submission.
 const codeOf = async (eoi) => (await sha256('oxs-submission:' + eoi)).slice(0, 48);

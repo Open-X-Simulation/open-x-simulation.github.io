@@ -331,7 +331,7 @@ Copy and adapt them. Template C has depth images and separate Zarr streams; see 
 
 ## How the check decides {#check}
 
-The OXS Verifier (DVC 1.3.0) runs on your computer and does not use the network. A problem has one of three degrees, and **any of them means no token**.
+The OXS Verifier (DVC 1.3.1) runs on your computer and does not use the network. A problem has one of three degrees, and **any of them means no token**.
 
 | Degree | Meaning | Result |
 | :--- | :--- | :--- |
