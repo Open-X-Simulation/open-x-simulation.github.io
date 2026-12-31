@@ -11,7 +11,6 @@
 .overline { display:flex;align-items:center;gap:12px;text-transform:uppercase;letter-spacing:.13em;font-weight:600;color:var(--gold); }
 .overline i { width:29px;height:2px;display:block;background:currentColor; }
 .pre h1 { margin:15px 0 18px;letter-spacing:-.055em;line-height:1.07;font-size:clamp(40px,5.4vw,73px);font-weight:650; }
-.pre h1 small { font:600 .32em/1.2 var(--mono);color:var(--gold);vertical-align:middle;letter-spacing:0;border:1px solid color-mix(in srgb,var(--gold) 46%,transparent);padding:.16em .4em;border-radius:8px;background:#ffbf4010;display:inline-block;margin-top:-.35em; }
 .summary { font-size:clamp(16px,1.32vw,18px);line-height:1.62;color:color-mix(in srgb,var(--ink) 60%,var(--muted));max-width:30em; }
 .downloads,.downloads a,.cmd-bar button,.integrity,.hint,.pre h2 { display:flex;align-items:center; }
 .downloads { flex-wrap:wrap;gap:20px 26px;margin:27px 0 14px; }
