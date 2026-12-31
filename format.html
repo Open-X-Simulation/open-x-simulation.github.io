@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="assets/format/page.css?v=20261231a">
 <script src="assets/prefs.js?v=20261211a"></script>
 <script src="assets/text-portal.js?v=20261211a"></script>
-<script src="assets/precheck/text.js?v=20261231d"></script>
+<script src="assets/precheck/text.js?v=20261231e"></script>
 </head>
 <body class="sub pre format">
 <header class="nav is-solid" id="nav">
@@ -64,7 +64,7 @@
 <td><strong>Level 2: full simulation</strong><br>(<code>full_sim_compliant</code>)</td>
 <td>Datasets for replay in other engines, tactile or multimodal pre-training, real-to-sim-to-real (R2S2R) and detailed evaluation</td>
 <td>Everything in Level 1 and at least one extension from the right</td>
-<td>Touch and force (<code>tactile_spec</code>), privileged simulation state (<code>observation.privileged.*</code>), lineage (<code>lineage</code>), annotations (<code>annotations/</code>), external assets for replay and R2S2R (<code>meta/assets/</code>)</td>
+<td>Touch and force (<code>tactile_spec</code>), privileged simulation state (<code>observation.privileged.*</code>), lineage (<code>lineage</code>), annotations (<code>annotations/</code>), assets for replay and R2S2R (<code>extensions/assets/</code>)</td>
 </tr>
 </tbody>
 </table></div>
@@ -90,9 +90,7 @@
 │   │   ├── subtasks.parquet          # subtasks with first and last frame
 │   │   ├── visual_prompts.parquet    # 2D/3D boxes, interaction points, projected paths
 │   │   └── dialogues.parquet         # dialogues and reasoning
-│   └── assets/                       # [L2 optional] links to external assets, never the assets themselves
-│       ├── asset_manifest.json       # URIs and hashes of robot (URDF/USD), scene, 3DGS/mesh
-│       └── sim_physics_params.json   # [R2S2R optional] identified friction, mass, PD gains, delay
+│   └── tactile_refs/                 # [L2 optional] reference images and taxel layouts of tactile sensors
 ├── data/
 │   └── chunk-000/
 │       ├── file-000.parquet          # [L1 required] states and actions of many episodes (L2: privileged state, touch)
@@ -105,7 +103,46 @@
     └── observation.pointcloud.scene/
         └── chunk-000/
             └── file-000.zarr
+└── extensions/                       # [L2 optional] only to rebuild the scene; training never reads it
+    └── assets/
+        ├── asset_manifest.json       # robot (URDF/USD), scene, 3DGS/mesh: local path or URI, and hash
+        └── sim_physics_params.json   # [R2S2R optional] identified friction, mass, PD gains, delay
 </code></pre>
+<p><strong>Training needs only <code>meta/</code>, <code>data/</code>, <code>videos/</code> and <code>arrays/</code>.</strong> Keep copies of the original recordings, episodes or videos out of the dataset; the check refuses them in <code>extensions/</code>. The older place <code>meta/assets/</code> is still read, but move it when you export again.</p>
+<h3 id="en-assets">asset_manifest.json</h3>
+<p>A list <code>assets</code> with at least one entry. Paths start at the root of the dataset and stay inside <code>extensions/</code>.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Required</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>asset_id</code></td>
+<td>yes</td>
+<td>Unique within the file</td>
+</tr>
+<tr>
+<td><code>path</code> or <code>uri</code></td>
+<td>exactly one</td>
+<td>A file in <code>extensions/</code>, or an external address (not opened by the check)</td>
+</tr>
+<tr>
+<td><code>kind</code>, <code>version</code>, <code>license</code></td>
+<td>no</td>
+<td>Text. With <code>kind: "scene"</code> for several scenes, every episode names its own in <code>sim_repro.scene_id</code></td>
+</tr>
+<tr>
+<td><code>sha256</code></td>
+<td>no</td>
+<td>Compared with the local file</td>
+</tr>
+</tbody>
+</table></div>
+<p>An episode uses the list in <code>sim_repro.asset_manifest</code>, or else <code>extensions/assets/asset_manifest.json</code>. Models without a list are allowed, but do not count for Level 2.</p>
 <h3 id="en-where-each-modality-goes">Where each modality goes</h3>
 <div class="scroll"><table>
 <thead>
@@ -824,8 +861,37 @@ next.is_success_step                              # bool
 <li><strong><code>parquet_downsampled</code></strong>: aggregate or take the nearest sample for each frame and store it in Parquet.</li>
 <li><strong><code>zarr_high_freq</code></strong>: keep the original stream in <code>arrays/.../file-*.zarr</code>, with nanosecond timestamps that can be aligned with the main clock.</li>
 </ol>
+<h3 id="en-zarr">Zarr the check can read</h3>
+<p>Zarr v2 or v3, regular chunks compressed with Blosc, no filters. A chunk may only divide the first axis.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Data</th>
+<th>Folder</th>
+<th>Arrays in each <code>chunk-000/file-000.zarr</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Fast touch and force</strong></td>
+<td><code>arrays/observation.tactile.{sensor_id}/</code></td>
+<td><code>values</code>; <code>timestamp_ns</code> (64-bit integers, rising within an episode); <code>episode_index</code> if there is more than one episode</td>
+</tr>
+<tr>
+<td><strong>Depth</strong></td>
+<td><code>arrays/observation.depth.{camera_id}/</code></td>
+<td><code>values</code>; <code>episode_index</code>; <code>frame_index</code>, one per row in <code>data/</code></td>
+</tr>
+<tr>
+<td><strong>Point clouds</strong></td>
+<td><code>arrays/observation.pointcloud.{camera_id}/</code></td>
+<td>As for depth; the last axis starts with x, y, z</td>
+</tr>
+</tbody>
+</table></div>
+<p>Depth may also be a 16-bit grey video in <code>videos/observation.depth.{camera_id}/</code> (MP4, MKV or AVI). Fast streams need <code>sampling_hz</code>. Another layout gives REVIEW.</p>
 <h2 id="en-templates">Complete templates</h2>
-<p>Copy and adapt them. Template C has depth images and separate Zarr streams; for these there is no token yet, see <a href="#en-limits">data the check cannot finish</a>.</p>
+<p>Copy and adapt them. Template C has depth images and separate Zarr streams; see <a href="#en-zarr">Zarr the check can read</a>.</p>
 <details>
 <summary>Template A: Manipulation + Tactile</summary>
 <h4><code>meta/dataset_card.json</code></h4>
@@ -1194,7 +1260,7 @@ next.is_success_step                              # bool
   &quot;sim_repro&quot;: {
     &quot;seed&quot;: 4096,
     &quot;scene_id&quot;: &quot;warehouse_aisle_02&quot;,
-    &quot;asset_manifest&quot;: &quot;meta/assets/asset_manifest.json&quot;
+    &quot;asset_manifest&quot;: &quot;extensions/assets/asset_manifest.json&quot;
   },
   &quot;lineage&quot;: {
     &quot;pair_group_id&quot;: &quot;grp_loco_0018&quot;,
@@ -1405,7 +1471,7 @@ next.is_success_step                              # bool
 </details>
 
 <h2 id="en-check">How the check decides</h2>
-<p>The OXS Verifier V1 (DVC 1.2.1) runs on your computer and does not use the network. A problem has one of three degrees, and <strong>any of them means no token</strong>.</p>
+<p>The OXS Verifier V1 (DVC 1.3.0) runs on your computer and does not use the network. A problem has one of three degrees, and <strong>any of them means no token</strong>.</p>
 <div class="scroll"><table>
 <thead>
 <tr>
@@ -1432,14 +1498,15 @@ next.is_success_step                              # bool
 </tr>
 </tbody>
 </table></div>
+<p><strong>Two parts</strong>: the report lists the training data and the scene assets in <code>extensions/</code> separately. <code>preflight --training-only</code> looks at the training data alone; a token always needs the whole folder.</p>
 <p><strong>Duration</strong>: the time from the first to the last frame of each episode, all added up. At least 7,200 seconds, without rounding. More cameras or sensors do not add time. The duration on the dataset card must also be at least 2 hours.</p>
 <p><strong>Fingerprint</strong>: path, size and SHA-256 of every file in the folder, combined into one SHA-256. Renaming, changing, adding or removing any file, even a <code>.DS_Store</code>, changes it, and the check has to be run again. The folder may not contain symbolic links.</p>
 <p><strong>What it cannot see</strong>: whether images and actions belong together, whether labels are right, whether axes point the right way, whether external links work, and whether the simulation can be replayed. Please look at a few episodes yourself.</p>
 <h3 id="en-limits">Data the check cannot finish</h3>
 <p>The standard allows the following, but this version of the check answers REVIEW and makes no token. Write to the organising team before you upload.</p>
 <ul>
-<li><code>modalities_present</code> with <code>depth</code>, <code>pointcloud</code> or <code>segmentation</code></li>
-<li>touch or force stored separately with <code>zarr_high_freq</code></li>
+<li><code>modalities_present</code> with <code>segmentation</code></li>
+<li>depth, point clouds or fast touch in another layout than <a href="#en-zarr">the one it can read</a></li>
 <li><code>domain_categories</code> with <code>locomotion</code> or <code>navigation</code>, or with neither <code>manipulation</code> nor <code>locomanipulation</code></li>
 <li>video at another rate than the rows in <code>data/</code></li>
 </ul>
@@ -1494,6 +1561,10 @@ next.is_success_step                              # bool
 <tr>
 <td id="en-MD07"><code>MD07</code></td>
 <td>Episodes and frames are whole numbers; <code>success_rate</code> is between 0 and 1; the duration is not negative</td>
+</tr>
+<tr>
+<td id="en-MD08"><code>MD08</code></td>
+<td>Your own fields in <code>extensions</code> of the card do not have the name of a standard field</td>
 </tr>
 <tr>
 <td id="en-MG01"><code>MG01</code></td>
@@ -1606,6 +1677,10 @@ next.is_success_step                              # bool
 <td><code>next.done</code> and <code>next.is_success_step</code> are booleans, <code>next.reward_source</code> is a number</td>
 </tr>
 <tr>
+<td id="en-FR08"><code>FR08</code></td>
+<td>W: Parquet in <code>data/</code> is compressed with something other than Snappy or ZSTD</td>
+</tr>
+<tr>
 <td id="en-ST01"><code>ST01</code></td>
 <td>Episodes and frames on the card are those in the data</td>
 </tr>
@@ -1646,7 +1721,7 @@ next.is_success_step                              # bool
 </tr>
 <tr>
 <td id="en-CA06"><code>CA06</code></td>
-<td>Each episode's start and end in the MP4 are right, video frames and data rows match one to one, and no frame is left over. G: start and end are missing, video and data have different rates, or there are depth images, point clouds or segmentation</td>
+<td>Each episode's start and end in the MP4 are right, video frames and data rows match one to one, and no frame is left over. Depth and point clouds have one sample per row. G: start and end are missing, video and data have different rates, depth or point clouds have an unknown layout, or there is segmentation</td>
 </tr>
 </tbody>
 </table></div>
@@ -1665,7 +1740,7 @@ next.is_success_step                              # bool
 </tr>
 <tr>
 <td id="en-TC02"><code>TC02</code></td>
-<td>The fields each type needs are there. W: an unusual shape, or a file that does not exist</td>
+<td>The fields each type needs are there. W: an unusual shape</td>
 </tr>
 <tr>
 <td id="en-TC03"><code>TC03</code></td>
@@ -1673,7 +1748,11 @@ next.is_success_step                              # bool
 </tr>
 <tr>
 <td id="en-TC04"><code>TC04</code></td>
-<td><code>observation.tactile.{sensor_id}</code> has one sample per frame in the declared shape. G: there is no such column, or Zarr is used</td>
+<td><code>observation.tactile.{sensor_id}</code> has one sample per frame in the declared shape, as a fixed-size list of float32. Zarr streams have rising nanosecond times and cover every episode. G: there is no such column, or the Zarr layout is unknown</td>
+</tr>
+<tr>
+<td id="en-TC05"><code>TC05</code></td>
+<td><code>reference_image</code> and <code>taxel_layout</code> are files under <code>meta/</code> that exist and are not empty</td>
 </tr>
 </tbody>
 </table></div>
@@ -1700,7 +1779,7 @@ next.is_success_step                              # bool
 </tr>
 <tr>
 <td id="en-LX04"><code>LX04</code></td>
-<td>The asset list is not empty, its episodes and local files exist, its URIs are well formed; no USD, URDF, OBJ or similar files are included</td>
+<td>The asset list an episode names exists and can be read; the physics parameters are not empty; older lists in <code>meta/assets/</code> are consistent</td>
 </tr>
 <tr>
 <td id="en-LX05"><code>LX05</code></td>
@@ -1708,7 +1787,31 @@ next.is_success_step                              # bool
 </tr>
 <tr>
 <td id="en-LX06"><code>LX06</code></td>
-<td><code>level_2</code> comes with at least one extension</td>
+<td><code>level_2</code> comes with at least one extension, or a usable asset list</td>
+</tr>
+<tr>
+<td id="en-EX01"><code>EX01</code></td>
+<td><code>extensions/</code> holds no episodes or videos (Parquet, MP4, Zarr); models are in <code>extensions/assets/</code>, not <code>meta/assets/</code></td>
+</tr>
+<tr>
+<td id="en-AS01"><code>AS01</code></td>
+<td>Asset paths start at the root and stay inside <code>extensions/</code>; <code>sim_repro</code> fields do not contradict each other</td>
+</tr>
+<tr>
+<td id="en-AS02"><code>AS02</code></td>
+<td><code>assets</code> is not empty; every entry has a unique <code>asset_id</code> and exactly one of <code>path</code> and <code>uri</code></td>
+</tr>
+<tr>
+<td id="en-AS03"><code>AS03</code></td>
+<td>Local assets exist; URIs are well formed</td>
+</tr>
+<tr>
+<td id="en-AS04"><code>AS04</code></td>
+<td><code>sha256</code> has 64 digits and fits the local file</td>
+</tr>
+<tr>
+<td id="en-AS05"><code>AS05</code></td>
+<td>With several scenes, <code>scene_id</code> of every episode names one of them</td>
 </tr>
 </tbody>
 </table></div>
@@ -1774,7 +1877,7 @@ next.is_success_step                              # bool
 <td><strong>Level 2：高阶仿真合规</strong><br>(<code>full_sim_compliant</code>)</td>
 <td>支持跨引擎重放、触觉/多模态预训练、R2S2R 与细粒度评测的数据集</td>
 <td>Level 1 全部文件 + 至少包含右侧任意 1 项标准扩展模块</td>
-<td>触觉与力觉 (<code>tactile_spec</code>)、仿真特权信息 (<code>observation.privileged.*</code>)、轨迹谱系 (<code>lineage</code>)、细粒度标注 (<code>annotations/</code>)、复现与 R2S2R 外部资产清单 (<code>meta/assets/</code>)</td>
+<td>触觉与力觉 (<code>tactile_spec</code>)、仿真特权信息 (<code>observation.privileged.*</code>)、轨迹谱系 (<code>lineage</code>)、细粒度标注 (<code>annotations/</code>)、复现与 R2S2R 资产清单 (<code>extensions/assets/</code>)</td>
 </tr>
 </tbody>
 </table></div>
@@ -1798,9 +1901,7 @@ next.is_success_step                              # bool
 │   │   ├── subtasks.parquet          # 子任务起止帧与标签
 │   │   ├── visual_prompts.parquet    # 2D/3D BBox、操作点、轨迹投影
 │   │   └── dialogues.parquet         # 多轮对话 / CoT / RUA 推理链
-│   └── assets/                       # [L2 可选] 仅存储外部稳定 URI / 外部平台接口清单，不直接存储源资产文件
-│       ├── asset_manifest.json       # 机器人 URDF/USD、场景、3DGS/Mesh 等外部 URI、接口与校验哈希
-│       └── sim_physics_params.json   # [R2S2R 可选] SysID 物理辨识参数（摩擦/质量/PD增益/延迟）
+│   └── tactile_refs/                 # [L2 可选] 触觉传感器的参考图和触点布局
 ├── data/
 │   └── chunk-000/
 │       ├── file-000.parquet          # [L1 必选] 多轨迹合并分片：时间对齐的状态、动作（L2 可含特权信息与低维触觉）
@@ -1813,7 +1914,46 @@ next.is_success_step                              # bool
     └── observation.pointcloud.scene/
         └── chunk-000/
             └── file-000.zarr
+└── extensions/                       # [L2 可选] 只用于复现场景，训练时不读取
+    └── assets/
+        ├── asset_manifest.json       # 机器人 URDF/USD、场景、3DGS/Mesh 的本地路径或外部 URI，以及校验哈希
+        └── sim_physics_params.json   # [R2S2R 可选] 辨识后的摩擦、质量、PD 增益、延迟
 </code></pre>
+<p><strong>训练只需要 <code>meta/</code>、<code>data/</code>、<code>videos/</code> 和 <code>arrays/</code>。</strong> 原始录制、轨迹或视频的备份不要放进数据集，放在 <code>extensions/</code> 里会被检查拒绝。旧位置 <code>meta/assets/</code> 仍能读取，下次导出时请移过去。</p>
+<h3 id="zh-assets">asset_manifest.json</h3>
+<p>里面是一个 <code>assets</code> 列表，至少一项。路径从数据集根目录写起，并且都在 <code>extensions/</code> 之内。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>字段</th>
+<th>是否必填</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>asset_id</code></td>
+<td>是</td>
+<td>在文件内唯一</td>
+</tr>
+<tr>
+<td><code>path</code> 或 <code>uri</code></td>
+<td>二选一</td>
+<td><code>extensions/</code> 里的文件，或外部地址（检查时不会访问）</td>
+</tr>
+<tr>
+<td><code>kind</code>、<code>version</code>、<code>license</code></td>
+<td>否</td>
+<td>文本。用 <code>kind: "scene"</code> 列出多个场景时，每条轨迹要在 <code>sim_repro.scene_id</code> 里写明用哪个</td>
+</tr>
+<tr>
+<td><code>sha256</code></td>
+<td>否</td>
+<td>会与本地文件核对</td>
+</tr>
+</tbody>
+</table></div>
+<p>轨迹使用 <code>sim_repro.asset_manifest</code> 指定的清单，没有指定时用 <code>extensions/assets/asset_manifest.json</code>。只放模型、不写清单也可以，但不算 Level 2 的扩展。</p>
 <h3 id="zh-_1">多模态存储选型表</h3>
 <div class="scroll"><table>
 <thead>
@@ -2524,8 +2664,37 @@ next.is_success_step                              # bool
 <p>当触觉/力控采样率（如 500 Hz）高于主控/视觉频率（如 30 Hz）时，<strong>规范同时支持以下两种落地方式</strong>，由提交方按需选择并在 <code>storage_mode</code> 中显式声明：
 1. <strong>同步降采样嵌入 (<code>parquet_downsampled</code>)</strong>：在主控步长内窗口聚合或取最近邻存入 Parquet。
 2. <strong>高频独立流 (<code>zarr_high_freq</code>)</strong>：原始高频流存入 <code>arrays/.../file-*.zarr</code>，保留独立纳秒时间戳与主时钟对齐。</p>
+<h3 id="zh-zarr">检查工具能读取的 Zarr</h3>
+<p>Zarr v2 或 v3，规则分块，Blosc 压缩，不加 filter。只能沿第一个维度分块。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>数据</th>
+<th>文件夹</th>
+<th>每个 <code>chunk-000/file-000.zarr</code> 里的数组</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>高频触觉和力觉</strong></td>
+<td><code>arrays/observation.tactile.{sensor_id}/</code></td>
+<td><code>values</code>；<code>timestamp_ns</code>（64 位整数，在轨迹内递增）；多于一条轨迹时还要有 <code>episode_index</code></td>
+</tr>
+<tr>
+<td><strong>深度图</strong></td>
+<td><code>arrays/observation.depth.{camera_id}/</code></td>
+<td><code>values</code>；<code>episode_index</code>；<code>frame_index</code>，与 <code>data/</code> 的行一一对应</td>
+</tr>
+<tr>
+<td><strong>点云</strong></td>
+<td><code>arrays/observation.pointcloud.{camera_id}/</code></td>
+<td>同深度图；最后一维前三个是 x、y、z</td>
+</tr>
+</tbody>
+</table></div>
+<p>深度图也可以存成 16 位灰度视频，放在 <code>videos/observation.depth.{camera_id}/</code>（MP4、MKV 或 AVI）。高频流要写 <code>sampling_hz</code>。其他结构会得到 REVIEW。</p>
 <h2 id="zh-templates">完整模板</h2>
-<p>可以直接复制修改。模板 C 含深度图和独立 Zarr 流，这两类数据目前拿不到 token，见<a href="#zh-limits">暂时无法完成检查的数据</a>。</p>
+<p>可以直接复制修改。模板 C 含深度图和独立 Zarr 流，存放方式见<a href="#zh-zarr">检查工具能读取的 Zarr</a>。</p>
 <details>
 <summary>Template A: Manipulation + Tactile</summary>
 <h4><code>meta/dataset_card.json</code></h4>
@@ -2894,7 +3063,7 @@ next.is_success_step                              # bool
   &quot;sim_repro&quot;: {
     &quot;seed&quot;: 4096,
     &quot;scene_id&quot;: &quot;warehouse_aisle_02&quot;,
-    &quot;asset_manifest&quot;: &quot;meta/assets/asset_manifest.json&quot;
+    &quot;asset_manifest&quot;: &quot;extensions/assets/asset_manifest.json&quot;
   },
   &quot;lineage&quot;: {
     &quot;pair_group_id&quot;: &quot;grp_loco_0018&quot;,
@@ -3105,7 +3274,7 @@ next.is_success_step                              # bool
 </details>
 
 <h2 id="zh-check">提交前检查怎么判定</h2>
-<p>检查由 OXS Verifier V1（DVC 1.2.1）在你的电脑上完成，不联网。每个问题有三种程度，<strong>只要出现任何一个，就不会生成 token</strong>。</p>
+<p>检查由 OXS Verifier V1（DVC 1.3.0）在你的电脑上完成，不联网。每个问题有三种程度，<strong>只要出现任何一个，就不会生成 token</strong>。</p>
 <div class="scroll"><table>
 <thead>
 <tr>
@@ -3132,14 +3301,15 @@ next.is_success_step                              # bool
 </tr>
 </tbody>
 </table></div>
+<p><strong>分成两部分</strong>：报告分别列出训练数据和 <code>extensions/</code> 里的复现资产。<code>preflight --training-only</code> 只检查训练数据；拿 token 必须检查完整文件夹。</p>
 <p><strong>时长</strong>：每条轨迹取最后一帧与第一帧的时间差，全部相加，至少 7,200 秒，不四舍五入。多个相机或传感器不重复计时。数据集卡片里声明的时长也要达到 2 小时。</p>
 <p><strong>指纹</strong>：对文件夹里的每个文件记录路径、大小和 SHA-256，再合成一个 SHA-256。改名、修改、增删任何文件（包括 <code>.DS_Store</code>）都会改变指纹，需要重新检查。文件夹里不能有符号链接。</p>
 <p><strong>检查不了的内容</strong>：画面和动作是否真的对应、标注是否正确、坐标轴方向是否正确、外部链接是否有效、仿真能否重放。请自己抽几条轨迹看一看。</p>
 <h3 id="zh-limits">暂时无法完成检查的数据</h3>
 <p>下面这些情况标准允许，但当前版本的检查会给出 REVIEW，拿不到 token。请在上传前联系组织团队。</p>
 <ul>
-<li><code>modalities_present</code> 含 <code>depth</code>、<code>pointcloud</code> 或 <code>segmentation</code></li>
-<li>触觉或力觉用 <code>zarr_high_freq</code> 独立存储</li>
+<li><code>modalities_present</code> 含 <code>segmentation</code></li>
+<li>深度图、点云或高频触觉没有按<a href="#zh-zarr">能读取的结构</a>存放</li>
 <li><code>domain_categories</code> 含 <code>locomotion</code> 或 <code>navigation</code>，或者既没有 <code>manipulation</code> 也没有 <code>locomanipulation</code></li>
 <li>视频帧率与 <code>data/</code> 的记录频率不同</li>
 </ul>
@@ -3194,6 +3364,10 @@ next.is_success_step                              # bool
 <tr>
 <td id="zh-MD07"><code>MD07</code></td>
 <td>轨迹数和帧数是整数；<code>success_rate</code> 在 0 到 1 之间；时长是非负数</td>
+</tr>
+<tr>
+<td id="zh-MD08"><code>MD08</code></td>
+<td>数据集卡 <code>extensions</code> 里的自定义字段不与标准字段重名</td>
 </tr>
 <tr>
 <td id="zh-MG01"><code>MG01</code></td>
@@ -3306,6 +3480,10 @@ next.is_success_step                              # bool
 <td><code>next.done</code>、<code>next.is_success_step</code> 是布尔值，<code>next.reward_source</code> 是数字</td>
 </tr>
 <tr>
+<td id="zh-FR08"><code>FR08</code></td>
+<td>W：<code>data/</code> 的 Parquet 使用了 Snappy、ZSTD 以外的压缩</td>
+</tr>
+<tr>
 <td id="zh-ST01"><code>ST01</code></td>
 <td>卡片里的轨迹数和帧数与实际相同</td>
 </tr>
@@ -3346,7 +3524,7 @@ next.is_success_step                              # bool
 </tr>
 <tr>
 <td id="zh-CA06"><code>CA06</code></td>
-<td>每条轨迹在 MP4 里的起止时间正确，视频帧与数据行一一对应，没有多余的帧。G：缺少起止时间、视频与数据频率不同，或含深度图、点云、分割</td>
+<td>每条轨迹在 MP4 里的起止时间正确，视频帧与数据行一一对应，没有多余的帧；深度图和点云每行数据一个样本。G：缺少起止时间、视频与数据频率不同、深度图或点云的结构无法识别，或含分割</td>
 </tr>
 </tbody>
 </table></div>
@@ -3365,7 +3543,7 @@ next.is_success_step                              # bool
 </tr>
 <tr>
 <td id="zh-TC02"><code>TC02</code></td>
-<td>各类型的必填字段齐全。W：形状不常见，或引用的文件不存在</td>
+<td>各类型的必填字段齐全。W：形状不常见</td>
 </tr>
 <tr>
 <td id="zh-TC03"><code>TC03</code></td>
@@ -3373,7 +3551,11 @@ next.is_success_step                              # bool
 </tr>
 <tr>
 <td id="zh-TC04"><code>TC04</code></td>
-<td><code>observation.tactile.{sensor_id}</code> 每帧一个样本，形状与声明一致。G：找不到这一列，或使用 Zarr</td>
+<td><code>observation.tactile.{sensor_id}</code> 每帧一个样本，形状与声明一致，类型是定长的 float32 列表。Zarr 流的纳秒时间递增，并覆盖每条轨迹。G：找不到这一列，或 Zarr 结构无法识别</td>
+</tr>
+<tr>
+<td id="zh-TC05"><code>TC05</code></td>
+<td><code>reference_image</code> 和 <code>taxel_layout</code> 是 <code>meta/</code> 下存在且不为空的文件</td>
 </tr>
 </tbody>
 </table></div>
@@ -3400,7 +3582,7 @@ next.is_success_step                              # bool
 </tr>
 <tr>
 <td id="zh-LX04"><code>LX04</code></td>
-<td>资产清单不为空，引用的轨迹和本地文件存在，URI 格式正确；不直接放入 USD、URDF、OBJ 等资产文件</td>
+<td>轨迹引用的资产清单存在且能读取；物理参数不为空；<code>meta/assets/</code> 里的旧清单前后一致</td>
 </tr>
 <tr>
 <td id="zh-LX05"><code>LX05</code></td>
@@ -3408,7 +3590,31 @@ next.is_success_step                              # bool
 </tr>
 <tr>
 <td id="zh-LX06"><code>LX06</code></td>
-<td>声明 <code>level_2</code> 时至少有一种扩展数据</td>
+<td>声明 <code>level_2</code> 时至少有一种扩展数据，或一份可用的资产清单</td>
+</tr>
+<tr>
+<td id="zh-EX01"><code>EX01</code></td>
+<td><code>extensions/</code> 里没有轨迹或视频（Parquet、MP4、Zarr）；模型放在 <code>extensions/assets/</code>，不放在 <code>meta/assets/</code></td>
+</tr>
+<tr>
+<td id="zh-AS01"><code>AS01</code></td>
+<td>资产路径从根目录写起，并在 <code>extensions/</code> 之内；<code>sim_repro</code> 的字段不互相矛盾</td>
+</tr>
+<tr>
+<td id="zh-AS02"><code>AS02</code></td>
+<td><code>assets</code> 不为空；每项有唯一的 <code>asset_id</code>，<code>path</code> 和 <code>uri</code> 恰好写一个</td>
+</tr>
+<tr>
+<td id="zh-AS03"><code>AS03</code></td>
+<td>本地资产存在；URI 格式正确</td>
+</tr>
+<tr>
+<td id="zh-AS04"><code>AS04</code></td>
+<td><code>sha256</code> 是 64 位，并与本地文件一致</td>
+</tr>
+<tr>
+<td id="zh-AS05"><code>AS05</code></td>
+<td>有多个场景时，每条轨迹的 <code>scene_id</code> 都对应其中一个</td>
 </tr>
 </tbody>
 </table></div>

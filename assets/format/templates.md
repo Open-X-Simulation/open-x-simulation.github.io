@@ -384,7 +384,7 @@
   "sim_repro": {
     "seed": 4096,
     "scene_id": "warehouse_aisle_02",
-    "asset_manifest": "meta/assets/asset_manifest.json"
+    "asset_manifest": "extensions/assets/asset_manifest.json"
   },
   "lineage": {
     "pair_group_id": "grp_loco_0018",

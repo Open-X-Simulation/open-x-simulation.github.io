@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="assets/precheck/page.css?v=20261231a">
 <script src="assets/prefs.js?v=20261211a"></script>
 <script src="assets/text-portal.js?v=20261211a"></script>
-<script src="assets/precheck/text.js?v=20261231d"></script>
+<script src="assets/precheck/text.js?v=20261231e"></script>
 </head>
 <body class="sub pre">
 <header class="nav is-solid" id="nav">
@@ -35,13 +35,13 @@
         <h1 id="title">OXS Verifier <small>V1</small></h1>
         <p class="summary" data-i18n="v.summary">Check a small OXS sample or prepare a submission with at least two hours of manipulation data. The Skill runs locally and uploads nothing.</p>
         <div class="downloads">
-          <a id="skillDownload" class="btn btn-gold" href="assets/precheck/oxs-validate-supplier-v1.zip" download="oxs-validate-supplier-v1.zip">
+          <a id="skillDownload" class="btn btn-gold" href="assets/precheck/oxs-validate-supplier-v1.zip?v=130" download="oxs-validate-supplier-v1.zip?v=130">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span data-i18n="v.download">Download Skill</span>
           </a>
           <a class="guide" href="format.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg><span data-i18n="v.guide">Full standard</span></a>
         </div>
-        <div class="integrity"><span>ZIP · 31.3 KiB</span><details><summary data-i18n="v.checksum">ZIP checksum</summary>
-          <div class="hashbox"><code id="zipHash" translate="no">641210a96944b1b8889c8163da5a5db501e73a03c22327cd958a868b0904c2b3</code>
+        <div class="integrity"><span>ZIP · 43.3 KiB</span><details><summary data-i18n="v.checksum">ZIP checksum</summary>
+          <div class="hashbox"><code id="zipHash" translate="no">a2fd2c110d5fc8102f58ac041897ddf9e906fc2a7d3d9ffa76d447cd1af66000</code>
             <a download href="assets/precheck/oxs-validate-supplier-v1.zip.sha256">SHA-256 ↓</a></div>
         </details></div>
       </div>
@@ -97,7 +97,7 @@ python scripts/oxs.py run "/path/to/dataset" \
       </section>
       <section class="results" data-for="preflight">
         <h2><span class="idx">02</span><span data-i18n="v.report">Read the local report</span></h2>
-        <p data-i18n="v.overview">Format PASS means the sample passed the supported local checks. Submission eligibility is shown separately.</p>
+        <p data-i18n="v.overview">The report separates training data, optional scene assets and submission eligibility. For training files alone, use preflight --training-only.</p>
         <div class="file"><svg viewBox="0 0 32 36" aria-hidden="true"><path d="M6 2h13l8 8v23H6zM19 2v9h8M11 22l4 4 7-8"/></svg><div><code>local/report.html</code><p data-i18n="v.html">Open the agent’s link to review format, duration and fixes offline.</p></div></div>
         <div class="file"><svg viewBox="0 0 32 36" aria-hidden="true"><path d="M6 2h13l8 8v23H6zM19 2v9h8M11 22l4 4 7-8"/></svg><div><code>local/report.json</code><p data-i18n="v.inspect">See rule IDs, locations, video timing, tactile samples and Level 2 checks.</p></div></div>
         <div class="file"><svg viewBox="0 0 32 36" aria-hidden="true"><path d="M6 2h13l8 8v23H6zM19 2v9h8M11 22l4 4 7-8"/></svg><div><code>local/manifest.json</code><p data-i18n="v.keep">Keep the snapshot manifest with the report.</p></div></div>
@@ -191,7 +191,7 @@ to_timestamp    10.2</code></pre>
         <a class="btn btn-gold" href="format.html" data-i18n="s.full">Read the full standard and every check</a>
         <a class="guide" href="assets/precheck/oxs-example.zip" download data-i18n="s.example">Download the example</a>
       </div>
-      <div class="notice"><strong data-i18n="s.not">No token yet for some data</strong><p data-i18n="s.nott">The check cannot yet finish for depth, point clouds, segmentation, separate Zarr streams, or datasets with locomotion or navigation. It then says REVIEW. Write to the organising team before you upload.</p></div>
+      <div class="notice"><strong data-i18n="s.not">No token yet for some data</strong><p data-i18n="s.nott">Segmentation masks and datasets with locomotion or navigation cannot be checked to the end yet. Depth, point clouds and separate Zarr streams can, in the layout of the full standard. If the result is REVIEW, write to the organising team before you upload.</p></div>
     </section>
     <details class="key-help">
       <summary data-i18n="v.first">The check did not pass?</summary>
@@ -205,9 +205,9 @@ python oxs_compare.py path/to/result/local/manifest.json OWNER/NAME</code></pre>
     </details>
     <details class="key-help">
       <summary data-i18n="v.key">What is the key for?</summary>
-      <p data-i18n="v.keyt">The Skill signs the token with a key that it makes on first use. Keep it on your device and never share private.pem. You need not register public.pem with us, even though the guide inside the package says so.</p>
+      <p data-i18n="v.keyt">The Skill signs the token with a key that it makes on first use. When you submit, paste public.pem, so that the site can verify the signature. You need not register it beforehand, even though the guide inside the package says so. Keep private.pem on your device and never share it.</p>
     </details>
-    <footer><span>Open X-Simulation</span><span>OXS-DVC 1.2.1 · V1</span></footer>
+    <footer><span>Open X-Simulation</span><span>OXS-DVC 1.3.0 · V1</span></footer>
   </div>
 </main>
 <script src="assets/auth.js?v=20261231b"></script>

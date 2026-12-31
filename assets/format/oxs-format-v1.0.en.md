@@ -10,7 +10,7 @@ OXS-Format v1.0 has three levels, each including the one before: Level 0 ⊂ Lev
 | :--- | :--- | :--- | :--- |
 | **Level 0: metadata only** *(reserved)*<br>(`closed_metadata_only`) | Reserved for a few closed datasets that are only listed; not worked out further | `meta/dataset_card.json`<br>`meta/episode_metadata.json`<br>`meta/tasks.parquet` (or `.jsonl`) | — |
 | **Level 1: core episodes** *(default)*<br>(`core_compliant`) | The **minimum for every dataset** in OXS | Everything in Level 0 and<br>`meta/episodes/` (episode index)<br>`data/` (sharded Parquet: observations and actions)<br>`videos/` (sharded MP4, if there are images) | — |
-| **Level 2: full simulation**<br>(`full_sim_compliant`) | Datasets for replay in other engines, tactile or multimodal pre-training, real-to-sim-to-real (R2S2R) and detailed evaluation | Everything in Level 1 and at least one extension from the right | Touch and force (`tactile_spec`), privileged simulation state (`observation.privileged.*`), lineage (`lineage`), annotations (`annotations/`), external assets for replay and R2S2R (`meta/assets/`) |
+| **Level 2: full simulation**<br>(`full_sim_compliant`) | Datasets for replay in other engines, tactile or multimodal pre-training, real-to-sim-to-real (R2S2R) and detailed evaluation | Everything in Level 1 and at least one extension from the right | Touch and force (`tactile_spec`), privileged simulation state (`observation.privileged.*`), lineage (`lineage`), annotations (`annotations/`), assets for replay and R2S2R (`extensions/assets/`) |
 
 > **Terms**
 >
@@ -35,9 +35,7 @@ dataset_root/
 │   │   ├── subtasks.parquet          # subtasks with first and last frame
 │   │   ├── visual_prompts.parquet    # 2D/3D boxes, interaction points, projected paths
 │   │   └── dialogues.parquet         # dialogues and reasoning
-│   └── assets/                       # [L2 optional] links to external assets, never the assets themselves
-│       ├── asset_manifest.json       # URIs and hashes of robot (URDF/USD), scene, 3DGS/mesh
-│       └── sim_physics_params.json   # [R2S2R optional] identified friction, mass, PD gains, delay
+│   └── tactile_refs/                 # [L2 optional] reference images and taxel layouts of tactile sensors
 ├── data/
 │   └── chunk-000/
 │       ├── file-000.parquet          # [L1 required] states and actions of many episodes (L2: privileged state, touch)
@@ -50,7 +48,26 @@ dataset_root/
     └── observation.pointcloud.scene/
         └── chunk-000/
             └── file-000.zarr
+└── extensions/                       # [L2 optional] only to rebuild the scene; training never reads it
+    └── assets/
+        ├── asset_manifest.json       # robot (URDF/USD), scene, 3DGS/mesh: local path or URI, and hash
+        └── sim_physics_params.json   # [R2S2R optional] identified friction, mass, PD gains, delay
 ```
+
+**Training needs only `meta/`, `data/`, `videos/` and `arrays/`.** Keep copies of the original recordings, episodes or videos out of the dataset; the check refuses them in `extensions/`. The older place `meta/assets/` is still read, but move it when you export again.
+
+### asset_manifest.json {#assets}
+
+A list `assets` with at least one entry. Paths start at the root of the dataset and stay inside `extensions/`.
+
+| Field | Required | Meaning |
+| :--- | :--- | :--- |
+| `asset_id` | yes | Unique within the file |
+| `path` or `uri` | exactly one | A file in `extensions/`, or an external address (not opened by the check) |
+| `kind`, `version`, `license` | no | Text. With `kind: "scene"` for several scenes, every episode names its own in `sim_repro.scene_id` |
+| `sha256` | no | Compared with the local file |
+
+An episode uses the list in `sim_repro.asset_manifest`, or else `extensions/assets/asset_manifest.json`. Models without a list are allowed, but do not count for Level 2.
 
 ### Where each modality goes
 
@@ -294,21 +311,35 @@ If touch or force is sampled faster (say 500 Hz) than control and video (say 30 
 1. **`parquet_downsampled`**: aggregate or take the nearest sample for each frame and store it in Parquet.
 2. **`zarr_high_freq`**: keep the original stream in `arrays/.../file-*.zarr`, with nanosecond timestamps that can be aligned with the main clock.
 
+### Zarr the check can read {#zarr}
+
+Zarr v2 or v3, regular chunks compressed with Blosc, no filters. A chunk may only divide the first axis.
+
+| Data | Folder | Arrays in each `chunk-000/file-000.zarr` |
+| :--- | :--- | :--- |
+| **Fast touch and force** | `arrays/observation.tactile.{sensor_id}/` | `values`; `timestamp_ns` (64-bit integers, rising within an episode); `episode_index` if there is more than one episode |
+| **Depth** | `arrays/observation.depth.{camera_id}/` | `values`; `episode_index`; `frame_index`, one per row in `data/` |
+| **Point clouds** | `arrays/observation.pointcloud.{camera_id}/` | As for depth; the last axis starts with x, y, z |
+
+Depth may also be a 16-bit grey video in `videos/observation.depth.{camera_id}/` (MP4, MKV or AVI). Fast streams need `sampling_hz`. Another layout gives REVIEW.
+
 ## Complete templates {#templates}
 
-Copy and adapt them. Template C has depth images and separate Zarr streams; for these there is no token yet, see [data the check cannot finish](#limits).
+Copy and adapt them. Template C has depth images and separate Zarr streams; see [Zarr the check can read](#zarr).
 
 {{templates}}
 
 ## How the check decides {#check}
 
-The OXS Verifier V1 (DVC 1.2.1) runs on your computer and does not use the network. A problem has one of three degrees, and **any of them means no token**.
+The OXS Verifier V1 (DVC 1.3.0) runs on your computer and does not use the network. A problem has one of three degrees, and **any of them means no token**.
 
 | Degree | Meaning | Result |
 | :--- | :--- | :--- |
 | `ERROR` | Against the standard | FAIL |
 | `WARN` | Possibly wrong, please confirm | REVIEW |
 | `GAP` | The tool cannot tell | REVIEW |
+
+**Two parts**: the report lists the training data and the scene assets in `extensions/` separately. `preflight --training-only` looks at the training data alone; a token always needs the whole folder.
 
 **Duration**: the time from the first to the last frame of each episode, all added up. At least 7,200 seconds, without rounding. More cameras or sensors do not add time. The duration on the dataset card must also be at least 2 hours.
 
@@ -320,8 +351,8 @@ The OXS Verifier V1 (DVC 1.2.1) runs on your computer and does not use the netwo
 
 The standard allows the following, but this version of the check answers REVIEW and makes no token. Write to the organising team before you upload.
 
-- `modalities_present` with `depth`, `pointcloud` or `segmentation`
-- touch or force stored separately with `zarr_high_freq`
+- `modalities_present` with `segmentation`
+- depth, point clouds or fast touch in another layout than [the one it can read](#zarr)
 - `domain_categories` with `locomotion` or `navigation`, or with neither `manipulation` nor `locomanipulation`
 - video at another rate than the rows in `data/`
 
@@ -345,6 +376,7 @@ The report uses these numbers. Cases marked W are a WARN, those marked G a GAP; 
 | MD05 | Every author has `name`, `email` and `openreview_id`; every physics engine and renderer has `name` and `version` |
 | MD06 | Domains, embodiments, sources and modalities are not empty and use allowed values only |
 | MD07 | Episodes and frames are whole numbers; `success_rate` is between 0 and 1; the duration is not negative |
+| MD08 | Your own fields in `extensions` of the card do not have the name of a standard field |
 | MG01 | W: the old field `verification.success_source` is used; rename it to `verification.source_success` |
 
 ### Robot and control mapping
@@ -377,6 +409,7 @@ The report uses these numbers. Cases marked W are a WARN, those marked G a GAP; 
 | FR05 | Every vector has `dim` values |
 | FR06 | No NaN, infinite or missing values |
 | FR07 | `next.done` and `next.is_success_step` are booleans, `next.reward_source` is a number |
+| FR08 | W: Parquet in `data/` is compressed with something other than Snappy or ZSTD |
 | ST01 | Episodes and frames on the card are those in the data |
 | ST02 | W: declared modalities and content disagree, such as videos without `rgb` |
 
@@ -389,16 +422,17 @@ The report uses these numbers. Cases marked W are a WARN, those marked G a GAP; 
 | CA03 | With depth images there is a positive `depth_scale` |
 | CA04 | Every camera has exactly one video folder, `videos/observation.images.{camera_id}/`. G: an optical tactile sensor has none |
 | CA05 | Each MP4 has one video track in H.264, H.265 or AV1 (optical tactile: H.264 only), every frame decodes, and the resolution is as declared. W: the frame rate is off by more than 1% |
-| CA06 | Each episode's start and end in the MP4 are right, video frames and data rows match one to one, and no frame is left over. G: start and end are missing, video and data have different rates, or there are depth images, point clouds or segmentation |
+| CA06 | Each episode's start and end in the MP4 are right, video frames and data rows match one to one, and no frame is left over. Depth and point clouds have one sample per row. G: start and end are missing, video and data have different rates, depth or point clouds have an unknown layout, or there is segmentation |
 
 ### Touch and force
 
 | Rule | What is checked |
 | :--- | :--- |
 | TC01 | `type`, `sensor_model_id` and `mount_part` are right |
-| TC02 | The fields each type needs are there. W: an unusual shape, or a file that does not exist |
+| TC02 | The fields each type needs are there. W: an unusual shape |
 | TC03 | Sampling rate and storage mode are valid; a sensor faster than the control rate has a `storage_mode`. G: the control rate is unknown |
-| TC04 | `observation.tactile.{sensor_id}` has one sample per frame in the declared shape. G: there is no such column, or Zarr is used |
+| TC04 | `observation.tactile.{sensor_id}` has one sample per frame in the declared shape, as a fixed-size list of float32. Zarr streams have rising nanosecond times and cover every episode. G: there is no such column, or the Zarr layout is unknown |
+| TC05 | `reference_image` and `taxel_layout` are files under `meta/` that exist and are not empty |
 
 ### Level 2 extensions
 
@@ -407,9 +441,15 @@ The report uses these numbers. Cases marked W are a WARN, those marked G a GAP; 
 | LX01 | Episodes with the same `pair_group_id` are in the same `split` |
 | LX02 | `variant_type` has an allowed value; parent episodes exist and do not form a circle |
 | LX03 | Object `pose` has 7 numbers and `vel` 6; contact labels have `body_a`, `body_b` and a `force_norm` that is not negative. G: other privileged columns |
-| LX04 | The asset list is not empty, its episodes and local files exist, its URIs are well formed; no USD, URDF, OBJ or similar files are included |
+| LX04 | The asset list an episode names exists and can be read; the physics parameters are not empty; older lists in `meta/assets/` are consistent |
 | LX05 | Episodes, frames, cameras and objects in annotations exist, labels are not empty. W: `end_frame` equals the length of the episode. G: an unknown kind of annotation |
-| LX06 | `level_2` comes with at least one extension |
+| LX06 | `level_2` comes with at least one extension, or a usable asset list |
+| EX01 | `extensions/` holds no episodes or videos (Parquet, MP4, Zarr); models are in `extensions/assets/`, not `meta/assets/` |
+| AS01 | Asset paths start at the root and stay inside `extensions/`; `sim_repro` fields do not contradict each other |
+| AS02 | `assets` is not empty; every entry has a unique `asset_id` and exactly one of `path` and `uri` |
+| AS03 | Local assets exist; URIs are well formed |
+| AS04 | `sha256` has 64 digits and fits the local file |
+| AS05 | With several scenes, `scene_id` of every episode names one of them |
 
 ### Duration and domain
 

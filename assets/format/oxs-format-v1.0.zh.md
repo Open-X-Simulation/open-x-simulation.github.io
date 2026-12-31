@@ -10,7 +10,7 @@
 | :--- | :--- | :--- | :--- |
 | **Level 0：仅元数据索引** *(暂保留占位)*<br>(`closed_metadata_only`) | 暂保留，不做进一步细化设计；仅用于未来极少数纯闭源索引场景 | `meta/dataset_card.json`<br>`meta/episode_metadata.json`<br>`meta/tasks.parquet`（或 `.jsonl`） | — |
 | **Level 1：核心轨迹合规** *(默认基准)*<br>(`core_compliant`) | 所有参与 OXS 平台数据集的**默认最低入库标准** | Level 0 全部文件 +<br>`meta/episodes/`（基础轨迹索引）<br>`data/`（分片 Parquet：仅常规观测与动作）<br>`videos/`（若含视觉模态，分片 MP4） | — |
-| **Level 2：高阶仿真合规**<br>(`full_sim_compliant`) | 支持跨引擎重放、触觉/多模态预训练、R2S2R 与细粒度评测的数据集 | Level 1 全部文件 + 至少包含右侧任意 1 项标准扩展模块 | 触觉与力觉 (`tactile_spec`)、仿真特权信息 (`observation.privileged.*`)、轨迹谱系 (`lineage`)、细粒度标注 (`annotations/`)、复现与 R2S2R 外部资产清单 (`meta/assets/`) |
+| **Level 2：高阶仿真合规**<br>(`full_sim_compliant`) | 支持跨引擎重放、触觉/多模态预训练、R2S2R 与细粒度评测的数据集 | Level 1 全部文件 + 至少包含右侧任意 1 项标准扩展模块 | 触觉与力觉 (`tactile_spec`)、仿真特权信息 (`observation.privileged.*`)、轨迹谱系 (`lineage`)、细粒度标注 (`annotations/`)、复现与 R2S2R 资产清单 (`extensions/assets/`) |
 
 > **核心概念速览**：
 > * **轨迹谱系 (`lineage`)**：记录“哪几条轨迹是亲戚关系”（如同一条动作换背景重渲染、反事实指令对照、成功 vs 失败纠偏），用于防止训练/测试切分时发生数据泄露。**属于 L2 可选**。
@@ -35,9 +35,7 @@ dataset_root/
 │   │   ├── subtasks.parquet          # 子任务起止帧与标签
 │   │   ├── visual_prompts.parquet    # 2D/3D BBox、操作点、轨迹投影
 │   │   └── dialogues.parquet         # 多轮对话 / CoT / RUA 推理链
-│   └── assets/                       # [L2 可选] 仅存储外部稳定 URI / 外部平台接口清单，不直接存储源资产文件
-│       ├── asset_manifest.json       # 机器人 URDF/USD、场景、3DGS/Mesh 等外部 URI、接口与校验哈希
-│       └── sim_physics_params.json   # [R2S2R 可选] SysID 物理辨识参数（摩擦/质量/PD增益/延迟）
+│   └── tactile_refs/                 # [L2 可选] 触觉传感器的参考图和触点布局
 ├── data/
 │   └── chunk-000/
 │       ├── file-000.parquet          # [L1 必选] 多轨迹合并分片：时间对齐的状态、动作（L2 可含特权信息与低维触觉）
@@ -50,7 +48,26 @@ dataset_root/
     └── observation.pointcloud.scene/
         └── chunk-000/
             └── file-000.zarr
+└── extensions/                       # [L2 可选] 只用于复现场景，训练时不读取
+    └── assets/
+        ├── asset_manifest.json       # 机器人 URDF/USD、场景、3DGS/Mesh 的本地路径或外部 URI，以及校验哈希
+        └── sim_physics_params.json   # [R2S2R 可选] 辨识后的摩擦、质量、PD 增益、延迟
 ```
+
+**训练只需要 `meta/`、`data/`、`videos/` 和 `arrays/`。** 原始录制、轨迹或视频的备份不要放进数据集，放在 `extensions/` 里会被检查拒绝。旧位置 `meta/assets/` 仍能读取，下次导出时请移过去。
+
+### asset_manifest.json {#assets}
+
+里面是一个 `assets` 列表，至少一项。路径从数据集根目录写起，并且都在 `extensions/` 之内。
+
+| 字段 | 是否必填 | 说明 |
+| :--- | :--- | :--- |
+| `asset_id` | 是 | 在文件内唯一 |
+| `path` 或 `uri` | 二选一 | `extensions/` 里的文件，或外部地址（检查时不会访问） |
+| `kind`、`version`、`license` | 否 | 文本。用 `kind: "scene"` 列出多个场景时，每条轨迹要在 `sim_repro.scene_id` 里写明用哪个 |
+| `sha256` | 否 | 会与本地文件核对 |
+
+轨迹使用 `sim_repro.asset_manifest` 指定的清单，没有指定时用 `extensions/assets/asset_manifest.json`。只放模型、不写清单也可以，但不算 Level 2 的扩展。
 
 ### 多模态存储选型表
 
@@ -293,21 +310,35 @@ next.is_success_step                              # bool
 1. **同步降采样嵌入 (`parquet_downsampled`)**：在主控步长内窗口聚合或取最近邻存入 Parquet。
 2. **高频独立流 (`zarr_high_freq`)**：原始高频流存入 `arrays/.../file-*.zarr`，保留独立纳秒时间戳与主时钟对齐。
 
+### 检查工具能读取的 Zarr {#zarr}
+
+Zarr v2 或 v3，规则分块，Blosc 压缩，不加 filter。只能沿第一个维度分块。
+
+| 数据 | 文件夹 | 每个 `chunk-000/file-000.zarr` 里的数组 |
+| :--- | :--- | :--- |
+| **高频触觉和力觉** | `arrays/observation.tactile.{sensor_id}/` | `values`；`timestamp_ns`（64 位整数，在轨迹内递增）；多于一条轨迹时还要有 `episode_index` |
+| **深度图** | `arrays/observation.depth.{camera_id}/` | `values`；`episode_index`；`frame_index`，与 `data/` 的行一一对应 |
+| **点云** | `arrays/observation.pointcloud.{camera_id}/` | 同深度图；最后一维前三个是 x、y、z |
+
+深度图也可以存成 16 位灰度视频，放在 `videos/observation.depth.{camera_id}/`（MP4、MKV 或 AVI）。高频流要写 `sampling_hz`。其他结构会得到 REVIEW。
+
 ## 完整模板 {#templates}
 
-可以直接复制修改。模板 C 含深度图和独立 Zarr 流，这两类数据目前拿不到 token，见[暂时无法完成检查的数据](#limits)。
+可以直接复制修改。模板 C 含深度图和独立 Zarr 流，存放方式见[检查工具能读取的 Zarr](#zarr)。
 
 {{templates}}
 
 ## 提交前检查怎么判定 {#check}
 
-检查由 OXS Verifier V1（DVC 1.2.1）在你的电脑上完成，不联网。每个问题有三种程度，**只要出现任何一个，就不会生成 token**。
+检查由 OXS Verifier V1（DVC 1.3.0）在你的电脑上完成，不联网。每个问题有三种程度，**只要出现任何一个，就不会生成 token**。
 
 | 程度 | 含义 | 结果 |
 | :--- | :--- | :--- |
 | `ERROR` | 不符合标准 | FAIL |
 | `WARN` | 可能有问题，需要确认 | REVIEW |
 | `GAP` | 工具无法判断 | REVIEW |
+
+**分成两部分**：报告分别列出训练数据和 `extensions/` 里的复现资产。`preflight --training-only` 只检查训练数据；拿 token 必须检查完整文件夹。
 
 **时长**：每条轨迹取最后一帧与第一帧的时间差，全部相加，至少 7,200 秒，不四舍五入。多个相机或传感器不重复计时。数据集卡片里声明的时长也要达到 2 小时。
 
@@ -319,8 +350,8 @@ next.is_success_step                              # bool
 
 下面这些情况标准允许，但当前版本的检查会给出 REVIEW，拿不到 token。请在上传前联系组织团队。
 
-- `modalities_present` 含 `depth`、`pointcloud` 或 `segmentation`
-- 触觉或力觉用 `zarr_high_freq` 独立存储
+- `modalities_present` 含 `segmentation`
+- 深度图、点云或高频触觉没有按[能读取的结构](#zarr)存放
 - `domain_categories` 含 `locomotion` 或 `navigation`，或者既没有 `manipulation` 也没有 `locomanipulation`
 - 视频帧率与 `data/` 的记录频率不同
 
@@ -344,6 +375,7 @@ next.is_success_step                              # bool
 | MD05 | 每位作者有 `name`、`email`、`openreview_id`；每个物理引擎和渲染引擎有 `name`、`version` |
 | MD06 | 领域、本体类型、生成方式、模态都不为空，且只用允许的值 |
 | MD07 | 轨迹数和帧数是整数；`success_rate` 在 0 到 1 之间；时长是非负数 |
+| MD08 | 数据集卡 `extensions` 里的自定义字段不与标准字段重名 |
 | MG01 | W：用了旧字段 `verification.success_source`，应改为 `verification.source_success` |
 
 ### 机器人与控制映射
@@ -376,6 +408,7 @@ next.is_success_step                              # bool
 | FR05 | 每行向量的长度等于 `dim` |
 | FR06 | 没有 NaN、无穷或空值 |
 | FR07 | `next.done`、`next.is_success_step` 是布尔值，`next.reward_source` 是数字 |
+| FR08 | W：`data/` 的 Parquet 使用了 Snappy、ZSTD 以外的压缩 |
 | ST01 | 卡片里的轨迹数和帧数与实际相同 |
 | ST02 | W：声明的模态与实际内容不一致，例如有视频但没写 `rgb` |
 
@@ -388,16 +421,17 @@ next.is_success_step                              # bool
 | CA03 | 有深度图时填写了正的 `depth_scale` |
 | CA04 | 每台相机恰好对应一个视频文件夹 `videos/observation.images.{camera_id}/`。视触觉缺少视频时为 G |
 | CA05 | MP4 只有一条视频轨，编码是 H.264、H.265 或 AV1（视触觉只能用 H.264），每帧都能解码，分辨率与声明一致。W：帧率与声明相差超过 1% |
-| CA06 | 每条轨迹在 MP4 里的起止时间正确，视频帧与数据行一一对应，没有多余的帧。G：缺少起止时间、视频与数据频率不同，或含深度图、点云、分割 |
+| CA06 | 每条轨迹在 MP4 里的起止时间正确，视频帧与数据行一一对应，没有多余的帧；深度图和点云每行数据一个样本。G：缺少起止时间、视频与数据频率不同、深度图或点云的结构无法识别，或含分割 |
 
 ### 触觉与力觉
 
 | 编号 | 检查什么 |
 | :--- | :--- |
 | TC01 | `type`、`sensor_model_id`、`mount_part` 正确 |
-| TC02 | 各类型的必填字段齐全。W：形状不常见，或引用的文件不存在 |
+| TC02 | 各类型的必填字段齐全。W：形状不常见 |
 | TC03 | 采样率和存储方式正确；采样率高于控制频率时要写 `storage_mode`。G：无法得知控制频率 |
-| TC04 | `observation.tactile.{sensor_id}` 每帧一个样本，形状与声明一致。G：找不到这一列，或使用 Zarr |
+| TC04 | `observation.tactile.{sensor_id}` 每帧一个样本，形状与声明一致，类型是定长的 float32 列表。Zarr 流的纳秒时间递增，并覆盖每条轨迹。G：找不到这一列，或 Zarr 结构无法识别 |
+| TC05 | `reference_image` 和 `taxel_layout` 是 `meta/` 下存在且不为空的文件 |
 
 ### Level 2 扩展
 
@@ -406,9 +440,15 @@ next.is_success_step                              # bool
 | LX01 | 同一 `pair_group_id` 的轨迹在同一个 `split` |
 | LX02 | `variant_type` 是允许的值；父轨迹存在且不成环 |
 | LX03 | 物体 `pose` 是 7 个数，`vel` 是 6 个数；接触标签有 `body_a`、`body_b` 和非负的 `force_norm`。G：其他特权列 |
-| LX04 | 资产清单不为空，引用的轨迹和本地文件存在，URI 格式正确；不直接放入 USD、URDF、OBJ 等资产文件 |
+| LX04 | 轨迹引用的资产清单存在且能读取；物理参数不为空；`meta/assets/` 里的旧清单前后一致 |
 | LX05 | 标注的轨迹、帧、相机和物体都存在，标签不为空。W：`end_frame` 等于轨迹长度。G：无法识别的标注格式 |
-| LX06 | 声明 `level_2` 时至少有一种扩展数据 |
+| LX06 | 声明 `level_2` 时至少有一种扩展数据，或一份可用的资产清单 |
+| EX01 | `extensions/` 里没有轨迹或视频（Parquet、MP4、Zarr）；模型放在 `extensions/assets/`，不放在 `meta/assets/` |
+| AS01 | 资产路径从根目录写起，并在 `extensions/` 之内；`sim_repro` 的字段不互相矛盾 |
+| AS02 | `assets` 不为空；每项有唯一的 `asset_id`，`path` 和 `uri` 恰好写一个 |
+| AS03 | 本地资产存在；URI 格式正确 |
+| AS04 | `sha256` 是 64 位，并与本地文件一致 |
+| AS05 | 有多个场景时，每条轨迹的 `scene_id` 都对应其中一个 |
 
 ### 时长与领域
 

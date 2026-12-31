@@ -4,7 +4,7 @@ Contributors check their dataset, upload it to **their own** public repository o
 token of the check. A Cloudflare Worker next to the sign-in service, on the same database, compares the two. No file and no
 ModelScope credential passes through it.
 
-- `../../precheck.html`, `../../assets/precheck/`: the check. `oxs-validate-supplier-v1.zip` is the OXS Verifier V1 (DVC 1.2.1)
+- `../../precheck.html`, `../../assets/precheck/`: the check. `oxs-validate-supplier-v1.zip` is the OXS Verifier V1 (DVC 1.3.0)
   exactly as its authors supplied it; `oxs_compare.py` lists what differs on ModelScope; `oxs-example.zip` is made by `test/sample.py`
 - `../../format.html`: the full standard and every rule, made by `../format/build.py` from `../../assets/format/*.md`
 - `../../upload.html`, `../../assets/upload.js`, `upload.css`, `text-upload.js`: the data page
@@ -23,8 +23,10 @@ the known ones are in `CHECKERS` in `src/worker.js`), the result, `exp` (seven d
 - `nonce` is the submission's code, shown on the data page: the first 48 digits of SHA-256(`oxs-submission:<number>`). It ties
   the token to one submission and is no secret.
 
-It is made on the contributor's machine with a key of their own, so it does **not** prove that the check passed, and nobody
-registers keys. The service relies on what it reads itself, and `publish.py` runs the verifier again before it accepts a dataset.
+It is signed on the contributor's machine with a key of their own (Ed25519). They hand in `public.pem` with it; the service
+compares its fingerprint with `kid`, verifies the signature and keeps the key with the submission. Nobody registers keys, unlike
+in the suppliers' own integration notes, because somebody would have to approve each one. The signature shows that the token is
+whole and who holds the key; it does **not** prove that the check passed. So the service relies on what it reads itself, and `publish.py` runs the verifier again before it accepts a dataset.
 
 A new release of the verifier: replace the zip and its `.sha256`, the checksum and version in `precheck.html`, add the release to
 `CHECKERS`, and update the rules in `assets/format/*.md`.
