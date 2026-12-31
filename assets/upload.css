@@ -26,3 +26,36 @@
 .upload .invited legend { margin-bottom: 8px; padding: 0; color: var(--gold); font: 600 11.5px/1.4 var(--mono); letter-spacing: .14em; text-transform: uppercase; }
 .upload .invited label { display: flex; align-items: center; gap: 8px; cursor: pointer; font: 14px/1.5 var(--mono); }
 .upload .invited input { width: 16px; height: 16px; margin: 0; padding: 0; accent-color: var(--gold); }
+/* the five steps in pictures, above the submissions */
+.upload .guide-steps { margin: 26px 0 30px; padding: 22px 24px; border: 1px solid var(--line); border-radius: 14px; }
+.upload .guide-steps summary { cursor: pointer; }
+.upload .guide-steps h2 { display: inline; margin: 0 0 0 6px; font-size: 1.2rem; }
+.upload .guide-steps h2::before, .upload .guide-steps h2::after { content: none; }
+.upload .guide-steps ol { margin: 20px 0 0; padding: 0; list-style: none; }
+.upload .guide-steps li { display: grid; grid-template-columns: 32px minmax(0, 1fr) minmax(0, 1fr); gap: 0 18px; padding: 24px 0; border-top: 1px solid var(--line); }
+.upload .guide-steps li:last-child { padding-bottom: 4px; }
+.upload .g-n { width: 32px; height: 32px; border: 1px solid var(--gold); border-radius: 50%; display: grid; place-items: center; color: var(--gold); font: 600 14px/1 var(--mono); }
+.upload .g-text h3 { margin: 3px 0 0; font-size: 1.05rem; line-height: 1.45; }
+.upload .g-text p { margin: 8px 0 0; font-size: 15px; line-height: 1.65; }
+.upload .g-text p.g-where { margin-top: 2px; color: var(--muted); font-size: 13.5px; }
+.upload .g-pic { min-width: 0; padding: 16px; border-radius: 10px; background: rgba(140, 170, 255, .07); font-size: 13.5px; line-height: 1.6; }
+.upload .g-pic > span { display: block; }
+.upload .g-label, .upload .g-then, .upload .g-line small { color: var(--muted); font-size: 12.5px; }
+.upload .g-label { margin: 10px 0 4px; }
+.upload .g-label:first-child { margin-top: 0; }
+.upload .g-then { margin: 8px 0; text-align: center; }
+.upload .g-then::before { content: "↓ "; }
+.upload .g-box { padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); overflow-wrap: anywhere; }
+.upload .g-box + .g-box { margin-top: 8px; }
+.upload .g-pic code { font: 12.5px/1.6 var(--mono); }
+.upload .g-file { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+.upload .g-file.in { padding-left: 22px; }
+.upload .g-file svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4; }
+.upload .g-pic mark { padding: 2px 6px; border: 1.5px solid var(--gold); border-radius: 5px; background: none; color: inherit; font-weight: 600; }
+.upload .g-pic > .g-names { display: flex; flex-wrap: wrap; gap: 4px 18px; font: 13px/1.6 var(--mono); }
+.upload .g-pic > .g-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; }
+@media (max-width: 720px) {
+  .upload .guide-steps { padding: 18px 16px; }
+  .upload .guide-steps li { grid-template-columns: 32px minmax(0, 1fr); gap: 0 14px; }
+  .upload .g-pic { grid-column: 1 / -1; margin-top: 16px; }
+}

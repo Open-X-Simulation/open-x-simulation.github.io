@@ -48,10 +48,6 @@
       case 'bad_token': return T('ul.e.bad_token', 'This is not a complete token. Copy the whole content of token.txt.');
       case 'bad_repo': return T('ul.e.bad_repo', 'Enter the address of a dataset on modelscope.cn, such as https://www.modelscope.cn/datasets/owner/name.');
       case 'not_invited': return T('ul.e.not_invited', 'Choose the OXS account you invited to your dataset.');
-      case 'bad_key': return T('ul.e.bad_key', 'This is not a public key. Copy the whole content of public.pem.');
-      case 'private_key': return T('ul.e.private_key', 'This is your private key. Do not share it. Paste public.pem instead.');
-      case 'other_key': return T('ul.e.other_key', 'This public key does not belong to the token. Use the public.pem next to the private.pem that signed it.');
-      case 'bad_signature': return T('ul.e.bad_signature', 'The signature does not fit: the token was changed after the check. Copy token.txt again, or run the check again.');
       case 'old_checker': return T('ul.e.old_checker', 'This token comes from another version of the Skill. Download the current one and run the check again.');
       case 'not_passed': return T('ul.e.not_passed', 'This token is not from a passed submission check. Correct what the report lists and run it again.');
       case 'expired': return T('ul.e.expired', 'This token is older than seven days. Run the check again; if the files are unchanged, only the token has to be uploaded again.');
@@ -100,12 +96,12 @@
     return way;
   }
   function handIn(eoi, sub) {
-    var draft = drafts[eoi.id] = drafts[eoi.id] || { repo: sub ? 'https://www.modelscope.cn/datasets/' + sub.repo : '', token: '', invited: sub ? sub.invited : '', key: ((sub ? [sub] : []).concat(data.submissions).filter(function (s) { return s.public_key; })[0] || {}).public_key || '' };
+    var draft = drafts[eoi.id] = drafts[eoi.id] || { repo: sub ? 'https://www.modelscope.cn/datasets/' + sub.repo : '', token: '', invited: sub ? sub.invited : '' };
     var way = step(T('ul.4', '4. Submit'), T('ul.3t', 'We compare the token with the files on ModelScope; they must match exactly. Keep the dataset public and unchanged while we review it.')), form = el('form', 'hand-in'), err = errLine();
-    function field(key, name, input, hint, note) {
+    function field(key, name, input, hint) {
       var l = el('label', 'field'); l.appendChild(el('span', null, name)); l.appendChild(input);
       input.name = key; input.value = draft[key]; input.placeholder = hint; input.spellcheck = false; input.autocomplete = 'off';
-      input.addEventListener('input', function () { draft[key] = input.value; }); if (note) l.appendChild(el('small', 'hint', note)); form.appendChild(l);
+      input.addEventListener('input', function () { draft[key] = input.value; }); form.appendChild(l);
     }
     field('repo', T('ul.repo', 'ModelScope address'), raw('input'), 'https://www.modelscope.cn/datasets/owner/name');
     var who = el('fieldset', 'field invited'); who.appendChild(el('legend', null, T('ul.invited', 'Account you invited')));
@@ -116,7 +112,6 @@
     });
     form.appendChild(who);
     var area = raw('textarea'); area.rows = 3; field('token', T('ul.token', 'Token'), area, 'eyJhbGciOi…');
-    var pem = raw('textarea'); pem.rows = 3; field('key', T('ul.key', 'Public key'), pem, '-----BEGIN PUBLIC KEY-----…', T('ul.keyt', 'The content of ~/.oxs-supplier-key/public.pem. We verify the signature of the token with it. Never paste private.pem.'));
     var acts = el('div', 'eoi-acts'), go = el('button', 'btn btn-gold', T('ul.send', 'Submit dataset'));
     go.type = 'submit'; acts.appendChild(go); form.noValidate = true; form.appendChild(err); form.appendChild(acts);
     form.addEventListener('submit', function (ev) {
@@ -124,12 +119,11 @@
       if (go.disabled) return;
       go.textContent = T('ul.sending', 'Comparing with ModelScope…');
       act(go, err, function () {
-        if (/PRIVATE KEY/.test(draft.key + draft.token)) {           // it must not leave this page
-          [area, pem].forEach(function (x) { if (/PRIVATE KEY/.test(x.value)) x.value = draft[x.name] = ''; });
-          go.textContent = T('ul.send', 'Submit dataset');
-          return Promise.reject(new Trouble('private_key'));
+        if (/PRIVATE KEY/.test(draft.token)) {                      // the wrong file: it must not leave this page
+          area.value = draft.token = ''; go.textContent = T('ul.send', 'Submit dataset');
+          return Promise.reject(new Trouble('bad_token'));
         }
-        return ask('/submissions', { method: 'POST', body: { eoi_id: eoi.id, repo: draft.repo, token: draft.token, public_key: draft.key, invited: draft.invited } })
+        return ask('/submissions', { method: 'POST', body: { eoi_id: eoi.id, repo: draft.repo, token: draft.token, invited: draft.invited } })
           .then(function () { delete drafts[eoi.id]; return refresh(); }, function (e) { go.textContent = T('ul.send', 'Submit dataset'); throw e; });
       });
     });
@@ -189,8 +183,20 @@
     if (href) { var acts = el('div', 'eoi-acts'); acts.style.marginTop = '18px'; acts.appendChild(link('btn btn-gold', label, href)); box.appendChild(acts); }
     return box;
   }
+  // the five steps in pictures: their text is in upload.html, the names and days come from the services
+  var guide = document.getElementById('guide');
+  try { guide.open = window.localStorage.getItem('oxs.guide') !== 'closed'; } catch (e) {}
+  guide.addEventListener('toggle', function () { try { window.localStorage.setItem('oxs.guide', guide.open ? 'open' : 'closed'); } catch (e) {} });
+  function drawGuide() {
+    var names = document.getElementById('guideNames'), review = stages.filter(function (s) { return s.key === 'verification'; })[0];
+    names.textContent = ''; data.invite.forEach(function (name) { names.appendChild(raw('span', null, name)); });
+    document.getElementById('guidePick').textContent = data.invite[0] || '';
+    document.getElementById('guideDates').textContent = review && review.opens && review.closes ? day(review.opens) + ' – ' + day(review.closes) : '';
+    guide.hidden = false;
+  }
   function draw() {
     if (!data) return;
+    drawGuide();
     body.textContent = '';
     row.hidden = !only || !eois.length;
     if (!row.hidden) window.OXS_STAGE_ROW(row, stages, true, { id: only, team: !!user.role, here: 'submission' });

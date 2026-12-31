@@ -60,8 +60,8 @@ const card = (id, change) => JSON.stringify({ schema_version: 'OXS-Format-v1.0',
 const digest = (files) => sha(JSON.stringify(Object.keys(files).filter((p) => p !== 'oxs_token.txt').sort().map((p) => [p, Buffer.byteLength(files[p]), sha(files[p])])));
 const code = (id) => sha('oxs-submission:' + id).slice(0, 48);
 const CHECKER = /'(OXS-DVC-[\d.]+)': '(\w{64})'/.exec(readFileSync(new URL('../src/worker.js', here), 'utf8'));
-const newKey = () => { const k = generateKeyPairSync('ed25519'); return { secret: k.privateKey, pem: k.publicKey.export({ type: 'spki', format: 'pem' }), kid: sha(k.publicKey.export({ type: 'spki', format: 'der' }).subarray(12)) }; };
-const KEY = newKey(), KEY2 = newKey();
+const newKey = () => { const k = generateKeyPairSync('ed25519'); return { secret: k.privateKey, kid: sha(k.publicKey.export({ type: 'spki', format: 'der' }).subarray(12)) }; };
+const KEY = newKey();
 const sign = (claims, key = KEY, head = {}) => {
   const body = [{ alg: 'EdDSA', typ: 'oxs-receipt+jws', kid: key.kid, ...head }, claims].map((v) => Buffer.from(JSON.stringify(v)).toString('base64url')).join('.');
   return body + '.' + signWith(null, Buffer.from(body), key.secret).toString('base64url');
@@ -74,7 +74,7 @@ function dataset(id, submission, extra = {}, change = {}) {
 }
 const ann = person('ann'), bob = person('bob'), boss = person('boss', 'admin');
 const a1 = eoi(ann, 'one'), a2 = eoi(ann, 'two'), b1 = eoi(bob, 'bob');
-const url = 'https://www.modelscope.cn/datasets/', send = (who, eoi_id, repo, token, e) => post('/submissions', who.session, { eoi_id, repo, token, invited: 'team-one', public_key: KEY.pem }, e);
+const url = 'https://www.modelscope.cn/datasets/', send = (who, eoi_id, repo, token, e) => post('/submissions', who.session, { eoi_id, repo, token, invited: 'team-one' }, e);
 const error = (r) => [r.status, r.body.error];
 
 console.log('handing in');
@@ -91,25 +91,11 @@ for (const [what, own] of [['README.md', { 'README.md': 'my own' }], ['.gitattri
 await send(ann, a1, 'ann/one', one.token);
 eq(hub.credentials, 0, 'ModelScope is asked without any credential');
 
-r = await post('/submissions', ann.session, { eoi_id: a1, repo: 'ann/one', token: one.token, invited: 'team-two', public_key: KEY.pem }); eq([r.status, r.body.invited], [200, 'team-two'], 'which account was invited is noted, and can change');
+r = await post('/submissions', ann.session, { eoi_id: a1, repo: 'ann/one', token: one.token, invited: 'team-two' }); eq([r.status, r.body.invited], [200, 'team-two'], 'which account was invited is noted, and can change');
 eq((await call('GET', '/submissions', ann.session)).body.invite, ['team-one', 'team-two'], 'the page is told whom to invite');
 
-console.log('the signature');
-{
-  const claims = JSON.parse(Buffer.from(one.token.split('.')[1], 'base64url')), [h, c, s] = one.token.split('.');
-  const with_ = (token, public_key) => post('/submissions', ann.session, { eoi_id: a1, repo: 'ann/one', token, invited: 'team-one', public_key });
-  eq((await with_(one.token, '\r\n' + KEY.pem.replace(/\n/g, '\r\n') + ' ')).body.public_key, KEY.pem, 'the key is kept, line ends do not matter');
-  for (const bad of [undefined, '', 'key', KEY.kid, KEY.pem.slice(0, 60), generateKeyPairSync('x25519').publicKey.export({ type: 'spki', format: 'pem' }), generateKeyPairSync('rsa', { modulusLength: 1024 }).publicKey.export({ type: 'spki', format: 'pem' })]) eq(error(await with_(one.token, bad)), [400, 'bad_key'], 'not a key: ' + String(bad).slice(0, 40));
-  eq(error(await with_(one.token, KEY.secret.export({ type: 'pkcs8', format: 'pem' }))), [400, 'private_key'], 'the private key');
-  eq(error(await with_(one.token, KEY2.pem)), [409, 'other_key'], "somebody else's key");
-  eq(error(await with_(sign(claims, KEY2, { kid: KEY.kid }), KEY.pem)), [409, 'bad_signature'], 'signed with another key');
-  eq(error(await with_([h, Buffer.from(JSON.stringify({ ...claims, exp: claims.exp + 1 })).toString('base64url'), s].join('.'), KEY.pem)), [409, 'bad_signature'], 'changed after signing');
-  eq(error(await with_([h, c, 'AAAA'].join('.'), KEY.pem)), [409, 'bad_signature'], 'half a signature');
-  for (const head of [{ alg: 'none' }, { typ: 'JWT' }]) eq(error(await with_(sign(claims, KEY, head), KEY.pem)), [400, 'bad_token'], JSON.stringify(head));
-}
-
 console.log('refusing');
-for (const invited of [undefined, '', 'someone', 'team-one team-two', ['team-one']]) eq(error(await post('/submissions', ann.session, { eoi_id: a1, repo: 'ann/one', token: one.token, invited, public_key: KEY.pem })), [400, 'not_invited'], 'nobody of the team invited: ' + JSON.stringify(invited));
+for (const invited of [undefined, '', 'someone', 'team-one team-two', ['team-one']]) eq(error(await post('/submissions', ann.session, { eoi_id: a1, repo: 'ann/one', token: one.token, invited })), [400, 'not_invited'], 'nobody of the team invited: ' + JSON.stringify(invited));
 eq(error(await send(ann, a1, 'ann/one', 'hello')), [400, 'bad_token'], 'not a token');
 for (const bad of [one.token.slice(0, 200), one.token.split('.').slice(0, 2).join('.'), sign([]), sign({ version: CHECKER[1] }), 'a.b.c']) eq(error(await send(ann, a1, 'ann/one', bad)), [400, 'bad_token'], 'half a token');
 for (const [change, wanted] of [[{ version: 'OXS-DVC-1.2.1' }, 'old_checker'], [{ version: 'constructor' }, 'old_checker'], [{ bundle_sha256: 'f'.repeat(64) }, 'old_checker'], [{ mode: 'preflight' }, 'not_passed'], [{ status: 'REVIEW' }, 'not_passed'], [{ eligibility: { status: 'ELIGIBLE', measured_seconds: 7199 } }, 'not_passed'], [{ eligibility: null }, 'not_passed'], [{ exp: 1 }, 'expired'], [{ nonce: null }, 'other_submission']]) eq(error(await send(ann, a1, 'ann/one', dataset('LabA/one', a1, {}, change).token)), [409, wanted], JSON.stringify(change));
@@ -175,7 +161,7 @@ if (spawnSync('uv', ['--version']).status === 0) {
   const token = readFileSync(join(tmp, 'out/token.txt'), 'utf8');
   const files = Object.fromEntries(readdirSync(set, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => { const p = join(f.parentPath, f.name); return [p.slice(set.length + 1), readFileSync(p)]; }));
   hub.push('ann/drawer', { 'README.md': 'made by ModelScope', '.gitattributes': 'x', ...files, 'oxs_token.txt': token });
-  r = await post('/submissions', ann.session, { eoi_id: c1, repo: 'ann/drawer', token, invited: 'team-one', public_key: readFileSync(join(tmp, 'key/public.pem'), 'utf8') }); eq([r.status, r.body.dataset_id, r.body.files], [200, 'ExampleLab/drawer', 8], 'its token is accepted here');
+  r = await post('/submissions', ann.session, { eoi_id: c1, repo: 'ann/drawer', token, invited: 'team-one' }); eq([r.status, r.body.dataset_id, r.body.files], [200, 'ExampleLab/drawer', 8], 'its token is accepted here');
   const compare = (repo) => new Promise((done) => execFile('python3', [file('../../../assets/precheck/oxs_compare.py'), join(tmp, 'out/local/manifest.json'), repo, '--site', hub.site], (e, out, err) => done({ status: e ? e.code : 0, out: out + err })));       // not spawnSync: the stand-in runs in this process
   run = await compare('ann/drawer'); eq([run.status, /same/.test(run.out)], [0, true], 'the comparison agrees  ' + run.out);
   const { 'meta/tasks.jsonl': gone, ...fewer } = files; hub.push('ann/drawer', { ...fewer, 'data/new': 'x', 'meta/dataset_card.json': '{}' });

@@ -23,10 +23,10 @@ the known ones are in `CHECKERS` in `src/worker.js`), the result, `exp` (seven d
 - `nonce` is the submission's code, shown on the data page: the first 48 digits of SHA-256(`oxs-submission:<number>`). It ties
   the token to one submission and is no secret.
 
-It is signed on the contributor's machine with a key of their own (Ed25519). They hand in `public.pem` with it; the service
-compares its fingerprint with `kid`, verifies the signature and keeps the key with the submission. Nobody registers keys, unlike
-in the suppliers' own integration notes, because somebody would have to approve each one. The signature shows that the token is
-whole and who holds the key; it does **not** prove that the check passed. So the service relies on what it reads itself, and `publish.py` runs the verifier again before it accepts a dataset.
+It is signed on the contributor's machine with a key of their own (Ed25519). The service does not ask for the public key and does
+not verify the signature: anybody can make a key and sign a made-up token, so it would prove nothing about the data. `kid` in
+the token is the SHA-256 of the public key, so a key can still be asked for and matched later. The service relies on what it
+reads itself, and `publish.py` runs the verifier again before it accepts a dataset.
 
 A new release of the verifier: replace the zip and its `.sha256`, the checksum and version in `precheck.html`, add the release to
 `CHECKERS`, and update the rules in `assets/format/*.md`.

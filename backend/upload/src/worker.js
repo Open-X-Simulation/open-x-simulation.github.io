@@ -2,10 +2,9 @@
    their own on ModelScope and hand in its address together with the token of the OXS Verifier (precheck.html,
    assets/precheck/oxs-validate-supplier-v1.zip). No file and no ModelScope credential ever passes through here.
 
-   The token is made and signed on the contributor's machine with a key of their own. They hand in the public half with it,
-   and the signature is verified here: the token is whole and was made with that key. Nobody registers keys, and it does
-   not prove that the check passed: whoever has a key can sign anything. What counts besides is that the token agrees with
-   what this service reads from the repository:
+   The token is made and signed on the contributor's machine with a key of their own. The signature is not verified: whoever
+   has a key can sign anything, so it would prove nothing about the data. What counts is that the token agrees with what
+   this service reads from the repository:
      - the repository holds the same token in oxs_token.txt, so whoever submits it can write to that repository;
      - the token carries the code of a submission (expression of interest) of the person who is signed in;
      - the SHA-256 ModelScope lists for the files add up to the fingerprint in the token.
@@ -13,7 +12,7 @@
 
      signed-in contributors (the site's session token)
        GET    /submissions               my datasets, and the codes my checks need (eoi_id: code)
-       POST   /submissions               { eoi_id, repo, token, public_key, invited }: hand one in, or again after a change.
+       POST   /submissions               { eoi_id, repo, token, invited }: hand one in, or again after a change.
                                          invited: which account of the team (INVITE) they made a collaborator of the
                                          repository. ModelScope does not show that to others, so it is taken as said
        DELETE /submissions/<id>          withdraw it, until it is accepted
@@ -102,24 +101,6 @@ function readToken(input, env) {
   if (t.exp * 1000 < Date.now()) throw new Refuse(409, 'expired');
   return { raw, dataset_id: t.dataset_id, digest: t.dataset_sha256, code: t.nonce, files: isObject(t.observed) ? Number(t.observed.files) || 0 : 0 };
 }
-// public.pem as `oxs.py keygen` writes it: an Ed25519 key, 12 fixed bytes and the 32 of the key.
-const bytesOf = (base64) => Uint8Array.from(atob(base64.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
-async function verifySignature(raw, pem) {
-  const text = typeof pem === 'string' ? pem.trim() : '';
-  if (/PRIVATE KEY/.test(text)) throw new Refuse(400, 'private_key');
-  const m = /^-----BEGIN PUBLIC KEY-----([A-Za-z0-9+/=\s]{40,200})-----END PUBLIC KEY-----$/.exec(text);
-  let der = null;
-  try { der = bytesOf(m[1].replace(/\s/g, '')); } catch (e) {}
-  if (!der || der.length !== 44 || hex(der.slice(0, 12)) !== '302a300506032b6570032100') throw new Refuse(400, 'bad_key');
-  const [head, claims, signature] = raw.split('.');
-  let h = null, sig = null;
-  try { h = JSON.parse(new TextDecoder().decode(bytesOf(head))); sig = bytesOf(signature); } catch (e) {}
-  if (!isObject(h) || h.alg !== 'EdDSA' || h.typ !== 'oxs-receipt+jws' || !sig) throw new Refuse(400, 'bad_token');
-  if (h.kid !== hex(await crypto.subtle.digest('SHA-256', der.slice(12)))) throw new Refuse(409, 'other_key');
-  const key = await crypto.subtle.importKey('raw', der.slice(12), { name: 'Ed25519' }, false, ['verify']);
-  if (!await crypto.subtle.verify({ name: 'Ed25519' }, key, sig, new TextEncoder().encode(head + '.' + claims))) throw new Refuse(409, 'bad_signature');
-  return '-----BEGIN PUBLIC KEY-----\n' + btoa(String.fromCharCode(...der)) + '\n-----END PUBLIC KEY-----\n';
-}
 function readRepo(text) {
   const m = /^(?:https?:\/\/(?:www\.)?modelscope\.cn\/datasets\/)?([A-Za-z0-9][\w.-]{0,95}\/[A-Za-z0-9][\w.-]{0,127})(?:[/?#].*)?$/.exec(typeof text === 'string' ? text.trim() : '');
   if (!m) throw new Refuse(400, 'bad_repo');
@@ -202,13 +183,12 @@ function checkCard(raw, token, env) {
 }
 
 // ── datasets ──
-const FIELDS = 'id, eoi_id, dataset_id, repo, revision, files, bytes, invited, public_key, state, created_at, updated_at';
+const FIELDS = 'id, eoi_id, dataset_id, repo, revision, files, bytes, invited, state, created_at, updated_at';
 
 async function submit(user, body, env) {
   whileOpen(env, user.role);
   const db = env.DB, token = readToken(body.token, env), repo = readRepo(body.repo);
   if (!Number.isInteger(body.eoi_id) || !await db.prepare('SELECT id FROM eois WHERE id = ? AND user_id = ?').bind(body.eoi_id, user.id).first()) throw new Refuse(404, 'not_found');
-  const key = await verifySignature(token.raw, body.public_key);
   if (!accounts(env).includes(body.invited)) throw new Refuse(400, 'not_invited');
   if (token.code !== await codeOf(body.eoi_id)) throw new Refuse(409, 'other_submission');
   const had = await db.prepare('SELECT state FROM submissions WHERE eoi_id = ?').bind(body.eoi_id).first();
@@ -233,10 +213,10 @@ async function submit(user, body, env) {
   let row;
   try {
     row = await db.prepare(
-      'INSERT INTO submissions (eoi_id, user_id, dataset_id, repo, revision, digest, files, bytes, token, card, created_at, updated_at, invited, public_key) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?11, ?12, ?13) ' +
+      'INSERT INTO submissions (eoi_id, user_id, dataset_id, repo, revision, digest, files, bytes, token, card, created_at, updated_at, invited) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?11, ?12) ' +
       'ON CONFLICT (eoi_id) DO UPDATE SET dataset_id = excluded.dataset_id, repo = excluded.repo, revision = excluded.revision, digest = excluded.digest, files = excluded.files, bytes = excluded.bytes, ' +
-      "invited = excluded.invited, public_key = excluded.public_key, token = excluded.token, card = excluded.card, updated_at = excluded.updated_at WHERE state = 'submitted' RETURNING " + FIELDS
-    ).bind(body.eoi_id, user.id, token.dataset_id, repo, revision, token.digest, set.length, bytes, token.raw, card, now, body.invited, key).first();
+      "invited = excluded.invited, token = excluded.token, card = excluded.card, updated_at = excluded.updated_at WHERE state = 'submitted' RETURNING " + FIELDS
+    ).bind(body.eoi_id, user.id, token.dataset_id, repo, revision, token.digest, set.length, bytes, token.raw, card, now, body.invited).first();
   } catch (e) {
     if (/UNIQUE/i.test(e.message)) throw new Refuse(409, 'taken');      // the ID, repository or files belong to another submission
     throw e;
