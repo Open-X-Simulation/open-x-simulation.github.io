@@ -4,6 +4,8 @@
      http://localhost:8789   the sign-in service (the real worker, an in-memory database)
      http://localhost:8790   the data submission service (the real worker too; ModelScope is a stand-in;
                              UPLOAD_PORT=8791 picks another port when 8790 is taken)
+     http://localhost:8792   the mail service (the real worker; Resend is a stand-in, nothing is emailed). Test help:
+                             POST /_arrive { from, subject, text } lets a letter come in
      http://localhost:8798   the site exactly as it is in the files (talks to whatever API in assets/auth.js names)
 
    GitHub and ModelScope are stand-ins: instead of their consent pages you get a plain page with a few choices.
@@ -15,6 +17,10 @@ import { fileURLToPath } from 'node:url';
 import worker from '../src/worker.js';
 import uploader from '../upload/src/worker.js';
 import { standIn } from '../upload/test/hub.mjs';
+import mailer from '../mail/src/worker.js';
+import gatekeeper from '../site/worker.js';
+import { standIn as postOffice, HOOK_SECRET } from '../mail/test/resend.mjs';
+import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 import { d1, freshDb, fakeFetch, makeEnv, people } from './run.mjs';
 
@@ -25,7 +31,8 @@ const fake = await standIn(), hub = process.env.REAL_MODELSCOPE ? { MODELSCOPE_S
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
                 '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.bin': 'application/octet-stream' };
 
-globalThis.fetch = ((real) => (url, init) => (String(url).startsWith(hub.MODELSCOPE_SITE) ? real(url, init) : fakeFetch(url, init)))(globalThis.fetch);
+const post = postOffice();
+globalThis.fetch = ((real) => (url, init) => (String(url).startsWith(post.url) ? post.fetch(url, init) : String(url).startsWith(hub.MODELSCOPE_SITE) ? real(url, init) : fakeFetch(url, init)))(globalThis.fetch);
 const db = freshDb();
 db.exec(readFileSync(new URL('../upload/schema.sql', import.meta.url), 'utf8'));
 const env = makeEnv(db, {
@@ -40,10 +47,33 @@ const env = makeEnv(db, {
 const uploadEnv = { ...hub, SITE_ORIGIN: SITE, TEAM_KEY: 'dev-team-key-0123456789', UPLOAD_OPENS: process.env.STAGE3_OPENS || '2027-01-01', UPLOAD_CLOSES: '2027-02-15', MIN_HOURS: '2', INVITE: 'zhiyiJ6666 GorisB matrix2018 gotobn8 zzyzzzz699 ChangUoA',
   DB: { prepare: env.DB.prepare, async batch(list) { db.exec('BEGIN'); try { const out = []; for (const s of list) out.push(await s.all()); db.exec('COMMIT'); return out; } catch (e) { db.exec('ROLLBACK'); throw e; } } } };
 
+const mailDb = new DatabaseSync(':memory:'), MAIL = 'http://localhost:8792';
+mailDb.exec(readFileSync(new URL('../mail/schema.sql', import.meta.url), 'utf8'));
+const AUTH = { fetch: (r) => worker.fetch(r, env) };
+const mailEnv = { RESEND: post.url, SITE_ORIGIN: SITE, SENDING: 'on', RESEND_API_KEY: 're_send', RESEND_READ_KEY: 're_read', RESEND_HOOK_SECRET: HOOK_SECRET, AUTH,
+  DB: { prepare: d1(mailDb).prepare, async batch(list) { const out = []; for (const s of list) out.push(await s.all()); return out; } } };
+async function mail(req, res) {
+  const parts = []; for await (const c of req) parts.push(c);
+  const body = Buffer.concat(parts); let init = { method: req.method, headers: req.headers, body: body.length ? body : undefined }, path = req.url;
+  if (path === '/_arrive') { const m = JSON.parse(body); init = post.arrive('in' + Date.now() + Math.random(), m.from, m.subject, m.text, m.more); path = '/hook'; }
+  if (path === '/_sent') { res.end(JSON.stringify(post.emails)); return; }
+  const r = await mailer.fetch(new Request(MAIL + path, init), mailEnv);
+  res.writeHead(r.status, Object.fromEntries(r.headers)).end(Buffer.from(await r.arrayBuffer()));
+}
+// the mail page goes through the site's own worker, which lets only the team in
+async function gated(req, res) {
+  const serve = async (r) => { const path = new URL(r.url).pathname; let b = await readFile(join(ROOT, path));
+    if (path === '/assets/mail.js') b = b.toString().replace(/var API = '[^']*';/, "var API = '" + MAIL + "';");
+    return new Response(b, { headers: { 'Content-Type': TYPES[extname(path)] } }); };
+  const r = await gatekeeper.fetch(new Request(SITE + req.url, { method: req.method, headers: req.headers }), { EARLY_UNTIL: '2020-01-01', AUTH, ASSETS: { fetch: serve } });
+  res.writeHead(r.status, Object.fromEntries(r.headers)).end(Buffer.from(await r.arrayBuffer()));
+}
+
 function site(connected) {
   return async (req, res) => {
     try {
       let path = decodeURIComponent(new URL(req.url, SITE).pathname);
+      if (connected && ['/mail.html', '/assets/mail.js', '/team'].includes(path)) { await gated(req, res); return; }
       if (path.endsWith('/')) path += 'index.html';
       const file = normalize(join(ROOT, path));
       if (!file.startsWith(ROOT) || file.includes(sep + 'backend' + sep) || file.includes(sep + '.git' + sep)) throw new Error('outside');
@@ -102,6 +132,7 @@ async function upload(req, res) {
 }
 
 http.createServer((req, res) => upload(req, res).catch((e) => { res.writeHead(500); res.end(String(e)); })).listen(UPLOAD_PORT, '127.0.0.1');
+http.createServer((req, res) => mail(req, res).catch((e) => { res.writeHead(500); res.end(String(e)); })).listen(8792, '127.0.0.1');
 http.createServer(site(true)).listen(8788, '127.0.0.1');
 http.createServer((req, res) => api(req, res).catch((e) => { res.writeHead(500); res.end(String(e)); })).listen(8789, '127.0.0.1');
 http.createServer(site(false)).listen(8798, '127.0.0.1');

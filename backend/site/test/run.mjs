@@ -21,4 +21,15 @@ const enter = (t, method = 'POST') => worker.fetch(new Request('https://open-x-s
 let r = await enter(admin); eq([r.status, r.headers.get('Set-Cookie').startsWith('oxs_early=' + admin + ';'), /HttpOnly; Secure/.test(r.headers.get('Set-Cookie'))], [204, true, true], 'the team gets the cookie');
 for (const t of [user, 'nonsense', '']) { r = await enter(t); eq([r.status, r.headers.get('Set-Cookie')], [403, null], 'nobody else does'); }
 eq((await enter(admin, 'GET')).status, 405, 'only POST');
+// the mail page: for the team only, whatever the day
+const late = { ...env, EARLY_UNTIL: '2020-01-01' }, mail = async (path, cookie) => { const r = await worker.fetch(new Request('https://open-x-simulation.com' + path, { headers: cookie ? { Cookie: cookie } : {} }), late); return [r.status, r.status === 404 ? '' : await r.text(), r.headers.get('Cache-Control')]; };
+for (const c of ['', 'oxs_team=' + user, 'oxs_team=' + 'z'.repeat(43), 'oxs_early=' + admin, 'xoxs_team=' + admin]) {
+  for (const p of ['/mail.html', '/%6dail.html']) eq(await mail(p, c), [403, 'file /team.html', 'private, no-store'], p + ' with ' + c);
+  eq((await mail('/assets/mail.js', c))[0], 404, 'its script with ' + c);
+}
+for (const t of [admin, owner]) for (const p of ['/mail.html', '/assets/mail.js']) eq(await mail(p, 'a=b; oxs_team=' + t), [200, 'file ' + p, 'private, no-store'], p + ' for the team');
+const knock = (t) => worker.fetch(new Request('https://open-x-simulation.com/team', { method: 'POST', headers: { Authorization: 'Bearer ' + t } }), late);
+r = await knock(admin); eq([r.status, r.headers.get('Set-Cookie')], [204, 'oxs_team=' + admin + '; Path=/; Max-Age=600; HttpOnly; Secure; SameSite=Strict'], 'the team gets its cookie');
+for (const t of [user, 'nonsense', '']) { r = await knock(t); eq([r.status, r.headers.get('Set-Cookie')], [403, null], 'nobody else gets it'); }
+role[admin] = null; eq((await mail('/mail.html', 'oxs_team=' + admin))[0], 403, 'taken off the team: out at once'); role[admin] = 'admin';
 console.log(failed ? failed + ' failed' : 'all passed'); process.exit(failed ? 1 : 0);

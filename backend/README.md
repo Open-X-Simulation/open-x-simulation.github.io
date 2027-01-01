@@ -215,7 +215,7 @@ The team can remove one from the admin page (`DELETE /admin/eois/<id>`, admins a
 and a row is written to `notices` for its owner: they see "the organising team removed your submission …" on
 their pages, with the reason if one was typed, until they dismiss it (`POST /notices/<id>/read`). The notice keeps
 the whole submission in its `data` (`eoi`), so one removed by mistake can be put back by hand. No email is sent:
-the service has no way to send mail.
+the sign-in service has no way to send mail (the team's mail page is `mail/`).
 
 When each stage is open is set in `wrangler.toml` (`STAGE1_OPENS`, `STAGE1_CLOSES`, ... `STAGE5_CLOSES`): dates as
 `YYYY-MM-DD`, counted in UTC. A stage is open from the start of its OPENS day to the end of its CLOSES day; with no

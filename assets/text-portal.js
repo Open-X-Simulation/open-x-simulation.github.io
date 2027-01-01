@@ -12,6 +12,8 @@
 
   window.OXS_PREFS.add({
     en: {
+      "ad.mail": "Mail",
+      "ad.onlyteam": "For the organising team",
       'p.eyebrow': 'Contributors', 'p.signedin': 'Signed in as', 'p.yourprofile': 'Your profile', 'p.loading': 'Loading…', 'p.pages': 'Your pages',
       'pt.title': 'Submission · Open X-Simulation (OXS)', 'pf.title': 'Your profile · Open X-Simulation (OXS)', 'ad.title': 'Admin · Open X-Simulation (OXS)',
       'f.dataset': 'Dataset name', 'f.name': 'Name', 'f.email': 'Email', 'f.affiliation': 'Affiliation', 'f.contact': 'Contact email',
@@ -76,6 +78,8 @@
     },
 
     zh: {
+      "ad.mail": "邮件",
+      "ad.onlyteam": "仅限组织团队",
       'p.eyebrow': '贡献者', 'p.signedin': '当前登录', 'p.yourprofile': '你的个人资料', 'p.loading': '加载中…', 'p.pages': '你的页面',
       'pt.title': '提交 · Open X-Simulation (OXS)', 'pf.title': '个人资料 · Open X-Simulation (OXS)', 'ad.title': '管理 · Open X-Simulation (OXS)',
       'f.dataset': '数据集名称', 'f.name': '姓名', 'f.email': '邮箱', 'f.affiliation': '所属单位', 'f.contact': '联系邮箱',
@@ -140,6 +144,8 @@
     },
 
     fr: {
+      "ad.mail": "Messagerie",
+      "ad.onlyteam": "Réservé à l’équipe organisatrice",
       'p.eyebrow': 'Contributeurs', 'p.signedin': 'Connecté en tant que', 'p.yourprofile': 'Votre profil', 'p.loading': 'Chargement…', 'p.pages': 'Vos pages',
       'pt.title': 'Soumission · Open X-Simulation (OXS)', 'pf.title': 'Votre profil · Open X-Simulation (OXS)', 'ad.title': 'Admin · Open X-Simulation (OXS)',
       'f.dataset': 'Nom du jeu de données', 'f.name': 'Nom', 'f.email': 'E-mail', 'f.affiliation': 'Affiliation', 'f.contact': 'E-mail de contact',
@@ -204,6 +210,8 @@
     },
 
     ja: {
+      "ad.mail": "メール",
+      "ad.onlyteam": "運営チーム専用",
       'p.eyebrow': 'コントリビューター', 'p.signedin': 'サインイン中：', 'p.yourprofile': 'プロフィール', 'p.loading': '読み込み中…', 'p.pages': 'あなたのページ',
       'pt.title': '提出 · Open X-Simulation (OXS)', 'pf.title': 'プロフィール · Open X-Simulation (OXS)', 'ad.title': '管理 · Open X-Simulation (OXS)',
       'f.dataset': 'データセット名', 'f.name': '氏名', 'f.email': 'メールアドレス', 'f.affiliation': '所属', 'f.contact': '連絡先メールアドレス',
@@ -268,6 +276,8 @@
     },
 
     es: {
+      "ad.mail": "Correo",
+      "ad.onlyteam": "Solo para el equipo organizador",
       'p.eyebrow': 'Contribuidores', 'p.signedin': 'Sesión iniciada como', 'p.yourprofile': 'Tu perfil', 'p.loading': 'Cargando…', 'p.pages': 'Tus páginas',
       'pt.title': 'Envío · Open X-Simulation (OXS)', 'pf.title': 'Tu perfil · Open X-Simulation (OXS)', 'ad.title': 'Admin · Open X-Simulation (OXS)',
       'f.dataset': 'Nombre del conjunto de datos', 'f.name': 'Nombre', 'f.email': 'Correo electrónico', 'f.affiliation': 'Afiliación', 'f.contact': 'Correo de contacto',
@@ -332,6 +342,8 @@
     },
 
     ko: {
+      "ad.mail": "메일",
+      "ad.onlyteam": "운영팀 전용",
       'p.eyebrow': '기여자', 'p.signedin': '로그인 계정:', 'p.yourprofile': '내 프로필', 'p.loading': '불러오는 중…', 'p.pages': '내 페이지',
       'pt.title': '제출 · Open X-Simulation (OXS)', 'pf.title': '내 프로필 · Open X-Simulation (OXS)', 'ad.title': '관리 · Open X-Simulation (OXS)',
       'f.dataset': '데이터셋 이름', 'f.name': '이름', 'f.email': '이메일', 'f.affiliation': '소속', 'f.contact': '연락처 이메일',

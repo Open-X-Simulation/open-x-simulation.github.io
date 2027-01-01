@@ -68,7 +68,7 @@
     try {
       var next = JSON.parse(window.sessionStorage.getItem('oxs.next') || 'null');
       window.sessionStorage.removeItem('oxs.next');
-      if (next && Date.now() - next.at < 15 * 60 * 1000 && /^(admin|profile|upload|precheck|format)\.html(\?s=\d+)?$/.test(next.to)) {
+      if (next && Date.now() - next.at < 15 * 60 * 1000 && /^(admin|mail|profile|upload|precheck|format)\.html(\?s=\d+)?$/.test(next.to)) {
         $('portal').hidden = true; window.location.replace(next.to); return;
       }
     } catch (e) {}

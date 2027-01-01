@@ -1,0 +1,30 @@
+# The mail desk of the organising team (README.md in this folder).
+name = "oxs-mail"
+main = "src/worker.js"
+compatibility_date = "2025-01-01"
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "mailer.open-x-simulation.com", custom_domain = true }]
+
+# Secrets (wrangler secret put): RESEND_API_KEY sends; RESEND_HOOK_SECRET checks what Resend reports; RESEND_READ_KEY reads
+# what came in. Without the last two the page sends but has no inbox.
+[vars]
+SITE_ORIGIN = "https://open-x-simulation.com"
+SENDING = "on"                     # anything else stops every email at once (then: wrangler deploy)
+
+# A database of its own: letters do not belong with the accounts.
+[[d1_databases]]
+binding = "DB"
+database_name = "oxs-mail"
+database_id = "TO-BE-CREATED"
+
+# The sign-in service says who is on the team and who can be written to.
+[[services]]
+binding = "AUTH"
+service = "oxs-auth"
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+[observability]
+enabled = true
