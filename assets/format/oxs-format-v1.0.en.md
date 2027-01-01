@@ -12,6 +12,8 @@ OXS-Format v1.0 has three levels, each including the one before: Level 0 ⊂ Lev
 | **Level 1: core episodes** *(default)*<br>(`core_compliant`) | The **minimum for every dataset** in OXS | Everything in Level 0 and<br>`meta/episodes/` (episode index)<br>`data/` (sharded Parquet: observations and actions)<br>`videos/` (sharded MP4, if there are images) | — |
 | **Level 2: full simulation**<br>(`full_sim_compliant`) | Datasets for replay in other engines, tactile or multimodal pre-training, real-to-sim-to-real (R2S2R) and detailed evaluation | Everything in Level 1 and at least one extension from the right | Touch and force (`tactile_spec`), privileged simulation state (`observation.privileged.*`), lineage (`lineage`), annotations (`annotations/`), assets for replay and R2S2R (`extensions/assets/`) |
 
+**Licence.** Every Level 1 and Level 2 dataset must set [`license`](#card) to `"CC-BY-NC-4.0"` in `meta/dataset_card.json`. Level 0 is only reserved; its licence is not defined yet.
+
 > **Terms**
 >
 > * **Lineage (`lineage`)** records which episodes are related: the same motion rendered with another background, a counterfactual instruction, a failure and its correction. It prevents leaks between training and test splits. **Optional, Level 2.**
@@ -54,7 +56,7 @@ dataset_root/
         └── sim_physics_params.json   # [R2S2R optional] identified friction, mass, PD gains, delay
 ```
 
-**Training needs only `meta/`, `data/`, `videos/` and `arrays/`.** Keep copies of the original recordings, episodes or videos out of the dataset; the check refuses them in `extensions/`. The older place `meta/assets/` is still read, but move it when you export again.
+**Training needs only `meta/`, `data/`, `videos/` and `arrays/`.** Keep copies of the original recordings, episodes or videos out of the dataset; the check refuses them in `extensions/`. The older place `meta/assets/` is still read, but move it when you export again, and update `sim_repro.asset_manifest` in the episode index.
 
 ### asset_manifest.json {#assets}
 
@@ -102,13 +104,13 @@ This file carries the same information as the forms on `open-x-simulation.com`. 
 | `submitter_account` | String | no | Submitting account, such as `"GitHub · lishanyqy"` |
 | `authors` | Array[Object] | yes | 1 to 5 authors, each `{name, email, openreview_id}` |
 | `filed_at` / `updated_at` | String | yes | First submission and last update (ISO 8601) |
-| `license` | String | yes | SPDX identifier, such as `"Apache-2.0"`, `"CC-BY-4.0"`, or `"Proprietary"` |
+| `license` | String | Level 1 and Level 2 | Always the SPDX identifier `"CC-BY-NC-4.0"`, whatever the `access_tier`. Not defined yet for Level 0 |
 | `physics_simulators` | Array[Object] | yes | Physics engines, such as `[{"name": "MuJoCo", "version": "3.2.0"}]` |
 | `render_engines` | Array[Object] | yes | Renderers, such as `[{"name": "Isaac Sim", "version": "5.1"}]` |
 | `compliance_level` | String | yes | `"level_1"` (default) or `"level_2"` (`"level_0"` is reserved) |
 | `statistics` | Object | yes | `{total_episodes, total_frames, total_duration_hours, success_rate, modalities_present}` |
 | `sim2real_benchmark` | Object | no | **[R2S2R]** summary of a test on real robots (hardware, zero-shot and fine-tuned success rate, notes) |
-| `extensions` | Object | no | Your own additional fields |
+| `extensions` | Object | no | Your own descriptive fields, such as the collection batch. They may not repeat the name of a standard field, and have nothing to do with the folder `extensions/` |
 
 #### stage
 
@@ -230,7 +232,7 @@ For models with action chunks (ACT, Diffusion Policy), record one action per fra
 | Field | Level | Meaning |
 | :--- | :--- | :--- |
 | `episode_index` | **L1 required** | Number of the episode, counting from 0 |
-| `task_index` | **L1 required** | Number of the task in `meta/tasks.parquet` |
+| `task_index` | **L1 required** | Number of the task in `meta/tasks.parquet` or `meta/tasks.jsonl` |
 | `length` | **L1 required** | Number of frames |
 | `split` | **L1 required** | `train` / `val` / `test` |
 | `videos/{camera folder}/chunk_index`, `file_index` | **required with video** | The MP4 shard that holds this episode, e.g. `videos/observation.images.exterior_front/file_index` |
@@ -311,6 +313,8 @@ If touch or force is sampled faster (say 500 Hz) than control and video (say 30 
 1. **`parquet_downsampled`**: aggregate or take the nearest sample for each frame and store it in Parquet.
 2. **`zarr_high_freq`**: keep the original stream in `arrays/.../file-*.zarr`, with nanosecond timestamps that can be aligned with the main clock.
 
+In training, the timestamp decides which step a reading belongs to; a reading taken exactly when the next command is sent belongs to the next step. For example, with commands at 30 Hz and a force sensor at 500 Hz that start together, the 17 readings from 0 to 32 ms belong to the first step and the one at 34 ms to the second. Steps may have different numbers of readings.
+
 ### Zarr the check can read {#zarr}
 
 Zarr v2 or v3, regular chunks compressed with Blosc, no filters. A chunk may only divide the first axis.
@@ -331,7 +335,7 @@ Copy and adapt them. Template C has depth images and separate Zarr streams; see 
 
 ## How the check decides {#check}
 
-The OXS Verifier (DVC 1.3.1) runs on your computer and does not use the network. A problem has one of three degrees, and **any of them means no token**.
+The OXS Verifier (DVC 1.3.2) runs on your computer and does not use the network. A problem has one of three degrees, and **any of them means no token**.
 
 | Degree | Meaning | Result |
 | :--- | :--- | :--- |
@@ -371,7 +375,7 @@ The report uses these numbers. Cases marked W are a WARN, those marked G a GAP; 
 | FS03 | Files can be read and fields have the expected types. After this one the rest of the same group was not checked: fix it first |
 | MD01 | `schema_version` is `OXS-Format-v1.0`; `dataset_id` is `affiliation/dataset` without spaces |
 | MD02 | `compliance_level` is `level_1` or `level_2`; `stage` and `access_tier` have allowed values |
-| MD03 | Name, affiliation, e-mail, licence and both dates are filled in, the e-mail is valid; optional fields have the right type |
+| MD03 | Name, affiliation, e-mail, licence and both dates are filled in, the licence is `CC-BY-NC-4.0`, the e-mail is valid; optional fields have the right type |
 | MD04 | Dates are ISO 8601. W: `updated_at` is before `filed_at` |
 | MD05 | Every author has `name`, `email` and `openreview_id`; every physics engine and renderer has `name` and `version` |
 | MD06 | Domains, embodiments, sources and modalities are not empty and use allowed values only |

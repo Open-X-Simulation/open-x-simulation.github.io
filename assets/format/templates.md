@@ -21,7 +21,7 @@
   "filed_at": "2026-12-20T10:00:00Z",
   "updated_at": "2026-12-24T12:00:00Z",
   "access_tier": "open",
-  "license": "Apache-2.0",
+  "license": "CC-BY-NC-4.0",
   "physics_simulators": [{"name": "Isaac Sim", "version": "5.1"}],
   "render_engines": [{"name": "Isaac Sim", "version": "5.1"}],
   "domain_categories": ["manipulation", "tactile"],
@@ -248,7 +248,7 @@
   "filed_at": "2026-12-15T08:00:00Z",
   "updated_at": "2026-12-24T12:00:00Z",
   "access_tier": "open",
-  "license": "CC-BY-4.0",
+  "license": "CC-BY-NC-4.0",
   "physics_simulators": [{"name": "MuJoCo", "version": "3.2.0"}],
   "render_engines": [{"name": "Isaac Sim", "version": "5.1"}],
   "domain_categories": ["locomanipulation", "humanoid"],
@@ -261,6 +261,11 @@
     "total_duration_hours": 11.67,
     "success_rate": 0.88,
     "modalities_present": ["rgb", "joint_pos", "root_pose", "imu", "foot_contact"]
+  },
+  "extensions": {
+    "partner_lab": {
+      "collection_batch": "batch_03"
+    }
   }
 }
 ```
@@ -397,6 +402,31 @@
     "replay_verified": true,
     "replay_engine": "MuJoCo 3.2.0"
   }
+}
+```
+
+### extensions/assets/asset_manifest.json
+
+```json
+{
+  "assets": [
+    {
+      "asset_id": "unitree_g1_29dof",
+      "kind": "robot",
+      "path": "extensions/assets/robots/g1/robot.xml"
+    },
+    {
+      "asset_id": "warehouse_aisle_02",
+      "kind": "scene",
+      "uri": "https://assets.example.org/scenes/warehouse_aisle_02/v2/scene.usd",
+      "version": "2"
+    },
+    {
+      "asset_id": "g1_physics",
+      "kind": "physics_params",
+      "path": "extensions/assets/sim_physics_params.json"
+    }
+  ]
 }
 ```
 

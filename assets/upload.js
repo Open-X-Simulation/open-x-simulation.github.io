@@ -133,7 +133,7 @@
     var list = document.getElementById('stepsT').content.querySelector('ol').cloneNode(true), code = data.codes[eoi.id];
     function slot(name) { return list.querySelector('[data-slot=' + name + ']'); }
     Array.prototype.forEach.call(list.querySelectorAll('[data-i18n]'), function (e) { e.textContent = T(e.getAttribute('data-i18n'), e.textContent); });
-    slot('prompt').parentNode.parentNode.querySelector('.g-text').appendChild(acts([link('btn btn-line', T('v.download', 'Download Skill'), 'assets/precheck/oxs-validate-supplier-v1.zip?v=131'), link('link-btn', T('ul.guide', 'Guide to the check'), 'precheck.html?s=' + eoi.id + '#submission')]));
+    slot('prompt').parentNode.parentNode.querySelector('.g-text').appendChild(acts([link('btn btn-line', T('v.download', 'Download Skill'), 'assets/precheck/oxs-validate-supplier-v1.zip?v=132'), link('link-btn', T('ul.guide', 'Guide to the check'), 'precheck.html?s=' + eoi.id + '#submission')]));
     var ask1 = raw('pre', 'commands is-prose', T('v.prompt', '').replace('YOUR_CODE', code)), head = slot('prompt');
     window.OXS_MARK(ask1); if (navigator.clipboard) head.appendChild(copier(ask1.textContent)); head.parentNode.insertBefore(ask1, head.nextSibling);
     slot('upload').parentNode.querySelector('.g-text').appendChild(acts([link('btn btn-line', T('ul.create', 'Create a dataset on ModelScope'), 'https://modelscope.cn/datasets/create', true)]));

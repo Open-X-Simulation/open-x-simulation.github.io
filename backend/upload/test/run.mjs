@@ -56,7 +56,7 @@ async function call(method, path, auth, body, e = env) {
   return { status: r.status, body: await r.json() };
 }
 const post = (path, auth, body, e) => call('POST', path, auth, body || {}, e);
-const card = (id, change) => JSON.stringify({ schema_version: 'OXS-Format-v1.0', dataset_id: id, compliance_level: 'level_1', license: 'CC-BY-4.0', authors: [{ name: 'A' }], statistics: { total_duration_hours: 3 }, ...change });
+const card = (id, change) => JSON.stringify({ schema_version: 'OXS-Format-v1.0', dataset_id: id, compliance_level: 'level_1', license: 'CC-BY-NC-4.0', authors: [{ name: 'A' }], statistics: { total_duration_hours: 3 }, ...change });
 const digest = (files) => sha(JSON.stringify(Object.keys(files).filter((p) => p !== 'oxs_token.txt').sort().map((p) => [p, Buffer.byteLength(files[p]), sha(files[p])])));
 const code = (id) => sha('oxs-submission:' + id).slice(0, 48);
 const CHECKER = /'(OXS-DVC-[\d.]+)': '(\w{64})'/.exec(readFileSync(new URL('../src/worker.js', here), 'utf8'));
@@ -133,6 +133,7 @@ for (const [what, files] of [['a changed file', { ...one.files, 'data/chunk-000/
 }
 const poor = dataset('LabA/one', a1, { 'meta/dataset_card.json': card('LabA/other', { statistics: { total_duration_hours: 1 }, license: '' }) }); hub.push('ann/poor', poor.files);
 r = await send(ann, a1, 'ann/poor', poor.token); eq([r.status, r.body.problems.length], [400, 3], 'a made-up token does not get past the card');
+for (const license of ['CC-BY-4.0', 'cc-by-nc-4.0', null]) { const other = dataset('LabA/one', a1, { 'meta/dataset_card.json': card('LabA/one', { license }) }); hub.push('ann/licence', other.files); r = await send(ann, a1, 'ann/licence', other.token); eq([r.status, r.body.problems], [400, ['dataset_card.json: license must be "CC-BY-NC-4.0"']], 'the licence ' + license); }
 const twin = dataset('LabA/one', b1); hub.push('bob/copy', twin.files); eq(error(await send(bob, b1, 'bob/copy', twin.token)), [409, 'taken'], 'the same dataset for a second submission');
 hub.down = true; eq(error(await send(ann, a1, 'ann/one', one.token)), [502, 'modelscope'], 'ModelScope is down'); hub.down = false;
 eq(error(await send(ann, a1, 'ann/one', one.token, { ...env, UPLOAD_OPENS: day(5) })), [403, 'closed'], 'before the opening'); eq(error(await send(ann, a1, 'ann/one', one.token, { ...env, UPLOAD_CLOSES: day(-2) })), [403, 'closed'], 'after the end');

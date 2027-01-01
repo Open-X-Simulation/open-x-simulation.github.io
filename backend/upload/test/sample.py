@@ -54,7 +54,7 @@ def make(root, long=False):
         "filed_at": "2026-12-20T10:00:00Z",
         "updated_at": "2026-12-24T12:00:00Z",
         "access_tier": "open",
-        "license": "CC-BY-4.0",
+        "license": "CC-BY-NC-4.0",
         "physics_simulators": [{"name": "MuJoCo", "version": "3.2.0"}],
         "render_engines": [{"name": "MuJoCo", "version": "3.2.0"}],
         "domain_categories": ["manipulation"],

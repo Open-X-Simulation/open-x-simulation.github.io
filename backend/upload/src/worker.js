@@ -85,8 +85,10 @@ function whileOpen(env, role) {
 
 // ── the token of the OXS Verifier: a JWS (header.claims.signature, base64url), made by `oxs.py run` ──
 // A new release of the verifier has another version and another digest over its scripts: add it here.
-// 1.3.1 only stops refusing AV1 video, so what 1.3.0 passed is still good.
+// 1.3.1 only stops refusing AV1 video; 1.3.2 asks for the licence, which checkCard does for all: older tokens are still good.
+const LICENSE = 'CC-BY-NC-4.0';
 const CHECKERS = {
+  'OXS-DVC-1.3.2': '1320b125584ba61254057b99dd61f95a57fc26046db0df34443eff1efa5d5db4',
   'OXS-DVC-1.3.1': 'd55fef45350509aca7071160cbfda1a766e6d68c763d01e1f23618da8c042cb1',
   'OXS-DVC-1.3.0': '6d1a5def4f50c1375456d87dcb870fc3a67bd193bddf361910386c9bf857a822',
 };
@@ -196,7 +198,7 @@ function checkCard(raw, token, env) {
   if (card.schema_version !== 'OXS-Format-v1.0') problems.push('dataset_card.json: schema_version must be "OXS-Format-v1.0"');
   if (card.dataset_id !== token.dataset_id) problems.push('dataset_card.json: dataset_id is not the one in the token');
   if (!['level_1', 'level_2'].includes(card.compliance_level)) problems.push('dataset_card.json: compliance_level must be "level_1" or "level_2"');
-  if (typeof card.license !== 'string' || !card.license.trim()) problems.push('dataset_card.json: license is missing');
+  if (card.license !== LICENSE) problems.push('dataset_card.json: license must be "' + LICENSE + '"');
   if (!Array.isArray(card.authors) || card.authors.length < 1 || card.authors.length > 5) problems.push('dataset_card.json: 1 to 5 authors');
   const hours = isObject(card.statistics) ? card.statistics.total_duration_hours : null;
   if (typeof hours !== 'number' || !(hours >= Number(env.MIN_HOURS))) problems.push('dataset_card.json: total_duration_hours must be at least ' + env.MIN_HOURS);

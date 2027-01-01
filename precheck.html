@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="assets/precheck/page.css?v=20261231h">
 <script src="assets/prefs.js?v=20261211a"></script>
 <script src="assets/text-portal.js?v=20270101b"></script>
-<script src="assets/precheck/text.js?v=20261231k"></script>
+<script src="assets/precheck/text.js?v=20270101c"></script>
 </head>
 <body class="sub pre">
 <header class="nav is-solid" id="nav">
@@ -62,11 +62,11 @@
         <li>
           <h3 data-i18n="q.1">Download</h3>
           <div class="downloads">
-            <a id="skillDownload" class="btn btn-gold" href="assets/precheck/oxs-validate-supplier-v1.zip?v=131" download="oxs-validate-supplier-v1.zip">
+            <a id="skillDownload" class="btn btn-gold" href="assets/precheck/oxs-validate-supplier-v1.zip?v=132" download="oxs-validate-supplier-v1.zip">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span data-i18n="v.download">Download Skill</span>
           </a>
-            <div class="integrity"><span>ZIP · 43.3 KiB</span><details><summary data-i18n="v.checksum">ZIP checksum</summary>
-          <div class="hashbox"><code id="zipHash" translate="no">d7b190c4695861d61f6c481a2476bbea5829d2511f0673559279f16121354ef2</code>
+            <div class="integrity"><span>ZIP · 43.6 KiB</span><details><summary data-i18n="v.checksum">ZIP checksum</summary>
+          <div class="hashbox"><code id="zipHash" translate="no">d71de57765716bb55d2eb957310f1d567418cf22814e03a78eb3f1ef80af3237</code>
             <a download href="assets/precheck/oxs-validate-supplier-v1.zip.sha256">SHA-256 ↓</a></div>
         </details></div>
           </div>
@@ -117,11 +117,11 @@ python oxs_compare.py path/to/result/local/manifest.json OWNER/NAME</code></pre>
           <div class="fig"><ul class="files"><li class="l0"><svg viewBox="0 0 16 16"><path d="M1 3h5l2 2h7v9H1z"/></svg><code translate="no">my-dataset</code></li><li class="l1"><svg viewBox="0 0 16 16"><path d="M1 3h5l2 2h7v9H1z"/></svg><code translate="no">meta</code></li><li class="l2"><svg viewBox="0 0 16 16"><path d="M3 1h7l3 3v11H3zM10 1v3h3"/></svg><code translate="no">dataset_card.json</code><span data-i18n="x.card">who made it, totals</span></li><li class="l2"><svg viewBox="0 0 16 16"><path d="M3 1h7l3 3v11H3zM10 1v3h3"/></svg><code translate="no">episode_metadata.json</code><span data-i18n="x.meta">robot, cameras, control</span></li><li class="l2"><svg viewBox="0 0 16 16"><path d="M1 3h14v10H1zM1 7h14M1 10h14M6 3v10"/></svg><code translate="no">tasks.parquet</code><span data-i18n="x.tasks">what the robot is told</span></li><li class="l2"><svg viewBox="0 0 16 16"><path d="M1 3h14v10H1zM1 7h14M1 10h14M6 3v10"/></svg><code translate="no">episodes/chunk-000/file-000.parquet</code><span data-i18n="x.eps">where each episode starts and ends</span></li><li class="l1"><svg viewBox="0 0 16 16"><path d="M1 3h5l2 2h7v9H1z"/></svg><code translate="no">data</code></li><li class="l2"><svg viewBox="0 0 16 16"><path d="M1 3h14v10H1zM1 7h14M1 10h14M6 3v10"/></svg><code translate="no">chunk-000/file-000.parquet</code><span data-i18n="x.data">one row per frame</span></li><li class="l1"><svg viewBox="0 0 16 16"><path d="M1 3h5l2 2h7v9H1z"/></svg><code translate="no">videos</code></li><li class="l2"><svg viewBox="0 0 16 16"><path d="M1 3h14v10H1zM6.5 5.5v5l4-2.5z"/></svg><code translate="no">observation.images.head/chunk-000/file-000.mp4</code><span data-i18n="x.video">one video per camera</span></li><li class="l2"><svg viewBox="0 0 16 16"><path d="M1 3h14v10H1zM6.5 5.5v5l4-2.5z"/></svg><code translate="no">observation.images.hand/chunk-000/file-000.mp4</code><span data-i18n="x.video">one video per camera</span></li></ul></div>
         </li>
         <li>
-          <div class="say"><h3 data-i18n="s.2">Dataset card</h3><p data-i18n="s.2t">Who made it and what is in it: 1 to 5 authors, licence, simulator, robot type, totals. The totals must agree with the data, with at least 2 hours.</p></div>
-          <div class="fig"><div class="idcard" translate="no"><img src="assets/precheck/fr3-frame-2.webp" width="320" height="180" alt="" loading="lazy"><div><b>ExampleLab/block-to-tray</b><dl><div><dt>authors</dt><dd>Ana Li, Ben Okafor</dd></div><div><dt>license</dt><dd>CC-BY-4.0</dd></div><div><dt>physics_simulators</dt><dd>PhysX 5.6</dd></div><div><dt>embodiment_types</dt><dd>single_arm</dd></div><div><dt>total_episodes</dt><dd>1200</dd></div><div><dt>total_duration_hours</dt><dd>3.33</dd></div></dl></div></div>
+          <div class="say"><h3 data-i18n="s.2">Dataset card</h3><p data-i18n="s.2t">Who made it and what is in it: 1 to 5 authors, licence CC-BY-NC-4.0, simulator, robot type, totals. The totals must agree with the data, with at least 2 hours.</p></div>
+          <div class="fig"><div class="idcard" translate="no"><img src="assets/precheck/fr3-frame-2.webp" width="320" height="180" alt="" loading="lazy"><div><b>ExampleLab/block-to-tray</b><dl><div><dt>authors</dt><dd>Ana Li, Ben Okafor</dd></div><div><dt>license</dt><dd>CC-BY-NC-4.0</dd></div><div><dt>physics_simulators</dt><dd>PhysX 5.6</dd></div><div><dt>embodiment_types</dt><dd>single_arm</dd></div><div><dt>total_episodes</dt><dd>1200</dd></div><div><dt>total_duration_hours</dt><dd>3.33</dd></div></dl></div></div>
               <details><summary data-i18n="p.ex">Show how it is written</summary><pre translate="no"><code>"dataset_id": "ExampleLab/block-to-tray",
 "authors": [{"name": …, "email": …, "openreview_id": …}, …],
-"license": "CC-BY-4.0",
+"license": "CC-BY-NC-4.0",
 "physics_simulators": [{"name": "PhysX", "version": "5.6"}],
 "embodiment_types": ["single_arm"],
 "statistics": {"total_episodes": 1200, "total_duration_hours": 3.33, …}</code></pre></details></div>
@@ -163,7 +163,7 @@ videos/observation.images.head/to_timestamp      25.0667</code></pre></details><
         <a class="guide" href="assets/precheck/oxs-example.zip" download data-i18n="s.example">Small example (10 s, 10 KB)</a>
         <a class="guide" href="assets/precheck/oxs-example-fr3.zip" download data-i18n="s.real">Simulated robot example (Franka FR3, 6 MB)</a>
       </div>
-      <p class="lead" data-i18n="s.realt">The robot example has five episodes, 62 seconds in all, with two cameras and force data. It passes the format check but is too short for a token. It is for trying out the format only. Its author, contact and licence are placeholders, so put your own in your dataset.</p>
+      <p class="lead" data-i18n="s.realt">The robot example has five episodes, 62 seconds in all, with two cameras and force data. It is for trying out the format only: it is too short for a token, and its licence does not pass the check. In your dataset, put your own author and contact, and the licence CC-BY-NC-4.0.</p>
     </section>
 
     <section class="part" id="standard">
@@ -172,7 +172,7 @@ videos/observation.images.head/to_timestamp      25.0667</code></pre></details><
       <a class="btn btn-gold" href="format.html" data-i18n="s.full">Read the full standard and every check</a>
     </section>
     <nav class="stage-nav" id="stageNav" hidden></nav>
-    <footer><span>Open X-Simulation</span><span>OXS-DVC 1.3.1</span></footer>
+    <footer><span>Open X-Simulation</span><span>OXS-DVC 1.3.2</span></footer>
   </div>
 </main>
 <script src="assets/auth.js?v=20261231b"></script>

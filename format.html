@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="assets/format/page.css?v=20261231a">
 <script src="assets/prefs.js?v=20261211a"></script>
 <script src="assets/text-portal.js?v=20270101b"></script>
-<script src="assets/precheck/text.js?v=20261231k"></script>
+<script src="assets/precheck/text.js?v=20270101c"></script>
 </head>
 <body class="sub pre format">
 <header class="nav is-solid" id="nav">
@@ -68,6 +68,7 @@
 </tr>
 </tbody>
 </table></div>
+<p><strong>Licence.</strong> Every Level 1 and Level 2 dataset must set <a href="#en-card"><code>license</code></a> to <code>"CC-BY-NC-4.0"</code> in <code>meta/dataset_card.json</code>. Level 0 is only reserved; its licence is not defined yet.</p>
 <blockquote>
 <p><strong>Terms</strong></p>
 <ul>
@@ -108,7 +109,7 @@
         ├── asset_manifest.json       # robot (URDF/USD), scene, 3DGS/mesh: local path or URI, and hash
         └── sim_physics_params.json   # [R2S2R optional] identified friction, mass, PD gains, delay
 </code></pre>
-<p><strong>Training needs only <code>meta/</code>, <code>data/</code>, <code>videos/</code> and <code>arrays/</code>.</strong> Keep copies of the original recordings, episodes or videos out of the dataset; the check refuses them in <code>extensions/</code>. The older place <code>meta/assets/</code> is still read, but move it when you export again.</p>
+<p><strong>Training needs only <code>meta/</code>, <code>data/</code>, <code>videos/</code> and <code>arrays/</code>.</strong> Keep copies of the original recordings, episodes or videos out of the dataset; the check refuses them in <code>extensions/</code>. The older place <code>meta/assets/</code> is still read, but move it when you export again, and update <code>sim_repro.asset_manifest</code> in the episode index.</p>
 <h3 id="en-assets">asset_manifest.json</h3>
 <p>A list <code>assets</code> with at least one entry. Paths start at the root of the dataset and stay inside <code>extensions/</code>.</p>
 <div class="scroll"><table>
@@ -272,8 +273,8 @@
 <tr>
 <td><code>license</code></td>
 <td>String</td>
-<td>yes</td>
-<td>SPDX identifier, such as <code>"Apache-2.0"</code>, <code>"CC-BY-4.0"</code>, or <code>"Proprietary"</code></td>
+<td>Level 1 and Level 2</td>
+<td>Always the SPDX identifier <code>"CC-BY-NC-4.0"</code>, whatever the <code>access_tier</code>. Not defined yet for Level 0</td>
 </tr>
 <tr>
 <td><code>physics_simulators</code></td>
@@ -309,7 +310,7 @@
 <td><code>extensions</code></td>
 <td>Object</td>
 <td>no</td>
-<td>Your own additional fields</td>
+<td>Your own descriptive fields, such as the collection batch. They may not repeat the name of a standard field, and have nothing to do with the folder <code>extensions/</code></td>
 </tr>
 </tbody>
 </table></div>
@@ -582,7 +583,7 @@ next.is_success_step                              # bool
 <tr>
 <td><code>task_index</code></td>
 <td><strong>L1 required</strong></td>
-<td>Number of the task in <code>meta/tasks.parquet</code></td>
+<td>Number of the task in <code>meta/tasks.parquet</code> or <code>meta/tasks.jsonl</code></td>
 </tr>
 <tr>
 <td><code>length</code></td>
@@ -861,6 +862,7 @@ next.is_success_step                              # bool
 <li><strong><code>parquet_downsampled</code></strong>: aggregate or take the nearest sample for each frame and store it in Parquet.</li>
 <li><strong><code>zarr_high_freq</code></strong>: keep the original stream in <code>arrays/.../file-*.zarr</code>, with nanosecond timestamps that can be aligned with the main clock.</li>
 </ol>
+<p>In training, the timestamp decides which step a reading belongs to; a reading taken exactly when the next command is sent belongs to the next step. For example, with commands at 30 Hz and a force sensor at 500 Hz that start together, the 17 readings from 0 to 32 ms belong to the first step and the one at 34 ms to the second. Steps may have different numbers of readings.</p>
 <h3 id="en-zarr">Zarr the check can read</h3>
 <p>Zarr v2 or v3, regular chunks compressed with Blosc, no filters. A chunk may only divide the first axis.</p>
 <div class="scroll"><table>
@@ -911,7 +913,7 @@ next.is_success_step                              # bool
   &quot;filed_at&quot;: &quot;2026-12-20T10:00:00Z&quot;,
   &quot;updated_at&quot;: &quot;2026-12-24T12:00:00Z&quot;,
   &quot;access_tier&quot;: &quot;open&quot;,
-  &quot;license&quot;: &quot;Apache-2.0&quot;,
+  &quot;license&quot;: &quot;CC-BY-NC-4.0&quot;,
   &quot;physics_simulators&quot;: [{&quot;name&quot;: &quot;Isaac Sim&quot;, &quot;version&quot;: &quot;5.1&quot;}],
   &quot;render_engines&quot;: [{&quot;name&quot;: &quot;Isaac Sim&quot;, &quot;version&quot;: &quot;5.1&quot;}],
   &quot;domain_categories&quot;: [&quot;manipulation&quot;, &quot;tactile&quot;],
@@ -1130,7 +1132,7 @@ next.is_success_step                              # bool
   &quot;filed_at&quot;: &quot;2026-12-15T08:00:00Z&quot;,
   &quot;updated_at&quot;: &quot;2026-12-24T12:00:00Z&quot;,
   &quot;access_tier&quot;: &quot;open&quot;,
-  &quot;license&quot;: &quot;CC-BY-4.0&quot;,
+  &quot;license&quot;: &quot;CC-BY-NC-4.0&quot;,
   &quot;physics_simulators&quot;: [{&quot;name&quot;: &quot;MuJoCo&quot;, &quot;version&quot;: &quot;3.2.0&quot;}],
   &quot;render_engines&quot;: [{&quot;name&quot;: &quot;Isaac Sim&quot;, &quot;version&quot;: &quot;5.1&quot;}],
   &quot;domain_categories&quot;: [&quot;locomanipulation&quot;, &quot;humanoid&quot;],
@@ -1143,6 +1145,11 @@ next.is_success_step                              # bool
     &quot;total_duration_hours&quot;: 11.67,
     &quot;success_rate&quot;: 0.88,
     &quot;modalities_present&quot;: [&quot;rgb&quot;, &quot;joint_pos&quot;, &quot;root_pose&quot;, &quot;imu&quot;, &quot;foot_contact&quot;]
+  },
+  &quot;extensions&quot;: {
+    &quot;partner_lab&quot;: {
+      &quot;collection_batch&quot;: &quot;batch_03&quot;
+    }
   }
 }
 </code></pre>
@@ -1273,6 +1280,28 @@ next.is_success_step                              # bool
     &quot;replay_verified&quot;: true,
     &quot;replay_engine&quot;: &quot;MuJoCo 3.2.0&quot;
   }
+}
+</code></pre>
+<h4><code>extensions/assets/asset_manifest.json</code></h4>
+<pre><code>{
+  &quot;assets&quot;: [
+    {
+      &quot;asset_id&quot;: &quot;unitree_g1_29dof&quot;,
+      &quot;kind&quot;: &quot;robot&quot;,
+      &quot;path&quot;: &quot;extensions/assets/robots/g1/robot.xml&quot;
+    },
+    {
+      &quot;asset_id&quot;: &quot;warehouse_aisle_02&quot;,
+      &quot;kind&quot;: &quot;scene&quot;,
+      &quot;uri&quot;: &quot;https://assets.example.org/scenes/warehouse_aisle_02/v2/scene.usd&quot;,
+      &quot;version&quot;: &quot;2&quot;
+    },
+    {
+      &quot;asset_id&quot;: &quot;g1_physics&quot;,
+      &quot;kind&quot;: &quot;physics_params&quot;,
+      &quot;path&quot;: &quot;extensions/assets/sim_physics_params.json&quot;
+    }
+  ]
 }
 </code></pre>
 </details>
@@ -1471,7 +1500,7 @@ next.is_success_step                              # bool
 </details>
 
 <h2 id="en-check">How the check decides</h2>
-<p>The OXS Verifier (DVC 1.3.1) runs on your computer and does not use the network. A problem has one of three degrees, and <strong>any of them means no token</strong>.</p>
+<p>The OXS Verifier (DVC 1.3.2) runs on your computer and does not use the network. A problem has one of three degrees, and <strong>any of them means no token</strong>.</p>
 <div class="scroll"><table>
 <thead>
 <tr>
@@ -1544,7 +1573,7 @@ next.is_success_step                              # bool
 </tr>
 <tr>
 <td id="en-MD03"><code>MD03</code></td>
-<td>Name, affiliation, e-mail, licence and both dates are filled in, the e-mail is valid; optional fields have the right type</td>
+<td>Name, affiliation, e-mail, licence and both dates are filled in, the licence is <code>CC-BY-NC-4.0</code>, the e-mail is valid; optional fields have the right type</td>
 </tr>
 <tr>
 <td id="en-MD04"><code>MD04</code></td>
@@ -1881,6 +1910,7 @@ next.is_success_step                              # bool
 </tr>
 </tbody>
 </table></div>
+<p><strong>数据集许可。</strong> Level 1 和 Level 2 的数据集必须在 <code>meta/dataset_card.json</code> 中将 <a href="#zh-card"><code>license</code></a> 设为 <code>"CC-BY-NC-4.0"</code>。Level 0 仅作预留，暂不定义许可要求。</p>
 <blockquote>
 <p><strong>核心概念速览</strong>：
 * <strong>轨迹谱系 (<code>lineage</code>)</strong>：记录“哪几条轨迹是亲戚关系”（如同一条动作换背景重渲染、反事实指令对照、成功 vs 失败纠偏），用于防止训练/测试切分时发生数据泄露。<strong>属于 L2 可选</strong>。
@@ -1919,7 +1949,7 @@ next.is_success_step                              # bool
         ├── asset_manifest.json       # 机器人 URDF/USD、场景、3DGS/Mesh 的本地路径或外部 URI，以及校验哈希
         └── sim_physics_params.json   # [R2S2R 可选] 辨识后的摩擦、质量、PD 增益、延迟
 </code></pre>
-<p><strong>训练只需要 <code>meta/</code>、<code>data/</code>、<code>videos/</code> 和 <code>arrays/</code>。</strong> 原始录制、轨迹或视频的备份不要放进数据集，放在 <code>extensions/</code> 里会被检查拒绝。旧位置 <code>meta/assets/</code> 仍能读取，下次导出时请移过去。</p>
+<p><strong>训练只需要 <code>meta/</code>、<code>data/</code>、<code>videos/</code> 和 <code>arrays/</code>。</strong> 原始录制、轨迹或视频的备份不要放进数据集，放在 <code>extensions/</code> 里会被检查拒绝。旧位置 <code>meta/assets/</code> 仍能读取，下次导出时请移过去，并同步更新轨迹索引里的 <code>sim_repro.asset_manifest</code>。</p>
 <h3 id="zh-assets">asset_manifest.json</h3>
 <p>里面是一个 <code>assets</code> 列表，至少一项。路径从数据集根目录写起，并且都在 <code>extensions/</code> 之内。</p>
 <div class="scroll"><table>
@@ -2083,8 +2113,8 @@ next.is_success_step                              # bool
 <tr>
 <td><code>license</code></td>
 <td>String</td>
-<td>是</td>
-<td>SPDX 许可证标识（如 <code>"Apache-2.0"</code>, <code>"CC-BY-4.0"</code>, <code>"Proprietary"</code>）</td>
+<td>Level 1、Level 2 必填</td>
+<td>SPDX 许可标识固定为 <code>"CC-BY-NC-4.0"</code>，不随 <code>access_tier</code> 改变。Level 0 的许可要求暂不定义</td>
 </tr>
 <tr>
 <td><code>physics_simulators</code></td>
@@ -2120,7 +2150,7 @@ next.is_success_step                              # bool
 <td><code>extensions</code></td>
 <td>Object</td>
 <td>否</td>
-<td>平台或数据集自定义扩展元数据透传区</td>
+<td>自定义的描述性元数据，例如采集批次。不能与标准字段重名，与根目录的 <code>extensions/</code> 无关</td>
 </tr>
 </tbody>
 </table></div>
@@ -2391,7 +2421,7 @@ next.is_success_step                              # bool
 <tr>
 <td><code>task_index</code></td>
 <td><strong>L1 必选</strong></td>
-<td>对应 <code>meta/tasks.parquet</code> 中的任务编号</td>
+<td>对应 <code>meta/tasks.parquet</code> 或 <code>meta/tasks.jsonl</code> 中的任务编号</td>
 </tr>
 <tr>
 <td><code>length</code></td>
@@ -2664,6 +2694,7 @@ next.is_success_step                              # bool
 <p>当触觉/力控采样率（如 500 Hz）高于主控/视觉频率（如 30 Hz）时，<strong>规范同时支持以下两种落地方式</strong>，由提交方按需选择并在 <code>storage_mode</code> 中显式声明：
 1. <strong>同步降采样嵌入 (<code>parquet_downsampled</code>)</strong>：在主控步长内窗口聚合或取最近邻存入 Parquet。
 2. <strong>高频独立流 (<code>zarr_high_freq</code>)</strong>：原始高频流存入 <code>arrays/.../file-*.zarr</code>，保留独立纳秒时间戳与主时钟对齐。</p>
+<p>训练时按时间戳判断每次读数属于哪一步：恰好在下一条指令发出时采集的读数，归入下一步。例如指令 30 Hz、力传感器 500 Hz，同时开始记录，则 0 到 32 毫秒的 17 次读数属于第一步，34 毫秒的读数属于第二步。每步的读数数量可以不同。</p>
 <h3 id="zh-zarr">检查工具能读取的 Zarr</h3>
 <p>Zarr v2 或 v3，规则分块，Blosc 压缩，不加 filter。只能沿第一个维度分块。</p>
 <div class="scroll"><table>
@@ -2714,7 +2745,7 @@ next.is_success_step                              # bool
   &quot;filed_at&quot;: &quot;2026-12-20T10:00:00Z&quot;,
   &quot;updated_at&quot;: &quot;2026-12-24T12:00:00Z&quot;,
   &quot;access_tier&quot;: &quot;open&quot;,
-  &quot;license&quot;: &quot;Apache-2.0&quot;,
+  &quot;license&quot;: &quot;CC-BY-NC-4.0&quot;,
   &quot;physics_simulators&quot;: [{&quot;name&quot;: &quot;Isaac Sim&quot;, &quot;version&quot;: &quot;5.1&quot;}],
   &quot;render_engines&quot;: [{&quot;name&quot;: &quot;Isaac Sim&quot;, &quot;version&quot;: &quot;5.1&quot;}],
   &quot;domain_categories&quot;: [&quot;manipulation&quot;, &quot;tactile&quot;],
@@ -2933,7 +2964,7 @@ next.is_success_step                              # bool
   &quot;filed_at&quot;: &quot;2026-12-15T08:00:00Z&quot;,
   &quot;updated_at&quot;: &quot;2026-12-24T12:00:00Z&quot;,
   &quot;access_tier&quot;: &quot;open&quot;,
-  &quot;license&quot;: &quot;CC-BY-4.0&quot;,
+  &quot;license&quot;: &quot;CC-BY-NC-4.0&quot;,
   &quot;physics_simulators&quot;: [{&quot;name&quot;: &quot;MuJoCo&quot;, &quot;version&quot;: &quot;3.2.0&quot;}],
   &quot;render_engines&quot;: [{&quot;name&quot;: &quot;Isaac Sim&quot;, &quot;version&quot;: &quot;5.1&quot;}],
   &quot;domain_categories&quot;: [&quot;locomanipulation&quot;, &quot;humanoid&quot;],
@@ -2946,6 +2977,11 @@ next.is_success_step                              # bool
     &quot;total_duration_hours&quot;: 11.67,
     &quot;success_rate&quot;: 0.88,
     &quot;modalities_present&quot;: [&quot;rgb&quot;, &quot;joint_pos&quot;, &quot;root_pose&quot;, &quot;imu&quot;, &quot;foot_contact&quot;]
+  },
+  &quot;extensions&quot;: {
+    &quot;partner_lab&quot;: {
+      &quot;collection_batch&quot;: &quot;batch_03&quot;
+    }
   }
 }
 </code></pre>
@@ -3076,6 +3112,28 @@ next.is_success_step                              # bool
     &quot;replay_verified&quot;: true,
     &quot;replay_engine&quot;: &quot;MuJoCo 3.2.0&quot;
   }
+}
+</code></pre>
+<h4><code>extensions/assets/asset_manifest.json</code></h4>
+<pre><code>{
+  &quot;assets&quot;: [
+    {
+      &quot;asset_id&quot;: &quot;unitree_g1_29dof&quot;,
+      &quot;kind&quot;: &quot;robot&quot;,
+      &quot;path&quot;: &quot;extensions/assets/robots/g1/robot.xml&quot;
+    },
+    {
+      &quot;asset_id&quot;: &quot;warehouse_aisle_02&quot;,
+      &quot;kind&quot;: &quot;scene&quot;,
+      &quot;uri&quot;: &quot;https://assets.example.org/scenes/warehouse_aisle_02/v2/scene.usd&quot;,
+      &quot;version&quot;: &quot;2&quot;
+    },
+    {
+      &quot;asset_id&quot;: &quot;g1_physics&quot;,
+      &quot;kind&quot;: &quot;physics_params&quot;,
+      &quot;path&quot;: &quot;extensions/assets/sim_physics_params.json&quot;
+    }
+  ]
 }
 </code></pre>
 </details>
@@ -3274,7 +3332,7 @@ next.is_success_step                              # bool
 </details>
 
 <h2 id="zh-check">提交前检查怎么判定</h2>
-<p>检查由 OXS Verifier（DVC 1.3.1）在你的电脑上完成，不联网。每个问题有三种程度，<strong>只要出现任何一个，就不会生成 token</strong>。</p>
+<p>检查由 OXS Verifier（DVC 1.3.2）在你的电脑上完成，不联网。每个问题有三种程度，<strong>只要出现任何一个，就不会生成 token</strong>。</p>
 <div class="scroll"><table>
 <thead>
 <tr>
@@ -3347,7 +3405,7 @@ next.is_success_step                              # bool
 </tr>
 <tr>
 <td id="zh-MD03"><code>MD03</code></td>
-<td>名称、机构、邮箱、许可证、两个日期都已填写，邮箱格式正确；可选字段类型正确</td>
+<td>名称、机构、邮箱、许可证、两个日期都已填写，许可证是 <code>CC-BY-NC-4.0</code>，邮箱格式正确；可选字段类型正确</td>
 </tr>
 <tr>
 <td id="zh-MD04"><code>MD04</code></td>

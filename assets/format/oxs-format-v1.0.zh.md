@@ -12,6 +12,8 @@
 | **Level 1：核心轨迹合规** *(默认基准)*<br>(`core_compliant`) | 所有参与 OXS 平台数据集的**默认最低入库标准** | Level 0 全部文件 +<br>`meta/episodes/`（基础轨迹索引）<br>`data/`（分片 Parquet：仅常规观测与动作）<br>`videos/`（若含视觉模态，分片 MP4） | — |
 | **Level 2：高阶仿真合规**<br>(`full_sim_compliant`) | 支持跨引擎重放、触觉/多模态预训练、R2S2R 与细粒度评测的数据集 | Level 1 全部文件 + 至少包含右侧任意 1 项标准扩展模块 | 触觉与力觉 (`tactile_spec`)、仿真特权信息 (`observation.privileged.*`)、轨迹谱系 (`lineage`)、细粒度标注 (`annotations/`)、复现与 R2S2R 资产清单 (`extensions/assets/`) |
 
+**数据集许可。** Level 1 和 Level 2 的数据集必须在 `meta/dataset_card.json` 中将 [`license`](#card) 设为 `"CC-BY-NC-4.0"`。Level 0 仅作预留，暂不定义许可要求。
+
 > **核心概念速览**：
 > * **轨迹谱系 (`lineage`)**：记录“哪几条轨迹是亲戚关系”（如同一条动作换背景重渲染、反事实指令对照、成功 vs 失败纠偏），用于防止训练/测试切分时发生数据泄露。**属于 L2 可选**。
 > * **细粒度标注 (`annotations/`)**：在整条轨迹的一句话指令之外，按时间段切分子任务、标注画面物体框（BBox）/抓取点或附带多轮对话。**属于 L2 可选**。
@@ -54,7 +56,7 @@ dataset_root/
         └── sim_physics_params.json   # [R2S2R 可选] 辨识后的摩擦、质量、PD 增益、延迟
 ```
 
-**训练只需要 `meta/`、`data/`、`videos/` 和 `arrays/`。** 原始录制、轨迹或视频的备份不要放进数据集，放在 `extensions/` 里会被检查拒绝。旧位置 `meta/assets/` 仍能读取，下次导出时请移过去。
+**训练只需要 `meta/`、`data/`、`videos/` 和 `arrays/`。** 原始录制、轨迹或视频的备份不要放进数据集，放在 `extensions/` 里会被检查拒绝。旧位置 `meta/assets/` 仍能读取，下次导出时请移过去，并同步更新轨迹索引里的 `sim_repro.asset_manifest`。
 
 ### asset_manifest.json {#assets}
 
@@ -102,13 +104,13 @@ dataset_root/
 | `submitter_account` | String | 否 | 提交账号标识（如 `"GitHub · lishanyqy"`） |
 | `authors` | Array[Object] | 是 | 作者列表（1 到 5 位），每项含 `{name, email, openreview_id}` |
 | `filed_at` / `updated_at` | String | 是 | 首次提交与更新时间（ISO-8601） |
-| `license` | String | 是 | SPDX 许可证标识（如 `"Apache-2.0"`, `"CC-BY-4.0"`, `"Proprietary"`） |
+| `license` | String | Level 1、Level 2 必填 | SPDX 许可标识固定为 `"CC-BY-NC-4.0"`，不随 `access_tier` 改变。Level 0 的许可要求暂不定义 |
 | `physics_simulators` | Array[Object] | 是 | 物理引擎列表，如 `[{"name": "MuJoCo", "version": "3.2.0"}]` |
 | `render_engines` | Array[Object] | 是 | 渲染引擎列表，如 `[{"name": "Isaac Sim", "version": "5.1"}]` |
 | `compliance_level` | String | 是 | `"level_1"`（默认）, `"level_2"`（`"level_0"` 暂保留） |
 | `statistics` | Object | 是 | `{total_episodes, total_frames, total_duration_hours, success_rate, modalities_present}` |
 | `sim2real_benchmark` | Object | 否 | **[R2S2R 可选]** 真机迁移评测摘要（评测硬件、零样本/微调成功率、评测说明） |
-| `extensions` | Object | 否 | 平台或数据集自定义扩展元数据透传区 |
+| `extensions` | Object | 否 | 自定义的描述性元数据，例如采集批次。不能与标准字段重名，与根目录的 `extensions/` 无关 |
 
 #### stage
 
@@ -230,7 +232,7 @@ next.is_success_step                              # bool
 | 字段 Key | 归属级别 | 中文含义与说明 |
 | :--- | :--- | :--- |
 | `episode_index` | **L1 必选** | 轨迹全局编号（从 0 递增的整数 ID） |
-| `task_index` | **L1 必选** | 对应 `meta/tasks.parquet` 中的任务编号 |
+| `task_index` | **L1 必选** | 对应 `meta/tasks.parquet` 或 `meta/tasks.jsonl` 中的任务编号 |
 | `length` | **L1 必选** | 该条轨迹的总帧数（步数） |
 | `split` | **L1 必选** | 数据集切分标记：`train` / `val` / `test` |
 | `videos/{相机目录}/chunk_index`、`file_index` | **含视频时必选** | 这条轨迹在哪个 MP4 分片里，如 `videos/observation.images.exterior_front/file_index` |
@@ -310,6 +312,8 @@ next.is_success_step                              # bool
 1. **同步降采样嵌入 (`parquet_downsampled`)**：在主控步长内窗口聚合或取最近邻存入 Parquet。
 2. **高频独立流 (`zarr_high_freq`)**：原始高频流存入 `arrays/.../file-*.zarr`，保留独立纳秒时间戳与主时钟对齐。
 
+训练时按时间戳判断每次读数属于哪一步：恰好在下一条指令发出时采集的读数，归入下一步。例如指令 30 Hz、力传感器 500 Hz，同时开始记录，则 0 到 32 毫秒的 17 次读数属于第一步，34 毫秒的读数属于第二步。每步的读数数量可以不同。
+
 ### 检查工具能读取的 Zarr {#zarr}
 
 Zarr v2 或 v3，规则分块，Blosc 压缩，不加 filter。只能沿第一个维度分块。
@@ -330,7 +334,7 @@ Zarr v2 或 v3，规则分块，Blosc 压缩，不加 filter。只能沿第一�
 
 ## 提交前检查怎么判定 {#check}
 
-检查由 OXS Verifier（DVC 1.3.1）在你的电脑上完成，不联网。每个问题有三种程度，**只要出现任何一个，就不会生成 token**。
+检查由 OXS Verifier（DVC 1.3.2）在你的电脑上完成，不联网。每个问题有三种程度，**只要出现任何一个，就不会生成 token**。
 
 | 程度 | 含义 | 结果 |
 | :--- | :--- | :--- |
@@ -370,7 +374,7 @@ Zarr v2 或 v3，规则分块，Blosc 压缩，不加 filter。只能沿第一�
 | FS03 | 文件能读取，字段类型符合预期。出现这条时，同一组的后续检查没有做完，先修好它 |
 | MD01 | `schema_version` 是 `OXS-Format-v1.0`；`dataset_id` 是 `机构/数据集`，不含空格 |
 | MD02 | `compliance_level` 是 `level_1` 或 `level_2`；`stage`、`access_tier` 是允许的值 |
-| MD03 | 名称、机构、邮箱、许可证、两个日期都已填写，邮箱格式正确；可选字段类型正确 |
+| MD03 | 名称、机构、邮箱、许可证、两个日期都已填写，许可证是 `CC-BY-NC-4.0`，邮箱格式正确；可选字段类型正确 |
 | MD04 | 日期是 ISO 8601。W：`updated_at` 早于 `filed_at` |
 | MD05 | 每位作者有 `name`、`email`、`openreview_id`；每个物理引擎和渲染引擎有 `name`、`version` |
 | MD06 | 领域、本体类型、生成方式、模态都不为空，且只用允许的值 |

@@ -4,8 +4,8 @@ Contributors check their dataset, upload it to **their own** public repository o
 token of the check. A Cloudflare Worker next to the sign-in service, on the same database, compares the two. No file and no
 ModelScope credential passes through it.
 
-- `../../precheck.html`, `../../assets/precheck/`: the check. `oxs-validate-supplier-v1.zip` is the OXS Verifier V1 (DVC 1.3.1)
-  as its authors supplied it (1.3.0), with one line of `checks.py` corrected here so that AV1 video is accepted; `oxs_compare.py` lists what differs on ModelScope; `oxs-example.zip` is made by `test/sample.py`
+- `../../precheck.html`, `../../assets/precheck/`: the check. `oxs-validate-supplier-v1.zip` is the OXS Verifier V1 (DVC 1.3.2)
+  as its authors supplied it (1.3.0), changed here in two places of `checks.py`: AV1 video is accepted (1.3.1), and the licence must be CC-BY-NC-4.0 (1.3.2); `oxs_compare.py` lists what differs on ModelScope; `oxs-example.zip` is made by `test/sample.py`
 - `../../format.html`: the full standard and every rule, made by `../format/build.py` from `../../assets/format/*.md`
 - `../../upload.html`, `../../assets/upload.js`, `upload.css`, `text-upload.js`: the data page
 - `src/worker.js`: the service (what each address does is listed at the top); `schema.sql`, `wrangler.toml`
