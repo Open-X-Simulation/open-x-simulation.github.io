@@ -12,10 +12,10 @@
 
      signed-in contributors (the site's session token)
        GET    /submissions               my datasets, the codes my checks need (codes, eoi_id: code) and the account of
-                                         the team each is to invite (invite, eoi_id: account)
-       POST   /submissions               { eoi_id, repo, token, invited }: hand one in, or again after a change.
-                                         invited: the account they were given, once they made it a collaborator of
-                                         the repository. ModelScope does not show that to others, so it is taken as said
+                                         the team that looks after each (invite, eoi_id: account)
+       POST   /submissions               { eoi_id, repo, token }: hand one in, or again after a change. Nobody is invited:
+                                         ModelScope has no collaborators for a personal dataset (INVITE, the table
+                                         invites and the column invited keep their names, and hold who looks after it)
        DELETE /submissions/<id>          withdraw it, until it is accepted
      the organising team (TEAM_KEY, or an admin's session token)
        GET  /team/submissions            all of them, with their token
@@ -116,7 +116,7 @@ function readRepo(text) {
 
 const accounts = (env) => String(env.INVITE || '').split(/\s+/).filter(Boolean);
 
-// Which account each of these expressions of interest is to invite. One without an account, or whose account left INVITE,
+// Which account of the team looks after each of these expressions of interest. One without an account, or whose account left INVITE,
 // gets the one that has the fewest, by chance among equals. One statement each, so that two at once cannot get the same.
 async function invites(env, ids) {
   const list = JSON.stringify(accounts(env)), read = async () => Object.fromEntries((await env.DB.prepare(
@@ -212,8 +212,7 @@ async function submit(user, body, env) {
   whileOpen(env, user.role);
   const db = env.DB, token = readToken(body.token, env), repo = readRepo(body.repo);
   if (!Number.isInteger(body.eoi_id) || !await db.prepare('SELECT id FROM eois WHERE id = ? AND user_id = ?').bind(body.eoi_id, user.id).first()) throw new Refuse(404, 'not_found');
-  const account = (await invites(env, [body.eoi_id]))[body.eoi_id];
-  if (!account || body.invited !== account) throw new Refuse(400, 'not_invited', { account });
+  const account = (await invites(env, [body.eoi_id]))[body.eoi_id] || '';
   if (token.code !== await codeOf(body.eoi_id)) throw new Refuse(409, 'other_submission');
   const had = await db.prepare('SELECT state FROM submissions WHERE eoi_id = ?').bind(body.eoi_id).first();
   if (had && had.state === 'accepted') throw new Refuse(409, 'accepted');

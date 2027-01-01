@@ -47,7 +47,6 @@
       case 'closed': return T('ul.e.closed', 'Data submission is open from {from} to {to}.', { from: day(m.opens), to: day(m.closes) });
       case 'bad_token': return T('ul.e.bad_token', 'This is not a complete token. Copy the whole content of token.txt.');
       case 'bad_repo': return T('ul.e.bad_repo', 'Enter the address of a dataset on modelscope.cn, such as https://www.modelscope.cn/datasets/owner/name.');
-      case 'not_invited': return T('ul.e.not_invited', 'First invite {name} to your dataset on ModelScope, then choose Yes.', { name: m.account });
       case 'old_checker': return T('ul.e.old_checker', 'This token comes from another version of the Skill. Download the current one and run the check again.');
       case 'not_passed': return T('ul.e.not_passed', 'This token is not from a passed submission check. Correct what the report lists and run it again.');
       case 'expired': return T('ul.e.expired', 'This token is older than seven days. Run the check again; if the files are unchanged, only the token has to be uploaded again.');
@@ -96,7 +95,7 @@
   function copier(text) { return button('link-btn', T('ul.copy', 'Copy'), function (b) { navigator.clipboard.writeText(text).then(function () { b.textContent = T('ul.copied', 'Copied'); }, function () {}); }); }
   function acts(list) { var a = el('div', 'eoi-acts'); list.forEach(function (x) { a.appendChild(x); }); return a; }
   function handIn(eoi, sub) {
-    var account = data.invite[eoi.id], draft = drafts[eoi.id] = drafts[eoi.id] || { repo: sub ? 'https://www.modelscope.cn/datasets/' + sub.repo : '', token: '', invited: sub && sub.invited === account ? account : null };      // null: not answered yet
+    var draft = drafts[eoi.id] = drafts[eoi.id] || { repo: sub ? 'https://www.modelscope.cn/datasets/' + sub.repo : '', token: '' };
     var form = el('form', 'hand-in'), err = errLine();
     function field(key, name, input, hint) {
       var l = el('label', 'field'); l.appendChild(el('span', null, name)); l.appendChild(input);
@@ -104,13 +103,6 @@
       input.addEventListener('input', function () { draft[key] = input.value; }); form.appendChild(l);
     }
     field('repo', T('ul.repo', 'ModelScope address'), raw('input'), 'https://www.modelscope.cn/datasets/owner/name');
-    var who = el('fieldset', 'field invited'); who.appendChild(el('legend', null, T('ul.didyou', 'Did you invite {name}?', { name: account })));
-    [[account, T('ul.y', 'Yes')], ['', T('ul.n', 'No')]].forEach(function (o) {
-      var l = el('label'), box = el('input'); box.type = 'radio'; box.name = 'invited'; box.value = o[0]; box.checked = draft.invited === o[0];
-      box.addEventListener('change', function () { draft.invited = o[0]; });
-      l.appendChild(box); l.appendChild(el('span', null, o[1])); who.appendChild(l);
-    });
-    form.appendChild(who);
     var area = raw('textarea'); area.rows = 3; field('token', T('ul.token', 'Token'), area, 'eyJhbGciOi…');
     var go = el('button', 'btn btn-gold', T('ul.send', 'Submit dataset'));
     go.type = 'submit'; form.noValidate = true; form.appendChild(err); form.appendChild(acts([go]));
@@ -123,13 +115,13 @@
           area.value = draft.token = ''; go.textContent = T('ul.send', 'Submit dataset');
           return Promise.reject(new Trouble('bad_token'));
         }
-        return ask('/submissions', { method: 'POST', body: { eoi_id: eoi.id, repo: draft.repo, token: draft.token, invited: draft.invited } })
+        return ask('/submissions', { method: 'POST', body: { eoi_id: eoi.id, repo: draft.repo, token: draft.token } })
           .then(function () { delete drafts[eoi.id]; return refresh(); }, function (e) { go.textContent = T('ul.send', 'Submit dataset'); throw e; });
       });
     });
     return form;
   }
-  function steps(eoi, sub) {                               // the four steps (upload.html, stepsT), with what is to be done in each
+  function steps(eoi, sub) {                               // the three steps (upload.html, stepsT), with what is to be done in each
     var list = document.getElementById('stepsT').content.querySelector('ol').cloneNode(true), code = data.codes[eoi.id];
     function slot(name) { return list.querySelector('[data-slot=' + name + ']'); }
     Array.prototype.forEach.call(list.querySelectorAll('[data-i18n]'), function (e) { e.textContent = T(e.getAttribute('data-i18n'), e.textContent); });
@@ -139,13 +131,11 @@
     slot('upload').parentNode.querySelector('.g-text').appendChild(acts([link('btn btn-line', T('ul.create', 'Create a dataset on ModelScope'), 'https://modelscope.cn/datasets/create', true)]));
     slot('upload').appendChild(commands(eoi.id + ' upload', T('ug.m2', 'Show the upload commands'), T('ul.2t', 'Replace OWNER/NAME and the two paths. The folder goes first, then the token.'),
       'uvx --from modelscope-hub ms login\nuvx --from modelscope-hub ms upload OWNER/NAME /path/to/dataset --repo-type dataset --sync\nuvx --from modelscope-hub ms upload OWNER/NAME /path/to/result/token.txt oxs_token.txt --repo-type dataset'));
-    var name = data.invite[eoi.id], who = el('div', 'account'), at = link(null, name, 'https://www.modelscope.cn/profile/' + name, true); at.setAttribute('translate', 'no');
-    who.appendChild(at); if (navigator.clipboard) who.appendChild(copier(name)); slot('account').appendChild(who);
     slot('form').appendChild(handIn(eoi, sub));
     return list;
   }
   function card(eoi) {
-    var sub = data.submissions.filter(function (s) { return s.eoi_id === eoi.id; })[0], open = isOpen() && !!data.invite[eoi.id] && !(sub && sub.state === 'accepted');
+    var sub = data.submissions.filter(function (s) { return s.eoi_id === eoi.id; })[0], open = isOpen() && !(sub && sub.state === 'accepted');
     var box = el('section', 'stage-card' + (open ? ' is-open' : '')), state = !sub ? T('ul.s.none', 'Data not submitted yet') : sub.state === 'accepted' ? T('ul.s.accepted', 'Accepted') : T('ul.s.submitted', 'Submitted, waiting for review');
     box.setAttribute('data-eoi', eoi.id);
     box.appendChild(el('span', 'tag' + (sub ? ' tag-on' : ''), state));
@@ -154,7 +144,7 @@
     if (sub) {
       var dl = el('dl', 'facts'), where = raw('dd'), at = link(null, sub.repo, 'https://www.modelscope.cn/datasets/' + sub.repo, true);
       where.appendChild(at);
-      [[T('ul.id', 'Dataset ID'), raw('dd', null, sub.dataset_id)], [T('ul.where', 'Repository'), where], [T('ul.invited', 'Account you invited'), raw('dd', null, sub.invited)], [T('ul.version', 'Version'), raw('dd', null, sub.revision)], [T('ul.files', 'Files'), el('dd', null, count(sub))]]
+      [[T('ul.id', 'Dataset ID'), raw('dd', null, sub.dataset_id)], [T('ul.where', 'Repository'), where], [T('ul.version', 'Version'), raw('dd', null, sub.revision)], [T('ul.files', 'Files'), el('dd', null, count(sub))]]
         .forEach(function (f) { dl.appendChild(el('dt', null, f[0])); dl.appendChild(f[1]); });
       box.appendChild(dl);
     }

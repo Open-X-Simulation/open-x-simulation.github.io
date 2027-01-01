@@ -66,7 +66,7 @@
   function stateOf(e) { return !e.submission ? 0 : e.submission.state === 'accepted' ? 2 : 1; }
   function stateName(i) { return T('ad.s.' + STATES[i][0], STATES[i][1]); }
   function changed(e) { return Math.max(e.updated_at, e.submission ? e.submission.updated_at : 0); }
-  // Each submission is managed by the person behind the ModelScope account it is to invite.
+  // Each submission is managed by the person behind the ModelScope account it was given.
   function managerOf(account) { return managers.filter(function (m) { return m.account === account; })[0]; }
   function managerName(account) { var m = managerOf(account); return m ? m.name : account || ''; }
   function isMine(e) { var m = managerOf(e.manager); return !!m && !!me && m.user_id === me.id; }
@@ -124,7 +124,6 @@
     if (s.hours !== null) fact('ad.f.hours', 'Hours', String(Math.round(s.hours * 100) / 100));
     fact('ad.f.files', 'Files', s.files + ' · ' + size(s.bytes));
     fact('ad.f.version', 'Version', s.revision);
-    fact('ad.f.invited', 'Invited account', s.invited);
     fact('ad.th.filed', 'Submitted', dayOf(s.created_at) + (s.updated_at > s.created_at + 60000 ? T('d.changed', ', changed {date}', { date: dayOf(s.updated_at) }) : ''));
     return dl;
   }
@@ -228,7 +227,7 @@
   function csv() {
     var most = eois.reduce(function (m, e) { return Math.max(m, authors(e).length); }, 0), head = ['ID'].concat(ANSWERS.map(function (a) { return a[1]; })), i;
     for (i = 1; i <= most; i++) PERSON.forEach(function (d) { head.push('Author ' + i + ' ' + d[1]); });
-    head.push('Filed', 'Changed', 'Account', 'Account name', 'Status', 'Manager', 'Invite account', 'ModelScope', 'Dataset ID', 'Hours', 'Files', 'Bytes', 'Data submitted');
+    head.push('Filed', 'Changed', 'Account', 'Account name', 'Status', 'Manager', 'Manager account', 'ModelScope', 'Dataset ID', 'Hours', 'Files', 'Bytes', 'Data submitted');
     var rows = [head].concat(eois.map(function (e) {
       var row = [e.id].concat(ANSWERS.map(function (a) { return show(e[a[0]]); })), team = authors(e);
       for (var k = 0; k < most; k++) PERSON.forEach(function (d) { row.push((team[k] && team[k][d[0]]) || ''); });

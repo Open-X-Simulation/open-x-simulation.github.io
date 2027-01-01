@@ -13,7 +13,7 @@ SITE_ORIGIN = "https://open-x-simulation.com"
 UPLOAD_OPENS = "2026-12-31"
 UPLOAD_CLOSES = "2027-02-15"
 MIN_HOURS = "2"
-# ModelScope accounts of the team. Each submission is given one of them, evenly, to invite as a collaborator of its dataset.
+# ModelScope accounts of the team. Each submission is given one of them, evenly: who looks after it.
 INVITE = "zhiyiJ6666 GorisB matrix2018 gotobn8 zzyzzzz699 ChangUoA"
 
 # The sign-in service's database: sessions, roles and expressions of interest are read from it.

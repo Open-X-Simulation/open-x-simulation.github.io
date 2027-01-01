@@ -31,17 +31,16 @@ reads itself, and `publish.py` runs the verifier again before it accepts a datas
 A new release of the verifier: replace the zip and its `.sha256`, the checksum and version in `precheck.html`, add the release to
 `CHECKERS`, and update the rules in `assets/format/*.md`.
 
-## The invitation
+## Who looks after a dataset
 
-Contributors invite one of the team's ModelScope accounts (`INVITE` in `wrangler.toml`) as a collaborator of their dataset, so
-that the team can bring it into the organisation. The service picks the account: when a contributor first opens the data page,
-each of their submissions gets the account that has the fewest, by chance among equals, and keeps it (table `invites`). The admin page
-shows who manages what: the names behind the accounts are in the table `managers`, filled in by hand:
+Each submission is given one of the team's ModelScope accounts (`INVITE` in `wrangler.toml`): when a contributor first opens the
+data page, each of their submissions gets the account that has the fewest, by chance among equals, and keeps it (table `invites`).
+The admin page shows who manages what: the names behind the accounts are in the table `managers`, filled in by hand:
 `INSERT OR REPLACE INTO managers (account, name, user_id) VALUES ('<ModelScope account>', '<name>', <users.id>)`. Take an
 account out of `INVITE` and its submissions get another one; add one and it gets the next ones until it has caught up.
-The page shows only that account and asks whether it was invited; without a yes nothing is handed in. ModelScope does not show collaborators to
-others: the service only notes the answer, and `publish.py` lists it. That account sees whether the invitation came.
-A collaborator may be able to change files, so keep those accounts' access tokens private.
+Contributors invite nobody and transfer nothing: ModelScope offers neither for a personal dataset (tried January 2027). The
+dataset is public, so the team copies it without any right from the contributor. `INVITE`, `invites` and `invited` keep their
+names from the time when contributors were asked to invite that account.
 
 ## After it is handed in
 

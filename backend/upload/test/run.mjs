@@ -76,7 +76,7 @@ const ann = person('ann'), bob = person('bob'), boss = person('boss', 'admin');
 const a1 = eoi(ann, 'one'), a2 = eoi(ann, 'two'), b1 = eoi(bob, 'bob');
 const url = 'https://www.modelscope.cn/datasets/', given = (id) => (db.prepare('SELECT account FROM invites WHERE eoi_id = ?').get(id) || {}).account;
 const whom = async (who, e) => (await call('GET', '/submissions', who.session, null, e)).body.invite;
-const send = async (who, eoi_id, repo, token, e) => post('/submissions', who.session, { eoi_id, repo, token, invited: given(eoi_id) || (await whom(who))[eoi_id] }, e);
+const send = async (who, eoi_id, repo, token, e) => post('/submissions', who.session, { eoi_id, repo, token }, e);
 const error = (r) => [r.status, r.body.error];
 
 console.log('handing in');
@@ -93,7 +93,7 @@ for (const [what, own] of [['README.md', { 'README.md': 'my own' }], ['.gitattri
 await send(ann, a1, 'ann/one', one.token);
 eq(hub.credentials, 0, 'ModelScope is asked without any credential');
 
-console.log('whom to invite');
+console.log('who looks after it');
 {
   const TEAM = ['team-one', 'team-two', 'team-three', 'team-four'], many = { ...env, INVITE: TEAM.join(' ') }, spread = () => TEAM.map((t) => db.prepare('SELECT COUNT(*) n FROM invites i JOIN eois e ON e.id = i.eoi_id WHERE account = ?').get(t).n);
   const before = await whom(ann, many); eq(Object.keys(before), [String(a1), String(a2)], 'one account for each of mine, and only mine');
@@ -110,12 +110,12 @@ console.log('whom to invite');
   for (const p of people) db.prepare('DELETE FROM users WHERE id = ?').run(p.id); db.prepare('DELETE FROM eois WHERE id IN (' + theirs.join() + ')').run(); db.prepare('DELETE FROM invites').run();
   r = await send(ann, a1, 'ann/one', one.token); eq([r.status, r.body.invited], [200, given(a1)], 'the account is noted with the dataset');
   const other = given(a1) === 'team-one' ? 'team-two' : 'team-one'; r = await post('/submissions', ann.session, { eoi_id: a1, repo: 'ann/one', token: one.token, invited: other });
-  eq([...error(r), r.body.account], [400, 'not_invited', given(a1)], 'not one of my choice; the answer names the right one');
+  eq([r.status, r.body.invited], [200, given(a1)], 'nobody can choose who looks after it');
   db.prepare('DELETE FROM invites WHERE eoi_id = ?').run(a1); eq(error(await post('/submissions', bob.session, { eoi_id: a1, repo: 'ann/one', token: one.token, invited: 'team-one' })), [404, 'not_found'], "nothing for somebody else's submission"); eq(given(a1), undefined, 'and nothing given out'); await whom(ann);
 }
 
 console.log('refusing');
-for (const invited of [undefined, null, '', true, 'someone', 'team-one team-two', [given(a1)]]) eq(error(await post('/submissions', ann.session, { eoi_id: a1, repo: 'ann/one', token: one.token, invited })), [400, 'not_invited'], 'not a yes: ' + JSON.stringify(invited));
+for (const invited of [undefined, null, '', true, 'someone', [given(a1)]]) { r = await post('/submissions', ann.session, { eoi_id: a1, repo: 'ann/one', token: one.token, invited }); eq([r.status, r.body.invited], [200, given(a1)], 'no invitation is needed: ' + JSON.stringify(invited)); }
 eq(error(await send(ann, a1, 'ann/one', 'hello')), [400, 'bad_token'], 'not a token');
 for (const bad of [one.token.slice(0, 200), one.token.split('.').slice(0, 2).join('.'), sign([]), sign({ version: CHECKER[1] }), 'a.b.c']) eq(error(await send(ann, a1, 'ann/one', bad)), [400, 'bad_token'], 'half a token');
 for (const [change, wanted] of [[{ version: 'OXS-DVC-1.2.1' }, 'old_checker'], [{ version: 'constructor' }, 'old_checker'], [{ bundle_sha256: 'f'.repeat(64) }, 'old_checker'], [{ mode: 'preflight' }, 'not_passed'], [{ status: 'REVIEW' }, 'not_passed'], [{ eligibility: { status: 'ELIGIBLE', measured_seconds: 7199 } }, 'not_passed'], [{ eligibility: null }, 'not_passed'], [{ exp: 1 }, 'expired'], [{ nonce: null }, 'other_submission']]) eq(error(await send(ann, a1, 'ann/one', dataset('LabA/one', a1, {}, change).token)), [409, wanted], JSON.stringify(change));

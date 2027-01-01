@@ -14,14 +14,14 @@ CREATE TABLE IF NOT EXISTS submissions (
   bytes      INTEGER NOT NULL,
   token      TEXT    NOT NULL,
   card       TEXT    NOT NULL,                             -- meta/dataset_card.json as handed in
-  invited    TEXT    NOT NULL DEFAULT '',                  -- the team's ModelScope account they invited, as they said
+  invited    TEXT    NOT NULL DEFAULT '',                  -- the team's ModelScope account that looks after it
   state      TEXT    NOT NULL DEFAULT 'submitted',         -- submitted; then the team's: accepted
   created_at INTEGER NOT NULL,                             -- milliseconds since 1970
   updated_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS submissions_user ON submissions (user_id);
 
--- Which of the team's ModelScope accounts (INVITE) each expression of interest is asked to invite. Given once, evenly.
+-- Which of the team's ModelScope accounts (INVITE) looks after each expression of interest. Given once, evenly.
 CREATE TABLE IF NOT EXISTS invites (
   eoi_id  INTEGER PRIMARY KEY,
   account TEXT    NOT NULL
