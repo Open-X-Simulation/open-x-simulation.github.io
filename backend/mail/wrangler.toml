@@ -16,7 +16,7 @@ SENDING = "on"                     # anything else stops every email at once (th
 [[d1_databases]]
 binding = "DB"
 database_name = "oxs-mail"
-database_id = "TO-BE-CREATED"
+database_id = "f755d6db-75dd-4f4f-8005-aa7b8338c8c7"
 
 # The sign-in service says who is on the team and who can be written to.
 [[services]]
