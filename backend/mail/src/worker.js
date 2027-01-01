@@ -1,5 +1,5 @@
 /* OXS mail desk: what the team's mail page (mail.html) talks to. Sends with Resend as contact@open-x-simulation.com and
-   keeps what Resend received for us.
+   shows what comes into its Inbox at Resend.
 
      GET  /status                      what is set up, and how much of the day's limit is used
      GET  /people                      who can be written to: accounts, and the contacts and authors of submissions
@@ -8,7 +8,8 @@
      POST /mails/<id>/test             send it to oneself
      POST /mails/<id>/send|stop        send exactly the version that was previewed (or go on after a stop); stop
      DELETE /mails/<id>                throw a draft away
-     GET  /inbox, /inbox/<id>          what came in; opening a letter marks it as read
+     GET  /inbox, /inbox/<id>          what came in; opening a letter shows its conversation and marks it as read
+     GET  /inbox/<id>/original, /inbox/<id>/file/<id>    the whole letter as it came, or an attachment: always a download
      POST /inbox/<id>/reply
      POST /stops                       { email, on }: no more group emails to this address, or again
      POST /hook                        Resend reports what became of an email, or that one came in. Signed, no session.
@@ -16,13 +17,17 @@
    Everything but /hook asks the sign-in service on every call whether the session belongs to the organising team. The
    page names neither the sender nor the key, and group emails only go to addresses the database knows. */
 
+import { EMAIL, people, unanswerable, whom } from './whom.js';
+import { fileName, oneLine, risky, wordsOf } from './text.js';
+
 const ADDRESS = 'contact@open-x-simulation.com', FROM = 'Open X-Simulation <' + ADDRESS + '>';
 const DAY_LIMIT = 100;              // Resend's free plan, sent and received together, per UTC day
-const GROUP_LIMIT = 90;             // group emails leave the rest of it for replies
-const KEEP_DAYS = 180;
+const GROUP_LIMIT = 80;             // group emails leave the rest of it for what comes in and for replies
 const MINUTE = 60000, HOUR = 60 * MINUTE, DAY = 24 * HOUR;
+const reading = (env) => env.RECEIVING === 'on' && !!env.RESEND_READ_KEY;
+const boxOf = (env) => apiOf(env) + '/inboxes/' + encodeURIComponent(ADDRESS);
+const read = (env, url) => fetch(url, { signal: AbortSignal.timeout(15000), headers: { Authorization: 'Bearer ' + env.RESEND_READ_KEY } });
 const apiOf = (env) => env.RESEND || 'https://api.resend.com';           // another one only in the tests
-const EMAIL = /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
 
 class Refuse extends Error {
   constructor(status, error, more) { super(error); this.status = status; this.body = Object.assign({ error }, more); }
@@ -154,7 +159,7 @@ async function post(env, batch, first) {
     if (status !== 429) await env.DB.prepare("UPDATE mails SET state = 'stopped', error = ? WHERE id = ? AND state = 'sending'").bind(why, rows[0].mail_id).run();
   }
 }
-// Every five minutes: what is unanswered, what waited for another day, letters without their text, and what is too old.
+// Every five minutes: what is unanswered, what waited for another day, and what came in. Nothing is ever deleted here.
 async function tend(env) {
   const now = Date.now(), db = env.DB;
   if (env.SENDING === 'on' && env.RESEND_API_KEY) {
@@ -163,8 +168,11 @@ async function tend(env) {
   // Resend forgets the name of a request after 24 hours; repeating it later could send twice
   await db.prepare("UPDATE recipients SET state = 'unknown' WHERE state = 'sending' AND claimed_at <= ?").bind(now - 20 * HOUR).run();
   for (const m of await all(db.prepare("SELECT id FROM mails WHERE state = 'sending' ORDER BY kind = 'group', id LIMIT 5"))) await deliver(env, m.id);
-  if (env.RESEND_READ_KEY) for (const m of await all(db.prepare('SELECT id, resend_id FROM inbox WHERE text IS NULL AND tries < 20 ORDER BY id LIMIT 10'))) await fetchLetter(env, m);
-  await db.prepare('DELETE FROM inbox WHERE received_at < ?').bind(now - KEEP_DAYS * DAY).run();
+  if (reading(env)) {
+    await collect(env);
+    // what Resend did not hand out yet: again after 5, 20, 45 ... minutes, for two days
+    for (const m of await all(db.prepare('SELECT i.id, i.resend_id, h.thread FROM inbox i JOIN heads h ON h.inbox_id = i.id WHERE h.full = 0 AND i.tries < 24 AND i.received_at + i.tries * i.tries * 300000 <= ? ORDER BY i.tries, i.id LIMIT 5').bind(now))) await again(env, m);
+  }
 }
 
 // ── what was written ──
@@ -226,23 +234,93 @@ async function test(request, env, user, id) {
 }
 
 // ── what came in ──
-async function fetchLetter(env, m) {
-  await env.DB.prepare('UPDATE inbox SET tries = tries + 1 WHERE id = ?').bind(m.id).run();
+// The Inbox at Resend keeps every conversation until somebody deletes it. Here: the list, the words, and whom to answer. This goes through the
+// conversations that moved since everything was last read, ten per run. What is left over, or failed, comes next time. One that fails five
+// times no longer holds up the others; the page says so.
+async function collect(env) {
+  const now = Date.now(), db = env.DB, last = await db.prepare("SELECT ok_at FROM health WHERE what = 'inbox'").first(), since = last && last.ok_at ? last.ok_at - HOUR : 0;
+  let after = '', wrong = null, failed = 0, left = 10;
   try {
-    const r = await fetch(apiOf(env) + '/emails/receiving/' + encodeURIComponent(m.resend_id) + '?html_format=cid', { signal: AbortSignal.timeout(15000), headers: { Authorization: 'Bearer ' + env.RESEND_READ_KEY } });
-    if (!r.ok) { console.error('letter ' + m.id + ' not fetched: ' + r.status); return; }
-    const j = await r.json(), h = j.headers || {}, from = clean(h.from, 400), named = /^"?([^"<]*?)"?\s*<[^>]+>$/.exec(from);
-    const answer = (Array.isArray(j.reply_to) ? j.reply_to : []).map((a) => (/<([^>]+)>/.exec(a) || [0, a])[1].trim()).find((a) => EMAIL.test(a));
-    const text = (j.text || plain(j.html || '')).slice(0, 100000);
-    await env.DB.prepare('UPDATE inbox SET text = ?, name = ?, answer_to = COALESCE(?, answer_to), files = ?, refs = ?, message_id = COALESCE(?, message_id), doubtful = ? WHERE id = ?')
-      .bind(text, clean(named && named[1], 120), answer || null, JSON.stringify((j.attachments || []).map((a) => clean(a.filename, 200)).filter(Boolean)),
-        clean(h.references, 4000) || null, clean(j.message_id, 500) || null, j.authentication && j.authentication.dmarc === 'fail' ? 1 : 0, m.id).run();
-  } catch (e) { console.error('letter ' + m.id + ' not fetched: ' + (e && e.name)); }
+    for (let page = 0, more = true; more && !wrong; page++) {
+      if (page >= 20) { wrong = 'more'; break; }
+      const r = await read(env, boxOf(env) + '/threads?folders=inbox,archive,spam&limit=100' + (after ? '&after=' + encodeURIComponent(after) : ''));
+      if (!r.ok) { wrong = 'HTTP ' + r.status; break; }
+      const j = await r.json(), data = Array.isArray(j.data) ? j.data : [], list = data.filter((t) => Date.parse(t.received_at) >= since);
+      const seen = new Map((await all(db.prepare("SELECT what, ok_at, error, tries FROM health WHERE what IN (SELECT 'thread:' || value FROM json_each(?))").bind(JSON.stringify(list.map((t) => t.id))))).map((x) => [x.what.slice(7), x]));
+      for (const t of list) {
+        const at = Date.parse(t.received_at), old = seen.get(t.id) || {}, tries = old.error === String(at) ? old.tries : 0;
+        if (old.ok_at === at) continue;
+        if (tries >= 5) { failed++; continue; }
+        if (!left--) { wrong = 'more'; break; }
+        // noted before the try, so that one which breaks this service off is counted too
+        await db.prepare('INSERT INTO health (what, error, tries) VALUES (?1, ?2, ?3) ON CONFLICT (what) DO UPDATE SET error = ?2, tries = ?3').bind('thread:' + t.id, String(at), tries + 1).run();
+        let ok = false; try { ok = await conversation(env, t.id); } catch (e) { console.error('a conversation was not read: ' + (e && e.name)); }
+        if (ok) await db.prepare('UPDATE health SET ok_at = ?, error = NULL, tries = 0 WHERE what = ?').bind(at, 'thread:' + t.id).run(); else failed++;
+      }
+      more = !!j.has_more && data.length > 0 && list.length === data.length; after = data.length ? String(data[data.length - 1].id) : '';
+    }
+  } catch (e) { wrong = 'network'; }
+  if (!wrong && failed) wrong = 'stuck';
+  if (wrong) console.error('inbox not read to the end: ' + wrong);
+  await db.prepare("INSERT INTO health (what, ok_at, error) VALUES ('inbox', ?1, ?2) ON CONFLICT (what) DO UPDATE SET ok_at = COALESCE(?1, ok_at), error = ?2").bind(wrong ? null : now, wrong).run();
 }
-// The words of a letter that came as HTML only. It is shown as text, so nothing in it can run or load.
-function plain(html) {
-  return html.replace(/<(script|style|head)\b[\s\S]*?<\/\1>/gi, '').replace(/<(br|\/p|\/div|\/tr|\/li|\/h\d)\b[^>]*>/gi, '\n').replace(/<[^>]+>/g, '')
-    .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+async function conversation(env, thread) {
+  for (let after = '', page = 0; page < 10; page++) {
+    const r = await read(env, boxOf(env) + '/threads/' + encodeURIComponent(thread) + '/emails?limit=20' + (after ? '&after=' + encodeURIComponent(after) : ''));
+    if (!r.ok) return false;
+    const j = await r.json(), have = new Set((await all(env.DB.prepare('SELECT resend_id FROM inbox WHERE resend_id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(j.data.map((m) => m.id))))).map((m) => m.resend_id));
+    for (const m of j.data) if (m.direction === 'inbound' && !have.has(m.id)) await letterIn(env, thread, m);
+    if (!j.has_more || !j.data.length) return true;
+    after = j.data[j.data.length - 1].id;
+  }
+  return false;
+}
+async function again(env, m) {
+  await env.DB.prepare('UPDATE inbox SET tries = tries + 1 WHERE id = ?').bind(m.id).run();
+  try { const r = await read(env, boxOf(env) + '/threads/' + encodeURIComponent(m.thread) + '/emails/' + encodeURIComponent(m.resend_id)); if (r.ok) await letterIn(env, m.thread, await r.json()); } catch (e) { console.error('letter ' + m.id + ' not read again: ' + (e && e.name)); }
+}
+// m: as the conversation has it. All address lines and the check of the sender are only in the received email itself; without them a person decides.
+async function letterIn(env, thread, m) {
+  const db = env.DB; let full = null, over = false;
+  try { const r = await read(env, apiOf(env) + '/emails/receiving/' + encodeURIComponent(m.id) + '?html_format=cid'); if (r.ok) full = await r.json(); else over = await aboveQuota(r); } catch (e) {}
+  const w = whom(full || { from: m.from, headers: { from: m.from }, reply_to: m.reply_to, to: m.to, cc: m.cc, subject: m.subject }), h = new Map(Object.entries((full && full.headers) || {}).map(([k, v]) => [k.toLowerCase(), v]));
+  if (!full) { w.ask.push('pending'); w.answer = null; }
+  const files = ((full && full.attachments) || m.attachments || []).slice(0, 200).map((a) => { const name = fileName(a.filename), type = oneLine(a.content_type, 100); return { id: String(a.id), name, type, size: Number(a.size) || 0, inline: a.content_disposition === 'inline', risky: risky(name, type) }; });
+  const said = wordsOf(m.text || (full && full.text), m.html || (full && full.html)), refs = clean([].concat(h.get('references') || [])[0], 4000) || null, id = clean(m.message_id, 500) || null;
+  // one conversation: what Resend put together, and what answers a letter we have
+  const names = (refs || '') + ' ' + clean([].concat(h.get('in-reply-to') || [])[0], 1000), before = await db.prepare('SELECT h.conv FROM heads h WHERE h.thread = ?1 UNION ALL SELECT h.conv FROM inbox i JOIN heads h ON h.inbox_id = i.id WHERE i.message_id IN (SELECT value FROM json_each(?2)) LIMIT 1')
+    .bind(thread, JSON.stringify((names.match(/<[^<>\s]{1,500}>/g) || []).slice(0, 50))).first();
+  const row = await db.prepare("INSERT INTO inbox (resend_id, sender, answer_to, subject, message_id, received_at) VALUES (?1, '', '', ?2, ?3, ?4) ON CONFLICT (resend_id) DO UPDATE SET subject = ?2 RETURNING id").bind(String(m.id), oneLine(m.subject, 500), id, Math.min(Date.now(), Date.parse(m.received_at) || Date.now())).first();
+  await db.batch([
+    db.prepare('INSERT INTO heads (inbox_id, thread, conv, full, data) VALUES (?1, ?2, ?3, ?4, ?5) ON CONFLICT (inbox_id) DO UPDATE SET full = ?4, data = ?5').bind(row.id, thread, before ? before.conv : row.id, full ? 1 : 0, JSON.stringify({ ask: w.ask, options: w.options, to: w.to, cc: w.cc, via: w.via, over, cut: said.cut })),
+    db.prepare('UPDATE inbox SET text = ?, sender = ?, name = ?, answer_to = ?, files = ?, refs = ?, doubtful = ? WHERE id = ?')
+      .bind(over && !said.text ? null : said.text, (w.from && w.from.email) || (people(m.from)[0] || { email: '' }).email, w.from ? w.from.name : '', w.answer || '', JSON.stringify(files), refs, w.ask.includes('unproven') ? 1 : 0, row.id),
+  ]);
+}
+const aboveQuota = async (r) => r.status === 403 && ((await r.json().catch(() => null)) || {}).name === 'email_above_quota';
+/* Where an answer may go without a question: only if nothing about the letter is odd, and only once somebody has seen with real letters that the
+   forwarding leaves the sender and the Reply-To alone (FORWARDING_CHECKED). Until then a person chooses every time. */
+function target(env, row) {
+  const head = row.head ? JSON.parse(row.head) : { ask: ['pending'], options: [], to: [], cc: [], via: [] };
+  if (env.FORWARDING_CHECKED !== 'on') head.ask.push('untested');
+  return Object.assign(head, { answer: head.ask.length ? null : row.answer_to || null });
+}
+// An attachment, or the whole letter as it came, by way of Resend's short-lived link. Nothing of it is kept here.
+async function download(request, env, row, file) {
+  if (!reading(env)) throw new Refuse(503, 'not_receiving');
+  const f = file && JSON.parse(row.files).find((x) => x.id === file), email = apiOf(env) + '/emails/receiving/' + encodeURIComponent(row.resend_id);
+  if (file && !f) throw new Refuse(404, 'not_found');
+  let r; try { r = await read(env, f ? email + '/attachments/' + encodeURIComponent(f.id) : email + '?html_format=cid'); } catch (e) { throw new Refuse(502, 'file_later'); }
+  if (!r.ok) throw r.status === 404 || r.status === 410 ? new Refuse(410, 'file_gone') : new Refuse(502, await aboveQuota(r) ? 'file_quota' : 'file_later');
+  const j = await r.json(), link = f ? j.download_url : j.raw && j.raw.download_url; let at = null; try { at = new URL(link); } catch (e) {}
+  if (!at) throw new Refuse(410, 'file_gone');
+  if (at.protocol !== 'https:' || !/(^|\.)resend\.(com|app)$/.test(at.hostname)) { console.error('link to another place not followed'); throw new Refuse(502, 'file_later'); }
+  let got; try { got = await fetch(at.href, { redirect: 'manual' }); } catch (e) { throw new Refuse(502, 'file_later'); }
+  if (got.status !== 200) throw got.status === 404 || got.status === 410 ? new Refuse(410, 'file_gone') : new Refuse(502, 'file_later');
+  const out = reply(request, env, null), name = (f ? f.name : 'oxs-' + row.id + '.eml') || 'attachment';
+  out.headers.set('Content-Type', 'application/octet-stream'); out.headers.set('Content-Security-Policy', "sandbox; default-src 'none'");
+  out.headers.set('Content-Disposition', "attachment; filename*=UTF-8''" + encodeURIComponent(name.toWellFormed ? name.toWellFormed() : name).replace(/['()*]/g, (c) => '%' + c.charCodeAt(0).toString(16)));
+  return new Response(got.body, { headers: out.headers });
 }
 // Resend signs "<id>.<time>.<body>" (Svix).
 async function signed(request, env, raw) {
@@ -261,13 +339,7 @@ async function hook(request, env) {
   const raw = await request.text();
   if (raw.length > 1000000 || !await signed(request, env, raw)) throw new Refuse(401, 'signature');
   const ev = JSON.parse(raw), d = ev.data || {}, db = env.DB, now = Date.now();
-  if (ev.type === 'email.received') {
-    const sender = clean((/<([^>]+)>/.exec(d.from) || [0, d.from])[1], 254);
-    const row = await db.prepare("INSERT INTO inbox (resend_id, sender, answer_to, subject, message_id, received_at) VALUES (?1, ?2, ?2, ?3, ?4, ?5) ON CONFLICT (resend_id) DO NOTHING RETURNING id, resend_id")
-      .bind(String(d.email_id), sender, clean(d.subject, 500), clean(d.message_id, 500) || null, now).first();
-    if (row && env.RESEND_READ_KEY) await fetchLetter(env, row);
-    return { ok: true };
-  }
+  if (ev.type === 'inbox.email.received') { if (reading(env)) await collect(env); return { ok: true }; }        // only makes it quicker
   const to = Number(d.tags && d.tags.oxs_to), state = { 'email.delivered': 'delivered', 'email.bounced': 'bounced', 'email.complained': 'complained', 'email.failed': 'failed', 'email.suppressed': 'bounced' }[ev.type];
   if (!to || !state) return { ok: true };
   // reports may come twice and out of order: a complaint stands, and "delivered" does not undo a bounce
@@ -284,7 +356,8 @@ async function route(request, env, method, path) {
   if (method === 'POST' && path === '/hook') return hook(request, env);
   const user = await team(request, env), db = env.DB;
   if (method === 'GET' && path === '/status') {
-    return { sending: env.SENDING === 'on' && !!env.RESEND_API_KEY, receiving: !!(env.RESEND_HOOK_SECRET && env.RESEND_READ_KEY), used: await used(env, Date.now()), limit: DAY_LIMIT, group_limit: GROUP_LIMIT,
+    return { sending: env.SENDING === 'on' && !!env.RESEND_API_KEY, receiving: reading(env), checked: env.FORWARDING_CHECKED === 'on', reports: !!env.RESEND_HOOK_SECRET, inbox: reading(env) ? await db.prepare("SELECT ok_at, error FROM health WHERE what = 'inbox'").first() : null, used: await used(env, Date.now()), limit: DAY_LIMIT, group_limit: GROUP_LIMIT,
+      over: (await db.prepare("SELECT COUNT(*) AS n FROM heads h JOIN inbox i ON i.id = h.inbox_id WHERE h.full = 0 AND json_extract(h.data, '$.over')").first()).n,
       unread: (await db.prepare('SELECT COUNT(*) AS n FROM inbox WHERE read_at IS NULL').first()).n };
   }
   if (method === 'GET' && path === '/people') return { people: await directory(request, env) };
@@ -310,21 +383,29 @@ async function route(request, env, method, path) {
       return { mail: await one(env, id) };
     }
   }
-  if (method === 'GET' && path === '/inbox') return { inbox: await all(db.prepare("SELECT id, sender, name, subject, substr(text, 1, 140) AS start, received_at, read_at, EXISTS (SELECT 1 FROM mails WHERE reply_to = inbox.id) AS answered FROM inbox ORDER BY received_at DESC LIMIT 300")) };
-  if ((m = /^\/inbox\/(\d{1,12})(\/reply)?$/.exec(path))) {
-    const row = await db.prepare('SELECT i.*, (SELECT why FROM stops WHERE email = i.sender) AS stopped FROM inbox i WHERE i.id = ?').bind(+m[1]).first();
+  if (method === 'GET' && path === '/inbox') return { inbox: await all(db.prepare("SELECT i.id, h.conv, i.sender, i.name, i.subject, substr(i.text, 1, 140) AS start, i.received_at, i.read_at, i.files != '[]' AS files, json_extract(h.data, '$.over') AS over, EXISTS (SELECT 1 FROM mails WHERE reply_to = i.id) AS answered FROM inbox i LEFT JOIN heads h ON h.inbox_id = i.id ORDER BY i.received_at DESC, i.id DESC LIMIT 300")) };
+  if ((m = /^\/inbox\/(\d{1,12})(\/reply|\/original|\/file\/([\w-]{1,80}))?$/.exec(path))) {
+    const find = () => db.prepare('SELECT i.*, h.data AS head, h.conv, h.thread, h.full, (SELECT why FROM stops WHERE email = i.sender) AS stopped FROM inbox i LEFT JOIN heads h ON h.inbox_id = i.id WHERE i.id = ?').bind(+m[1]).first();
+    let row = await find();
     if (!row) throw new Refuse(404, 'not_found');
+    if (method === 'GET' && m[2] && m[2] !== '/reply') return download(request, env, row, m[3]);
     if (method === 'GET' && !m[2]) {
-      await db.prepare('UPDATE inbox SET read_at = ? WHERE id = ? AND read_at IS NULL').bind(Date.now(), row.id).run();
-      const { id, sender, name, answer_to, subject, text, doubtful, received_at, stopped } = row;
-      return { letter: { id, sender, name, answer_to, subject, text, doubtful: !!doubtful, received_at, stopped, files: JSON.parse(row.files) },
-        replies: await all(db.prepare('SELECT m.id, m.body, m.by_name, m.sent_at, r.state, COALESCE(r.error, m.error) AS error FROM mails m JOIN recipients r ON r.mail_id = m.id WHERE m.reply_to = ? ORDER BY m.id').bind(id)) };
+      if (row.full === 0 && reading(env)) { await again(env, row); row = await find(); }
+      const conv = row.conv || row.id, near = await all(db.prepare('SELECT i.*, h.data AS head FROM inbox i JOIN heads h ON h.inbox_id = i.id WHERE h.conv = ? ORDER BY i.received_at DESC, i.id DESC LIMIT 50').bind(conv));
+      await db.prepare('UPDATE inbox SET read_at = ?1 WHERE read_at IS NULL AND (id = ?2 OR id IN (SELECT inbox_id FROM heads WHERE conv = ?3))').bind(Date.now(), row.id, conv).run();
+      const show = (x) => { const t = target(env, x), whole = x.id === row.id; return { id: x.id, sender: x.sender, name: x.name, subject: x.subject, text: x.text === null || whole ? x.text : x.text.slice(0, 8000), short: !whole && !!x.text && x.text.length > 8000, cut: !!t.cut, over: !!t.over, received_at: x.received_at, files: JSON.parse(x.files), ask: t.ask, answer_to: t.answer, options: t.options, to: t.to, cc: t.cc }; };
+      return { letter: { ...show(row), stopped: row.stopped }, conversation: near.reverse().map(show),
+        replies: await all(db.prepare('SELECT m.id, m.reply_to, m.body, m.by_name, m.sent_at, r.email AS "to", r.state, COALESCE(r.error, m.error) AS error FROM mails m JOIN recipients r ON r.mail_id = m.id WHERE m.reply_to = ?1 OR m.reply_to IN (SELECT inbox_id FROM heads WHERE conv = ?2) ORDER BY m.id').bind(row.id, conv)) };
     }
-    if (method === 'POST' && m[2]) {
+    if (method === 'POST' && m[2] === '/reply') {
       const b = await readBody(request), body = (typeof b.body === 'string' ? b.body : '').replace(/\r\n?/g, '\n').trim();
       if (!body || body.length > 20000 || !/^[\w-]{16,64}$/.test(b.key || '')) throw new Refuse(400, 'invalid');
-      if (!EMAIL.test(row.answer_to)) throw new Refuse(400, 'no_email');
-      return single(env, user, { kind: 'reply', subject: /^\s*(re|回复|答复)\s*[:：]/i.test(row.subject) ? row.subject : 'Re: ' + row.subject, body, key: b.key, to: row.answer_to, name: row.name, reply_to: row.id });
+      // the page names the address it showed: the one that is certain, or one a person has chosen
+      const to = clean(b.to, 254), t = target(env, row);
+      if (!EMAIL.test(to)) throw new Refuse(400, 'no_email');
+      if (unanswerable(to) || t.via.includes(to.toLowerCase())) throw new Refuse(400, 'goes_round');
+      if (t.answer ? to !== t.answer : b.confirmed !== true) throw new Refuse(409, 'confirm');
+      return single(env, user, { kind: 'reply', subject: /^\s*(re|回复|答复)\s*[:：]/i.test(row.subject) ? row.subject : 'Re: ' + row.subject, body, key: b.key, to, name: to === row.sender ? row.name : '', reply_to: row.id });
     }
   }
   if (method === 'POST' && path === '/stops') {
@@ -342,7 +423,8 @@ export default {
     const path = new URL(request.url).pathname;
     if (request.method === 'OPTIONS') return reply(request, env, null, 204);
     try {
-      return reply(request, env, await route(request, env, request.method, path));
+      const out = await route(request, env, request.method, path);
+      return out instanceof Response ? out : reply(request, env, out);
     } catch (e) {
       if (e instanceof Refuse) return reply(request, env, e.body, e.status);
       console.error(request.method + ' ' + path + ' failed: ' + (e && e.message));

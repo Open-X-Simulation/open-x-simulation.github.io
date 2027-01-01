@@ -1,44 +1,13 @@
-/* Tests for the mail service. Run with:  node backend/mail/test/run.mjs   (Node 22.5 or newer)
-   The sign-in service is the real worker; Resend is a stand-in (resend.mjs), so nothing is emailed. */
-import { DatabaseSync } from 'node:sqlite';
-import { readFileSync } from 'node:fs';
-import { createHash } from 'node:crypto';
-import worker from '../src/worker.js';
-import auth from '../../src/worker.js';
-import { standIn, HOOK_SECRET } from './resend.mjs';
-import { d1, freshDb, makeEnv } from '../../test/run.mjs';
-
-let passed = 0, failed = 0;
-const ok = (c, what) => { if (c) passed++; else { failed++; console.log('  FAIL  ' + what); } };
-const eq = (a, b, what) => ok(JSON.stringify(a) === JSON.stringify(b), what + '  (got ' + JSON.stringify(a) + ', wanted ' + JSON.stringify(b) + ')');
-console.error = () => {};
-const users = freshDb(), authEnv = makeEnv(users), db = new DatabaseSync(':memory:'), post = standIn();
-db.exec('PRAGMA foreign_keys = ON');
-for (let i = 0; i < 2; i++) db.exec(readFileSync(new URL('../schema.sql', import.meta.url), 'utf8'));
-globalThis.fetch = post.fetch;
-const env = { RESEND: post.url, SITE_ORIGIN: 'https://open-x-simulation.com', SENDING: 'on', RESEND_API_KEY: 're_send', RESEND_READ_KEY: 're_read', RESEND_HOOK_SECRET: HOOK_SECRET,
-  AUTH: { fetch: (r) => auth.fetch(r, authEnv) }, DB: { prepare: d1(db).prepare, async batch(l) { const o = []; for (const s of l) o.push(await s.all()); return o; } } };
-const add = (id, login, role, email) => {
-  users.prepare("INSERT INTO users (id, provider, provider_id, login, name, email, created_at, last_login_at) VALUES (?, 'github', ?, ?, ?, ?, 0, 0)").run(id, String(id), login, login.toUpperCase(), email);
-  if (role) users.prepare('INSERT INTO roles (user_id, role, granted_at) VALUES (?, ?, 0)').run(id, role);
-  const t = login.padEnd(43, 'x'); users.prepare('INSERT INTO sessions VALUES (?, ?, 0, ?)').run(createHash('sha256').update(t).digest('hex'), id, Date.now() + 1e9); return t;
-};
-const owner = add(1, 'owner', 'owner', 'owner@oxs.example'), admin = add(2, 'admin', 'admin', 'admin@oxs.example'), plain = add(3, 'plain', null, 'plain@lab.example');
-add(4, 'nomail', null, null);
-users.prepare('INSERT INTO eois (user_id, dataset_name, data, created_at, updated_at) VALUES (3, ?, ?, 0, 0)').run('D', JSON.stringify({ dataset_name: 'D', contact: 'PI@lab.example', authors: [{ name: 'Pia', email: 'pi@lab.example' }, { name: 'Ann', email: 'ann@lab.example' }, { name: 'Bad', email: 'bad@lab' }] }));
-const call = async (method, path, token, body, e = env) => { const r = await worker.fetch(new Request('https://mailer.test' + path, { method, headers: { ...(token ? { Authorization: 'Bearer ' + token } : {}), Origin: 'https://open-x-simulation.com' }, body: body && JSON.stringify(body) }), e); return [r.status, await r.json().catch(() => null)]; };
-const hook = async (init) => (await worker.fetch(new Request('https://mailer.test/hook', init), env)).status;
-const states = (id) => db.prepare('SELECT state, COUNT(*) AS n FROM recipients WHERE mail_id = ? GROUP BY state ORDER BY state').all(id).map((r) => r.state + ' ' + r.n).join(', ');
-const clear = () => { db.exec('DELETE FROM recipients; DELETE FROM mails; DELETE FROM inbox; DELETE FROM stops'); post.emails.length = 0; post.requests.length = 0; post.answer = null; };
-
+/* Who may do what, and sending. Run with:  node backend/mail/test/run.mjs   (Node 22.5 or newer) */
+import { add, admin, call, clear, db, end, env, eq, go, hook, many, ok, owner, plain, post, states, tend, users, worker } from './setup.mjs';
 // who may: every call, for a visitor, a made-up session, a contributor
-const paths = [['GET', '/status'], ['GET', '/people'], ['GET', '/mails'], ['GET', '/mails/1'], ['POST', '/mails'], ['POST', '/mails/1/test'], ['POST', '/mails/1/send'], ['POST', '/mails/1/stop'], ['DELETE', '/mails/1'], ['GET', '/inbox'], ['GET', '/inbox/1'], ['POST', '/inbox/1/reply'], ['POST', '/stops']];
+const paths = [['GET', '/status'], ['GET', '/people'], ['GET', '/mails'], ['GET', '/mails/1'], ['POST', '/mails'], ['POST', '/mails/1/test'], ['POST', '/mails/1/send'], ['POST', '/mails/1/stop'], ['DELETE', '/mails/1'], ['GET', '/inbox'], ['GET', '/inbox/1'], ['GET', '/inbox/1/original'], ['GET', '/inbox/1/file/x'], ['POST', '/inbox/1/reply'], ['POST', '/stops']];
 for (const [m, p] of paths) {
   eq(await call(m, p, null, m === 'POST' ? {} : undefined), [401, { error: 'signed_out' }], m + p + ' for a visitor');
   eq(await call(m, p, 'z'.repeat(43), m === 'POST' ? {} : undefined), [401, { error: 'signed_out' }], m + p + ' with a made-up session');
   eq(await call(m, p, plain, m === 'POST' ? {} : undefined), [403, { error: 'forbidden' }], m + p + ' for a contributor');
 }
-eq((await call('GET', '/status', admin))[1], { sending: true, receiving: true, used: 0, limit: 100, group_limit: 90, unread: 0 }, 'status');
+eq((await call('GET', '/status', admin))[1], { sending: true, receiving: true, checked: true, reports: true, inbox: null, used: 0, limit: 100, group_limit: 80, over: 0, unread: 0 }, 'status');
 ok(!JSON.stringify(await call('GET', '/status', owner)).includes('re_'), 'no key in an answer');
 
 // who can be written to
@@ -76,8 +45,6 @@ d = (await call('POST', '/mails', admin, { ...draft }))[1]; eq([d.count, d.left_
 await call('POST', '/stops', admin, { email: 'plain@lab.example', on: false }); eq((await call('POST', '/mails', admin, { ...draft }))[1].count, 2, 'until let in again');
 
 // no clear answer: repeated under the same name, sent once
-const many = (n) => { const id = db.prepare("INSERT INTO mails (kind, subject, body, version, by_user, by_name, created_at) VALUES ('group', 's', 'b', 'v" + Math.random() + "', 1, 'o', 0) RETURNING id, version").get(); for (let i = 0; i < n; i++) db.prepare('INSERT INTO recipients (mail_id, email) VALUES (?, ?)').run(id.id, 'p' + i + '@lab.example'); return id; };
-const go = (m, n) => call('POST', '/mails/' + m.id + '/send', admin, { version: m.version, count: n }), tend = (e = env) => worker.scheduled({}, e);
 clear(); let m = many(3); post.lost = true; await go(m, 3); eq([states(m.id), post.emails.length], ['sending 3', 3], 'answer lost');
 await tend(); eq(post.requests.length, 1, 'not repeated at once'); db.exec('UPDATE recipients SET claimed_at = claimed_at - 200000'); await tend();
 eq([states(m.id), post.emails.length, post.requests.length, post.requests[0].key === post.requests[1].key], ['sent 3', 3, 2, true], 'repeated, sent once');
@@ -87,23 +54,10 @@ clear(); m = many(2); post.answer = [401, 'API key is invalid']; r = await go(m,
 clear(); m = many(2); post.answer = [422, 'bad address']; await go(m, 2); eq(states(m.id), 'failed 2', 'refused');
 
 // the day's limit
-clear(); m = many(130); await Promise.all([go(m, 130), tend(), tend()]); eq(states(m.id), 'sent 90, waiting 40', 'ninety a day'); await tend(); eq(post.emails.length, 90, 'and no more today');
-await call('POST', '/mails/' + m.id + '/stop', admin, {}); db.exec('UPDATE recipients SET claimed_at = claimed_at - 86400000'); await tend(); eq(post.emails.length, 90, 'stopped: nothing the next day either');
+clear(); m = many(130); await Promise.all([go(m, 130), tend(), tend()]); eq(states(m.id), 'sent 80, waiting 50', 'eighty a day'); await tend(); eq(post.emails.length, 80, 'and no more today');
+await call('POST', '/mails/' + m.id + '/stop', admin, {}); db.exec('UPDATE recipients SET claimed_at = claimed_at - 86400000'); await tend(); eq(post.emails.length, 80, 'stopped: nothing the next day either');
 await go(m, 130); eq([states(m.id), new Set(post.emails.map((x) => x.to[0])).size, post.emails.length], ['sent 130', 130, 130], 'going on: the rest, nobody twice');
 clear(); m = many(2); eq((await call('POST', '/mails/' + m.id + '/send', admin, { version: m.version, count: 2 }, { ...env, SENDING: 'off' }))[0], 503, 'the switch is off'); await tend({ ...env, SENDING: 'off' }); eq(post.emails.length, 0, 'nothing goes');
 
-// what comes in
-clear(); eq(await hook(post.arrive('a1', '"Dr. Li" <li@lab.example>', 'Question', 'How long?', { headers: { references: '<0@x>' }, attachments: [{ filename: 'a.pdf' }] })), 200, 'a letter');
-await hook(post.arrive('a1', 'li@lab.example', 'Question', 'How long?')); await hook(post.arrive('a2', 'eve@bad.example', '回复：x', null, { html: '<style>x</style><p>Hi &amp; bye<br>you</p><script>alert(1)</script><img src=x onerror=alert(1)>', authentication: { dmarc: 'fail' } }));
-r = (await call('GET', '/inbox', admin))[1].inbox; eq([r.length, r.filter((x) => !x.read_at).length], [2, 2], 'each letter once');
-const li = r.find((x) => x.sender === 'li@lab.example').id, eve = r.find((x) => x.sender === 'eve@bad.example').id;
-r = (await call('GET', '/inbox/' + li, admin))[1].letter; eq([r.name, r.text, r.files, r.doubtful], ['Dr. Li', 'How long?', ['a.pdf'], false], 'opened'); r = (await call('GET', '/inbox/' + eve, admin))[1].letter; eq([r.text, r.doubtful], ['Hi & bye\nyou', true], 'HTML becomes text; a forged sender is marked');
-eq((await call('GET', '/status', admin))[1].unread, 0, 'both read');
-const key = 'k'.repeat(32); eq((await call('POST', '/inbox/' + li + '/reply', admin, { body: 'Two hours.', key }))[1].state, 'sent', 'answered'); eq((await call('POST', '/inbox/' + li + '/reply', admin, { body: 'Two hours.', key }))[0], 409, 'a second click');
-eq(post.emails.map((x) => [x.to[0], x.subject, x.headers['In-Reply-To'], x.headers.References, x.text]), [['li@lab.example', 'Re: Question', '<a1@lab.example>', '<0@x> <a1@lab.example>', 'Two hours.']], 'in the same conversation');
-eq((await call('GET', '/inbox/' + li, admin))[1].replies.length, 1, 'kept with the letter');
-post.letters.clear(); await hook(post.signed({ type: 'email.received', data: { email_id: 'late', from: 'x@lab.example', subject: 's' } })); const late = db.prepare("SELECT id, text FROM inbox WHERE resend_id = 'late'").get(); eq(late.text, null, 'text not there yet');
-post.arrive('late', 'x@lab.example', 's', 'here'); await tend(); eq(db.prepare("SELECT text FROM inbox WHERE resend_id = 'late'").get().text, 'here', 'fetched later');
-db.exec('UPDATE inbox SET received_at = received_at - 181 * 86400000'); await tend(); eq(db.prepare('SELECT COUNT(*) AS n FROM inbox').get().n, 0, 'gone after 180 days');
 users.exec('DELETE FROM roles WHERE user_id = 2'); eq((await call('GET', '/inbox', admin))[0], 403, 'taken off the team: out at once');
-console.log(passed + ' passed' + (failed ? ', ' + failed + ' FAILED' : '')); process.exit(failed ? 1 : 0);
+end('sending and who may');

@@ -5,7 +5,7 @@
      http://localhost:8790   the data submission service (the real worker too; ModelScope is a stand-in;
                              UPLOAD_PORT=8791 picks another port when 8790 is taken)
      http://localhost:8792   the mail service (the real worker; Resend is a stand-in, nothing is emailed). Test help:
-                             POST /_arrive { from, subject, text } lets a letter come in
+                             POST /_arrive { id, letter } lets a letter come in
      http://localhost:8798   the site exactly as it is in the files (talks to whatever API in assets/auth.js names)
 
    GitHub and ModelScope are stand-ins: instead of their consent pages you get a plain page with a few choices.
@@ -32,7 +32,7 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
                 '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.bin': 'application/octet-stream' };
 
 const post = postOffice();
-globalThis.fetch = ((real) => (url, init) => (String(url).startsWith(post.url) ? post.fetch(url, init) : String(url).startsWith(hub.MODELSCOPE_SITE) ? real(url, init) : fakeFetch(url, init)))(globalThis.fetch);
+globalThis.fetch = ((real) => (url, init) => (String(url).startsWith(post.url) || String(url).startsWith('https://cdn.resend.app/') ? post.fetch(url, init) : String(url).startsWith(hub.MODELSCOPE_SITE) ? real(url, init) : fakeFetch(url, init)))(globalThis.fetch);
 const db = freshDb();
 db.exec(readFileSync(new URL('../upload/schema.sql', import.meta.url), 'utf8'));
 const env = makeEnv(db, {
@@ -50,12 +50,14 @@ const uploadEnv = { ...hub, SITE_ORIGIN: SITE, TEAM_KEY: 'dev-team-key-012345678
 const mailDb = new DatabaseSync(':memory:'), MAIL = 'http://localhost:8792';
 mailDb.exec(readFileSync(new URL('../mail/schema.sql', import.meta.url), 'utf8'));
 const AUTH = { fetch: (r) => worker.fetch(r, env) };
-const mailEnv = { RESEND: post.url, SITE_ORIGIN: SITE, SENDING: 'on', RESEND_API_KEY: 're_send', RESEND_READ_KEY: 're_read', RESEND_HOOK_SECRET: HOOK_SECRET, AUTH,
+setInterval(() => mailer.scheduled({}, mailEnv), 5000);        // every five seconds here instead of minutes
+const mailEnv = { RESEND: post.url, SITE_ORIGIN: SITE, SENDING: 'on', RECEIVING: 'on', RESEND_API_KEY: 're_send', RESEND_READ_KEY: 're_read', RESEND_HOOK_SECRET: HOOK_SECRET, AUTH,
   DB: { prepare: d1(mailDb).prepare, async batch(list) { const out = []; for (const s of list) out.push(await s.all()); return out; } } };
 async function mail(req, res) {
   const parts = []; for await (const c of req) parts.push(c);
   const body = Buffer.concat(parts); let init = { method: req.method, headers: req.headers, body: body.length ? body : undefined }, path = req.url;
-  if (path === '/_arrive') { const m = JSON.parse(body); init = post.arrive('in' + Date.now() + Math.random(), m.from, m.subject, m.text, m.more); path = '/hook'; }
+  if (path === '/_arrive') { const m = JSON.parse(body); for (const f of m.letter.files || []) f.data = Buffer.from(f.data, 'base64'); post.forwarded(m.id, m.letter, m.options); if (m.over) post.over.add(m.id); await mailer.scheduled({}, mailEnv); res.end('ok'); return; }      // a letter comes in
+  if (path === '/_set') { Object.assign(mailEnv, JSON.parse(body).env); Object.assign(post, JSON.parse(body).post); await mailer.scheduled({}, mailEnv); res.end('ok'); return; }      // switches, and trouble at Resend
   if (path === '/_sent') { res.end(JSON.stringify(post.emails)); return; }
   const r = await mailer.fetch(new Request(MAIL + path, init), mailEnv);
   res.writeHead(r.status, Object.fromEntries(r.headers)).end(Buffer.from(await r.arrayBuffer()));

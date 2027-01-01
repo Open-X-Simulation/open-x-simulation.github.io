@@ -10,3 +10,4 @@
 /backend/site/.wrangler/
 __pycache__/
 /backend/upload/.wrangler/
+/backend/mail/.wrangler/

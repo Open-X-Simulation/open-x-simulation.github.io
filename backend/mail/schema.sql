@@ -37,16 +37,16 @@ CREATE TABLE IF NOT EXISTS stops (
   created_at INTEGER NOT NULL
 );
 
--- What came in. Deleted after KEEP_DAYS (src/worker.js); the original stays in the team's mailbox.
+-- What came in: the list and the words. Attachments and originals stay in the Inbox at Resend. Nothing is deleted by itself.
 CREATE TABLE IF NOT EXISTS inbox (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
   resend_id   TEXT    NOT NULL UNIQUE,
   sender      TEXT    NOT NULL,
   name        TEXT    NOT NULL DEFAULT '',
-  answer_to   TEXT    NOT NULL,                      -- the Reply-To of the letter, or its sender
+  answer_to   TEXT    NOT NULL,                      -- its sender where that is certain; empty: a person has to choose
   subject     TEXT    NOT NULL,
-  text        TEXT,                                  -- empty until it could be fetched
-  files       TEXT    NOT NULL DEFAULT '[]',         -- names of attachments; the files themselves are not kept
+  text        TEXT,                                  -- NULL: Resend did not hand it out
+  files       TEXT    NOT NULL DEFAULT '[]',         -- what is attached (id, name, type, size, inline, risky)
   message_id  TEXT,
   refs        TEXT,
   doubtful    INTEGER NOT NULL DEFAULT 0,            -- failed the DMARC check: the sender may be somebody else
@@ -54,4 +54,22 @@ CREATE TABLE IF NOT EXISTS inbox (
   received_at INTEGER NOT NULL,
   read_at     INTEGER
 );
+-- Which conversation a letter belongs to, its address lines and whom to answer (src/whom.js). data is JSON: { ask, options, to, cc, via, over, cut }.
+CREATE TABLE IF NOT EXISTS heads (
+  inbox_id INTEGER PRIMARY KEY,
+  thread   TEXT    NOT NULL,                         -- at Resend
+  conv     INTEGER NOT NULL,                         -- inbox.id of the first letter of the conversation
+  full     INTEGER NOT NULL,                         -- 0: Resend did not hand out the received email itself (yet)
+  data     TEXT    NOT NULL
+);
+-- 'inbox': when everything was last read, and what was wrong if the last try failed. 'thread:<id>': up to which activity one was read.
+CREATE TABLE IF NOT EXISTS health (
+  what  TEXT    PRIMARY KEY,
+  ok_at INTEGER,
+  error TEXT,
+  tries INTEGER NOT NULL DEFAULT 0
+);
 CREATE INDEX IF NOT EXISTS inbox_received ON inbox (received_at);
+CREATE INDEX IF NOT EXISTS inbox_message ON inbox (message_id);
+CREATE INDEX IF NOT EXISTS heads_thread ON heads (thread);
+CREATE INDEX IF NOT EXISTS heads_conv ON heads (conv);
