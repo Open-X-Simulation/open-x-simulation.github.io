@@ -10,7 +10,7 @@ routes = [{ pattern = "mailer.open-x-simulation.com", custom_domain = true }]
 # Full access: it stays here and is used for reading only); RESEND_HOOK_SECRET checks what Resend reports. Without the last two the page only sends.
 [vars]
 SITE_ORIGIN = "https://open-x-simulation.com"
-RECEIVING = "off"                  # "on" once the Inbox exists (README.md); needs RESEND_READ_KEY
+RECEIVING = "on"                   # "off" stops reading the Inbox (README.md); needs RESEND_READ_KEY
 FORWARDING_CHECKED = "off"         # "on" only after real letters showed the right sender and Reply-To; until then every answer asks for the address
 SENDING = "on"                     # anything else stops every email at once (then: wrangler deploy)
 
